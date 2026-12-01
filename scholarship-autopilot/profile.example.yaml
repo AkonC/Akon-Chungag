@@ -1,0 +1,82 @@
+# Your real information. Copy this file to profile.yaml and fill it in.
+#
+# The essay writer only uses what's in this file. If an essay needs something
+# that isn't here, the draft gets a [NEED: ...] marker instead of a made-up
+# detail. The more specific you are here, the better the essays.
+#
+# Leave anything you don't want to share blank. Blank fields are ignored.
+
+# ---------------------------------------------------------------------------
+# Form basics: used to fill in application forms. These are NOT sent to the
+# AI. Only the essay material further down is.
+# ---------------------------------------------------------------------------
+first_name: ""
+last_name: ""
+preferred_name: ""
+email: ""
+phone: ""
+date_of_birth: ""        # YYYY-MM-DD
+address:
+  street: ""
+  city: ""
+  state: ""              # two-letter code, e.g. TX
+  zip: ""
+  country: "United States"
+citizenship: ""          # e.g. U.S. citizen, permanent resident
+school: ""               # the school you attend now
+school_level: ""         # e.g. high school senior, college sophomore
+grad_year: ""
+gpa: ""
+intended_major: ""
+planned_college: ""      # if you're still in high school
+files:
+  resume: ""             # full path to a PDF (optional), uploaded where a form asks
+  transcript: ""
+
+# ---------------------------------------------------------------------------
+# Essay material: rough notes are fine. Write it the way you'd explain it to
+# a friend. Real numbers and specific moments make the best essays.
+#
+# For the "|" fields, write on the lines below the "|", indented two spaces:
+#   goals: |
+#     I want to study nursing because...
+# ---------------------------------------------------------------------------
+
+# Where you grew up, your family, languages you speak, anything that shaped you.
+background: |
+
+# What you want to study, what you want to do after, and why.
+goals: |
+
+# Optional. Why this money matters (only what you're comfortable sharing).
+financial_need: |
+
+activities:
+  - name: ""
+    role: ""
+    years: ""
+    hours_per_week: ""
+    what_you_did: ""
+    impact: ""           # real results only, e.g. "raised $300", "tutored 6 kids"
+
+work_experience:
+  - employer: ""
+    role: ""
+    dates: ""
+    what_you_did: ""
+
+awards:
+  - ""
+
+stories:
+  # Specific moments are what make an essay stand out. 3-6 of these is ideal.
+  - title: ""
+    what_happened: ""
+    what_you_learned: ""
+
+# Optional. Obstacles you've dealt with and how you handled them.
+challenges: |
+
+# Optional. Paste a paragraph you wrote yourself (an old essay, a long text
+# message) so the drafts sound like you, not like a robot.
+voice_sample: |

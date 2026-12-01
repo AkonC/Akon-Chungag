@@ -1,0 +1,36 @@
+# One entry per scholarship. Copy this file to scholarships.yaml.
+#
+# Where to find them: Bold.org, Scholarships.com, Fastweb, your school's
+# scholarship portal, or a sponsor's own site. Scholarships.com and Fastweb
+# are mostly directories: their listings link out to the sponsor's real
+# application, so use that page as apply_url.
+#
+# status is updated for you by the draft and fill commands. Values:
+#   todo | drafted | filled | submitted | skipped | won | lost
+
+scholarships:
+  - id: bold-example                  # short name you'll type in commands
+    name: "Example Bold.org Scholarship"
+    site: bold.org                    # bold.org | scholarships.com | fastweb | school-portal | other
+    apply_url: "https://bold.org/scholarships/"
+    deadline: 2027-01-15              # YYYY-MM-DD
+    amount: 1000
+    about: >                          # optional: the sponsor's mission or what they look for
+      Supports first-generation students pursuing STEM.
+    prompts:
+      - text: "Describe a challenge you have overcome and what it taught you."
+        word_limit: 500
+    status: todo
+    notes: ""
+
+  - id: school-general
+    name: "My School's General Scholarship Application"
+    site: school-portal
+    apply_url: "https://example.edu/scholarships/apply"
+    deadline: 2027-02-01
+    prompts:
+      - text: "Tell us about your academic and career goals."
+        word_limit: 300
+      - text: "Describe your involvement in your community."
+        word_limit: 250
+    status: todo

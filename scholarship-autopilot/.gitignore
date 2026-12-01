@@ -1,0 +1,7 @@
+node_modules/
+
+# Your personal data stays on your machine, never in git.
+profile.yaml
+scholarships.yaml
+essays/
+.browser-profile/
