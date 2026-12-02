@@ -38,7 +38,25 @@ address, and file paths are not.
 
 ## Adding scholarships
 
-Add an entry to `scholarships.yaml` for each one you find:
+`scholarships.yaml` starts with 11 real scholarships checked on Dec 2, 2026: Science Ambassador,
+Burger King Scholars, Unigo $10K, Niche No Essay, Cirkled In, AFSA, Taco Bell Live Más, Dell Scholars,
+Pelican First-Gen, Horatio Alger, and Citizens. Each entry has an `eligibility` note. Delete the
+ones you don't qualify for, and confirm dates on the official site before you apply.
+
+Prompts can have limits and formats:
+
+```yaml
+prompts:
+  - text: "Would you rather be smart, funny or rich? Why?"
+    word_limit: 250
+  - text: "Why did you choose these colleges?"
+    char_limit: 1500          # counts characters, including spaces
+  - text: "Tell us your passion in 2 minutes."
+    format: video             # draft writes a script with [SHOT: ...] notes
+    seconds: 120              # you record and upload the video yourself
+```
+
+Add an entry to `scholarships.yaml` for each new one you find:
 
 | Where you find it | What to use as `apply_url` |
 |---|---|

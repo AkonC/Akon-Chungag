@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { loadScholarships, setStatus, clean, UserError } from "../src/config.js";
+import { loadScholarships, setStatus, clean, UserError, ROOT } from "../src/config.js";
 import { formatStatus, daysUntil } from "../src/tracker.js";
 
 function tempFile(contents) {
@@ -68,4 +68,21 @@ test("status table lists open applications soonest first", () => {
   assert.match(lines[2], /2026-12-05\s+4d\s+drafted\s+soon/);
   assert.match(lines[3], /later/);
   assert.match(table, /1 open application\(s\) due within 7 days/);
+});
+
+test("the starter list loads cleanly, soonest deadline first", () => {
+  const list = loadScholarships(path.join(ROOT, "scholarships.example.yaml"));
+  assert.deepEqual(list.map((s) => s.id), [
+    "science-ambassador", "burger-king", "unigo-10k", "niche-no-essay", "cirkled-in-no-sweat",
+    "afsa-hs-senior", "taco-bell-live-mas", "dell-scholars", "pelican-first-gen",
+    "horatio-alger-national", "citizens-sweepstakes",
+  ]);
+  for (const s of list) {
+    assert.match(s.deadline, /^\d{4}-\d{2}-\d{2}$/, s.id);
+    assert.ok(s.apply_url.startsWith("https://"), s.id);
+    assert.equal(s.status, "todo");
+  }
+  const deadlines = list.map((s) => s.deadline);
+  assert.deepEqual([...deadlines].sort(), deadlines);
+  assert.equal(list.find((s) => s.id === "taco-bell-live-mas").prompts[0].format, "video");
 });

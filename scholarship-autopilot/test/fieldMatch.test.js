@@ -95,3 +95,9 @@ test("knows which upload is the resume and which is the transcript", () => {
   assert.equal(fileKey(field({ name: "official_transcript" })), "transcript");
   assert.equal(fileKey(field({ label: "Headshot" })), null);
 });
+
+test("never pastes a video script into a text box", () => {
+  const box = field({ tag: "textarea", label: "Personal statement" });
+  const video = [{ n: 1, prompt: "What's your passion?", text: "[SHOT: me] Hi!", gaps: [], format: "video" }];
+  assert.equal(pickEssay(box, video), null);
+});

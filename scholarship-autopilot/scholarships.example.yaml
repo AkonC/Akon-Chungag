@@ -1,36 +1,196 @@
-# One entry per scholarship. Copy this file to scholarships.yaml.
+# Your scholarship list. Copy this file to scholarships.yaml.
 #
-# Where to find them: Bold.org, Scholarships.com, Fastweb, your school's
-# scholarship portal, or a sponsor's own site. Scholarships.com and Fastweb
-# are mostly directories: their listings link out to the sponsor's real
-# application, so use that page as apply_url.
+# It starts with eleven real scholarships, checked on 2026-12-02 through web
+# search. The sponsors' own sites couldn't be loaded for that check, so
+# confirm deadlines and eligibility on each apply_url before you apply.
+# Delete any entry you don't qualify for.
 #
-# status is updated for you by the draft and fill commands. Values:
-#   todo | drafted | filled | submitted | skipped | won | lost
+# Fields:
+#   id          short name you type in commands
+#   apply_url   the page with the actual application form
+#   deadline    YYYY-MM-DD
+#   prompts     each essay or video question. Paste the exact wording from the
+#               application: the form filler uses it to match essays to boxes.
+#                 word_limit: 250     essay word limit
+#                 char_limit: 1500    essay character limit (counting spaces)
+#                 format: video       a video script instead of an essay
+#                 seconds: 120        video length limit
+#   status      todo | drafted | filled | submitted | skipped | won | lost
+#               (draft and fill update this for you)
+#
+# More places to find scholarships: Bold.org, Scholarships.com, Fastweb, your
+# school's scholarship portal. Scholarships.com and Fastweb mostly link out to
+# each sponsor's own form, so use that form's page as apply_url.
 
 scholarships:
-  - id: bold-example                  # short name you'll type in commands
-    name: "Example Bold.org Scholarship"
-    site: bold.org                    # bold.org | scholarships.com | fastweb | school-portal | other
-    apply_url: "https://bold.org/scholarships/"
-    deadline: 2027-01-15              # YYYY-MM-DD
-    amount: 1000
-    about: >                          # optional: the sponsor's mission or what they look for
-      Supports first-generation students pursuing STEM.
+  - id: science-ambassador
+    name: "Science Ambassador Scholarship (Cards Against Humanity)"
+    site: other
+    apply_url: "https://www.scienceambassadorscholarship.org/"
+    deadline: 2026-12-14            # 11:59 PM Central. Late videos aren't accepted.
+    amount: "$20,000 (five awards)"
+    about: >
+      For women and non-binary students majoring in a STEM field. Judged on how
+      well you teach a STEM topic, not on grades.
+    eligibility: >
+      Women and non-binary students only. High school senior or undergraduate.
+      STEM must be your major (not a minor). No GPA requirement.
     prompts:
-      - text: "Describe a challenge you have overcome and what it taught you."
-        word_limit: 500
+      - format: video
+        seconds: 180
+        text: >
+          Record a mini-lecture of up to 3 minutes explaining a STEM topic you're
+          passionate about. Teach the topic; this is not a personal statement.
+          Upload it as a regular public YouTube video (not a Short).
     status: todo
-    notes: ""
+    notes: "One listing says the program may be inactive. Check the official site first."
 
-  - id: school-general
-    name: "My School's General Scholarship Application"
-    site: school-portal
-    apply_url: "https://example.edu/scholarships/apply"
-    deadline: 2027-02-01
+  - id: burger-king
+    name: "Burger King Scholars (General Track)"
+    site: other
+    apply_url: "https://scholarshipamerica.org/scholarship/burgerking/"
+    deadline: 2026-12-15            # 11:59 PM Central
+    amount: "$1,000 to $60,000"
+    eligibility: >
+      Graduating high school seniors in the U.S., Puerto Rico, Guam, or Canada.
+      2.0 GPA minimum. You don't need to work at Burger King. Selection weighs
+      GPA, work experience, activities, community service, and financial need.
+    prompts: []                     # Most sources say there's no essay. Add any short-answer questions you find on the form.
+    status: todo
+    notes: >
+      Needs at least one online recommendation, so ask a teacher now. Reportedly
+      only the first 30,000 general-track applications get reviewed: apply early.
+
+  - id: unigo-10k
+    name: "Unigo $10K Scholarship"
+    site: other
+    apply_url: "https://www.unigo.com/scholarships/our-scholarships/unigo-10k-scholarship"
+    deadline: 2026-12-31
+    amount: "$10,000"
+    eligibility: "Sources say age 14 or older (one says 13). Check the official rules for school-level and residency requirements."
     prompts:
-      - text: "Tell us about your academic and career goals."
-        word_limit: 300
-      - text: "Describe your involvement in your community."
+      - text: "Would you rather be smart, funny or rich? Why?"
         word_limit: 250
     status: todo
+    notes: "The prompt changes every round. Make sure the site still shows this one before drafting."
+
+  - id: niche-no-essay
+    name: "Niche $50,000 No Essay Scholarship"
+    site: other
+    apply_url: "https://www.niche.com/colleges/scholarships/no-essay-scholarship/"
+    deadline: 2026-12-31
+    amount: "$50,000 (one winner)"
+    eligibility: >
+      High school, college, and graduate students enrolled now or next academic
+      year. Older cycles required U.S. citizen, permanent resident, or DACA status,
+      and possibly age 18+. Check the current official rules.
+    prompts: []                     # No essay. You make a Niche account and enter.
+    status: todo
+    notes: "Random drawing, one entry per person. Expect marketing emails, so consider a separate email address for sweepstakes like this."
+
+  - id: cirkled-in-no-sweat
+    name: "Cirkled In No Sweat Scholarship"
+    site: other
+    apply_url: "https://www.cirkledin.com/scholarships/"
+    deadline: 2026-12-31            # Runs quarterly (Mar 31, Jun 30, Sep 30, Dec 31). Some listings show other dates.
+    amount: "$2,500 (one winner per quarter)"
+    eligibility: "Grades 8-12, homeschoolers included. Age 13 or older. Legal U.S. residents."
+    prompts: []                     # No essay according to most sources. You build a Cirkled In profile. One listing mentions a short life-story statement; if the form asks for one, add it here.
+    status: todo
+    notes: "If you miss this round, re-enter next quarter."
+
+  - id: afsa-hs-senior
+    name: "AFSA High School Senior Scholarship Contest (American Fire Sprinkler Association)"
+    site: other
+    apply_url: "https://www.afsascholarship.org/"
+    deadline: 2026-12-31            # Unconfirmed. One listing says Aug 31, 2026, which would mean this round is closed.
+    amount: "$1,000 (five awards)"
+    eligibility: >
+      High school seniors starting college, university, or trade school in the
+      U.S. next fall. U.S. citizens or legal residents. Homeschoolers can apply.
+      Not need-based.
+    prompts: []                     # No essay to write. You read AFSA's online essay about fire sprinklers and take an open-book quiz.
+    status: todo
+    notes: "Each correct quiz answer is an entry. Not the same as the AFSA (Foreign Service) scholarships for members' children."
+
+  - id: taco-bell-live-mas
+    name: "Taco Bell Live Más Scholarship"
+    site: other
+    apply_url: "https://www.tacobellfoundation.org/live-mas-scholarship/"
+    deadline: 2027-01-05            # 5 PM Pacific
+    amount: "Up to $25,000"
+    about: >
+      A passion-based scholarship from the Taco Bell Foundation. No GPA, test
+      scores, or resume needed.
+    eligibility: >
+      Ages 16-26. U.S. citizens and permanent residents. You don't need to work
+      at Taco Bell.
+    prompts:
+      - format: video
+        seconds: 120
+        text: >
+          In a video of 2 minutes or less, share what you're passionate about, how
+          you're pursuing it or plan to, how it can positively impact the world,
+          and how this scholarship would help you.
+    status: todo
+    notes: "Prompt wording is pieced together from listings. Paste the official wording here before drafting."
+
+  - id: dell-scholars
+    name: "Dell Scholars Program"
+    site: other
+    apply_url: "https://www.dellscholars.org/students/"
+    deadline: 2027-01-12
+    amount: "$20,000, plus a laptop, coaching, and support"
+    eligibility: >
+      High school seniors. 2.4 GPA minimum. Must be Pell Grant eligible: file
+      the FAFSA, because your FAFSA Submission Summary has to show Pell
+      eligibility. Must plan to start a bachelor's degree full time. Past cycles
+      also required an approved college-readiness program. Confirm whether this
+      cycle does.
+    prompts: []                     # ~6 short essays, around 1,200-1,800 characters each. Copy them here with char_limit once you open the application.
+    status: todo
+    notes: "Exact essay questions weren't published. Start the application to see them, then add them under prompts."
+
+  - id: pelican-first-gen
+    name: "Pelican First-Generation Scholarship"
+    site: other
+    apply_url: "https://pelicanfirstgenscholarship.com/apply/"
+    deadline: 2027-01-15            # Winner announced Feb 10, 2027
+    amount: "$2,500 (one winner)"
+    eligibility: >
+      First-generation students: neither parent or guardian finished a
+      bachelor's degree. Must ALREADY be an undergraduate or graduate student
+      at an accredited U.S. college, so high school seniors don't qualify yet.
+    prompts: []                     # No essay, transcript, letters, GPA, or fee. Just the form.
+    status: todo
+
+  - id: horatio-alger-national
+    name: "Horatio Alger National Scholarship"
+    site: other
+    apply_url: "https://scholars.horatioalger.org/scholarships/"
+    deadline: 2027-02-15            # Seniors. Junior deadline is listed as March 1. Sources disagree, so check.
+    amount: "$25,000"
+    eligibility: >
+      U.S. citizens with critical financial need. The official FAQ lists family
+      adjusted gross income of $55,000 or less (other sites say more). Sources
+      say a 2.0 GPA minimum. Must show perseverance through adversity and do
+      activities or community service.
+    prompts:
+      - text: "Tell your Horatio Alger story: the adversity you've faced and how you've persevered."
+      - text: "Share your experience with the American Dream."
+      - text: "Reflect on a Horatio Alger Association member you admire and the opportunities they had."
+    status: todo
+    notes: "Prompts are paraphrased from the official how-to-apply page. Paste the exact wording and word limits from the application before drafting."
+
+  - id: citizens-sweepstakes
+    name: "Citizens Scholarship Sweepstakes (Citizens Bank)"
+    site: other
+    apply_url: "https://www.citizensbank.com/scholarship"
+    deadline: 2027-03-31            # 5 PM Eastern
+    amount: "$15,000 grand prize, plus one $2,500 prize each month"
+    eligibility: >
+      Age 18 or older. Legal residents of the 50 states, DC, or U.S. territories.
+      Current or future students, or their parents or guardians.
+    prompts: []                     # No essay. Random drawing.
+    status: todo
+    notes: "Prizes are paid to your school. Monthly drawings mean entering early gives you more chances."

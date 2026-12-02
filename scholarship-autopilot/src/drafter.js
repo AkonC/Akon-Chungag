@@ -1,6 +1,6 @@
 import YAML from "yaml";
 import { clean } from "./config.js";
-import { countWords, findGaps } from "./essays.js";
+import { findGaps, limitsFor, measure } from "./essays.js";
 
 export const MODEL = "claude-opus-5-5";
 
@@ -17,9 +17,13 @@ Style:
 - Answer the prompt that was asked. If it has several parts, address each one.
 - If the scholarship description says what the sponsor values, connect to it where the profile honestly supports that.
 - Avoid: "tapestry", "delve", "testament to", "journey" as a metaphor, "passion" more than once, "in today's world", "I have always", rhetorical-question openers, and a final line that just restates the essay.
-- Stay within the word limit, aiming for 85-100% of it.
+- Stay within the length limit given (words or characters), aiming for 85-100% of it.
 
-Output only the essay text: no title, no preamble, no notes before or after.`;
+Video scripts: when the prompt asks for a video, write the words the student will say out loud, in short conversational sentences, with brief [SHOT: what's on screen] notes on their own lines. The spoken-word limit doesn't count the [SHOT] notes.
+
+Explaining a topic: when a prompt asks the student to teach or explain a subject (for example, a science concept), the explanation may use well-established general knowledge and must be accurate. Facts about the student still come only from the profile.
+
+Output only the essay or script: no title, no preamble, no notes before or after.`;
 
 // Contact and identity details only matter for forms, so they never go to the model.
 const FORM_ONLY = ["email", "phone", "date_of_birth", "files"];
@@ -60,13 +64,31 @@ export function buildUserMessage(scholarship, prompt) {
   const lines = [`Scholarship: ${scholarship.name ?? scholarship.id}`];
   if (scholarship.about) lines.push(`About the scholarship: ${String(scholarship.about).trim()}`);
   if (scholarship.amount) lines.push(`Award: ${scholarship.amount}`);
-  lines.push("", `Essay prompt: ${prompt.text}`);
-  lines.push(
-    prompt.word_limit
-      ? `Word limit: ${prompt.word_limit} words.`
-      : "No word limit was given; aim for about 400 words.",
-  );
+  const video = prompt.format === "video";
+  const { seconds, words, chars } = limitsFor(prompt);
+  lines.push("", `${video ? "Video prompt" : "Essay prompt"}: ${prompt.text}`);
+  if (video) {
+    lines.push(`Format: script for a video of at most ${seconds} seconds, so at most ${words} spoken words.`);
+  } else if (words) {
+    lines.push(`Word limit: ${words} words.`);
+  }
+  if (chars) lines.push(`Character limit: ${chars} characters, counting spaces.`);
+  if (!words && !chars) lines.push("No length limit was given; aim for about 400 words.");
   return lines.join("\n");
+}
+
+/** How the text breaks the prompt's limits, e.g. ["310 words and the limit is 250"]. */
+function overLimits(text, prompt) {
+  const limits = limitsFor(prompt);
+  const size = measure(text, prompt);
+  const problems = [];
+  if (limits.words && size.words > limits.words) {
+    problems.push(`${size.words} ${prompt.format === "video" ? "spoken words" : "words"} and the limit is ${limits.words}`);
+  }
+  if (limits.chars && size.chars > limits.chars) {
+    problems.push(`${size.chars} characters and the limit is ${limits.chars}`);
+  }
+  return problems;
 }
 
 function requestParams(system, messages) {
@@ -107,17 +129,18 @@ export async function draftEssay(client, { profile, scholarship, prompt }) {
   let response = await client.beta.messages.create(requestParams(system, messages));
   let text = essayText(response);
 
-  const limit = prompt.word_limit;
-  if (limit && countWords(text) > limit) {
+  const problems = overLimits(text, prompt);
+  if (problems.length) {
+    const kind = prompt.format === "video" ? "script" : "essay";
     messages.push({ role: "assistant", content: response.content });
     messages.push({
       role: "user",
-      content: `That is ${countWords(text)} words and the limit is ${limit}. Cut it to at most ${limit} words without adding anything new. Output only the essay.`,
+      content: `That is ${problems.join(", and ")}. Shorten it to fit without adding anything new. Output only the ${kind}.`,
     });
     response = await client.beta.messages.create(requestParams(system, messages));
     text = essayText(response);
   }
 
-  const words = countWords(text);
-  return { text, words, gaps: findGaps(text), overLimit: Boolean(limit && words > limit) };
+  const { words, chars } = measure(text, prompt);
+  return { text, words, chars, gaps: findGaps(text), overLimit: overLimits(text, prompt).length > 0 };
 }

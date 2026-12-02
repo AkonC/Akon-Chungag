@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import {
   ROOT, UserError, projectPaths, loadProfile, loadScholarships, findScholarship, setStatus,
 } from "./src/config.js";
-import { essayPath, loadEssays } from "./src/essays.js";
+import { essayPath, limitsFor, loadEssays } from "./src/essays.js";
 import { draftEssay, hasEssayMaterial } from "./src/drafter.js";
 import { formatStatus } from "./src/tracker.js";
 
@@ -73,10 +73,13 @@ async function draft(paths, id, force) {
       }
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, `${result.text}\n`);
-      const limit = prompt.word_limit ? ` / ${prompt.word_limit}` : "";
-      console.log(`${result.words}${limit} words → ${rel(file)}`);
+      const limits = limitsFor(prompt);
+      const unit = prompt.format === "video" ? "spoken words" : "words";
+      const size = [`${result.words}${limits.words ? ` / ${limits.words}` : ""} ${unit}`];
+      if (limits.chars) size.push(`${result.chars} / ${limits.chars} characters`);
+      console.log(`${size.join(", ")} → ${rel(file)}`);
       for (const gap of result.gaps) console.log(`    [NEED] ${gap}`);
-      if (result.overLimit) console.log("    Still over the word limit. Trim it by hand.");
+      if (result.overLimit) console.log("    Still over the limit. Trim it by hand.");
     }
     const allDrafted = loadEssays(paths.essays, s).every((e) => e.text);
     if (allDrafted && s.status === "todo") setStatus(paths.scholarships, s.id, "drafted");
@@ -93,8 +96,11 @@ async function fill(paths, id) {
   for (const e of essays.filter((x) => !x.text)) {
     console.log(`Warning: essay ${e.n} isn't drafted yet (node cli.js draft ${s.id}).`);
   }
-  for (const e of essays.filter((x) => x.gaps.length)) {
+  for (const e of essays.filter((x) => x.gaps.length && x.format !== "video")) {
     console.log(`Warning: essay ${e.n} has ${e.gaps.length} [NEED] marker(s) and won't be filled until you fix ${rel(e.file)}.`);
+  }
+  for (const e of essays.filter((x) => x.format === "video")) {
+    console.log(`Note: prompt ${e.n} is a video. Record it from ${rel(e.file)} and upload it on the site yourself.`);
   }
 
   const { runFill } = await import("./src/autofill.js");

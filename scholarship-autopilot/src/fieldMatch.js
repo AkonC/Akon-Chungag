@@ -119,7 +119,8 @@ function overlap(a, b) {
  * only when the label looks like an essay question.
  */
 export function pickEssay(field, essays, used = new Set()) {
-  const candidates = essays.filter((e) => e.text && !used.has(e.n));
+  // Video scripts are for recording, not for pasting into a text box.
+  const candidates = essays.filter((e) => e.text && e.format !== "video" && !used.has(e.n));
   if (!candidates.length) return null;
   const label = normalize(field.label || field.placeholder || "");
   if (NOT_ESSAY.test(label)) return null;

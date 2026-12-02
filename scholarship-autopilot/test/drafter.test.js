@@ -103,3 +103,27 @@ test("the untouched profile template sends no made-up placeholder text", () => {
   assert.equal(hasEssayMaterial(template), false);
   assert.equal(hasEssayMaterial(profile), true);
 });
+
+test("video prompts ask for a script sized to the time limit", async () => {
+  const msg = buildUserMessage(scholarship, { format: "video", seconds: 120, text: "What's your passion?" });
+  assert.match(msg, /Video prompt: What's your passion\?/);
+  assert.match(msg, /at most 120 seconds, so at most 276 spoken words/);
+  assert.doesNotMatch(msg, /Word limit/);
+});
+
+test("[SHOT] notes don't count toward a video's spoken-word limit", async () => {
+  const shots = Array(10).fill("[SHOT: wide view of the lab bench with the robot]").join("\n");
+  const client = stubClient([{ text: `${shots}\nThis is me building it.` }]);
+  const result = await draftEssay(client, { profile, scholarship, prompt: { format: "video", seconds: 3, text: "x" } });
+  assert.equal(client.requests.length, 1, "no trim pass: only 5 spoken words against a limit of 6");
+  assert.equal(result.words, 5);
+});
+
+test("character limits are sent and enforced", async () => {
+  const client = stubClient([{ text: "x".repeat(120) }, { text: "short" }]);
+  const result = await draftEssay(client, { profile, scholarship, prompt: { text: "Why college?", char_limit: 100 } });
+  assert.match(client.requests[0].messages[0].content, /Character limit: 100 characters/);
+  assert.match(client.requests[1].messages.at(-1).content, /120 characters and the limit is 100/);
+  assert.equal(result.chars, 5);
+  assert.equal(result.overLimit, false);
+});
