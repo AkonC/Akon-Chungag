@@ -1,8 +1,9 @@
-// Checks every lesson in every unit: structure, answers that the checker accepts,
-// circuits that solve at every slider extreme, and goals that can actually be reached.
+// Checks the subject catalog, then every lesson in every unit of every subject: structure,
+// answers that the checker accepts, circuits that solve at every slider extreme, and goals
+// that can actually be reached.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { units, findLesson } from '../lessons/index.js';
+import { LEVELS, subjects, findSubject, findUnit, findLesson } from '../subjects/index.js';
 import { resolve } from '../js/lesson-run.js';
 import { solveDC } from '../js/solver.js';
 import { checkNumeric, formatSI } from '../js/answer.js';
@@ -22,17 +23,45 @@ function goalReachable(step, controls, vals) {
   return false;
 }
 
-test('nine units in course order', () => {
-  assert.deepEqual(units.map((u) => u.id), ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9']);
-  assert.equal(units[0].title, 'Basics');
-  assert.equal(units[8].title, 'AC power');
+const ORDER = ['el', 'emb', 'semi', 'phys', 'logic', 'arch', 'pcb', 'robo', 'rf',
+  'ca', 'analog', 'power', 'calc1', 'calc2', 'calc3', 'ai', 'py', 'cpp'];
+
+test('18 subjects in display order, grouped into the four levels', () => {
+  assert.deepEqual(subjects.map((s) => s.id), ORDER);
+  assert.deepEqual(LEVELS.map((l) => l.title), ['Foundations', 'Core', 'Advanced', 'Programming']);
+  const byLevel = (lv) => subjects.filter((s) => s.level === lv).map((s) => s.id);
+  assert.deepEqual(byLevel('foundations'), ['el', 'emb']);
+  assert.deepEqual(byLevel('programming'), ['py', 'cpp']);
+  assert.equal(findSubject('ca').title, 'Circuit Analysis');
+  assert.equal(findSubject('nope'), null);
 });
 
-test('lesson ids are unique', () => {
-  const ids = units.flatMap((u) => u.lessons.map((l) => l.id));
-  assert.equal(new Set(ids).size, ids.length);
+test('every subject: 3+ units, prefixed unique ids, an icon of plain shapes', () => {
+  const unitIds = [], lessonIds = [];
+  for (const s of subjects) {
+    assert.ok(s.units.length >= 3, `${s.id} has ${s.units.length} units`);
+    assert.ok(LEVELS.some((l) => l.id === s.level), `${s.id} level`);
+    // only these SVG elements: no scripts, links, images or text
+    assert.match(s.icon, /^(\s*<(path|circle|rect|line|polyline|polygon|ellipse)\b[^<>]*\/>)+\s*$/, `${s.id} icon`);
+    s.units.forEach((u, k) => {
+      assert.equal(u.id, `${s.id}-u${k + 1}`);
+      unitIds.push(u.id);
+      u.lessons.forEach((l, m) => { assert.equal(l.id, `${u.id}-l${m + 1}`); lessonIds.push(l.id); });
+    });
+  }
+  assert.equal(new Set(unitIds).size, unitIds.length);
+  assert.equal(new Set(lessonIds).size, lessonIds.length);
 });
 
+test('Circuit Analysis keeps its course', () => {
+  const ca = findSubject('ca');
+  assert.equal(ca.units.length, 9);
+  assert.equal(ca.units[0].title, 'Basics');
+  assert.equal(ca.units[8].title, 'AC power');
+  assert.deepEqual(ca.units[0].lessons.map((l) => l.id), ['ca-u1-l1', 'ca-u1-l2', 'ca-u1-l3']);
+});
+
+const units = subjects.flatMap((s) => s.units);
 for (const unit of units) for (const lesson of unit.lessons) {
   test(`${lesson.id} structure`, () => {
     assert.ok(lesson.steps.length >= 5 && lesson.steps.length <= 9, `${lesson.steps.length} steps`);
@@ -87,9 +116,19 @@ for (const unit of units) for (const lesson of unit.lessons) {
   }));
 }
 
-test('findLesson walks across lessons', () => {
-  assert.equal(findLesson('u1-l1').next.id, 'u1-l2');
-  assert.equal(findLesson('u1-l2').unit.id, 'u1');
-  assert.equal(findLesson('u1-l3').next, null); // units 2–9 are empty for now
+test('findLesson and findUnit stay inside one subject', () => {
+  const f = findLesson('ca-u1-l1');
+  assert.equal(f.subject.id, 'ca');
+  assert.equal(f.unit.id, 'ca-u1');
+  assert.equal(f.next.id, 'ca-u1-l2');
+  assert.equal(findLesson('ca-u1-l3').next, null);
+  assert.equal(findLesson('u1-l1'), null); // old ids are upgraded by the router, not here
   assert.equal(findLesson('nope'), null);
+  for (const s of subjects) for (const u of s.units) for (const l of u.lessons) {
+    const n = findLesson(l.id).next;
+    assert.ok(n === null || findLesson(n.id).subject.id === s.id, `${l.id} next leaves ${s.id}`);
+  }
+  assert.equal(findUnit('ca-u1').subject.id, 'ca');
+  assert.equal(findUnit('py-u2').unit.title, 'Lists & loops');
+  assert.equal(findUnit('zz-u1'), null);
 });

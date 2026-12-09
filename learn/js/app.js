@@ -1,5 +1,5 @@
 // Routing and wiring: home → lesson/practice → end screen.
-import { units, findLesson } from '../lessons/index.js';
+import { findSubject, findLesson } from '../subjects/index.js';
 import { createStore } from './progress.js';
 import { createRun, buildPractice } from './lesson-run.js';
 import { mountRun } from './player.js';
@@ -9,6 +9,9 @@ import { h } from './dom.js';
 import { parseRoute, routeHash } from './routes.js';
 
 export { parseRoute, routeHash };
+
+// Until the subject picker lands, home shows the Circuit Analysis path.
+const units = findSubject('ca').units;
 
 function renderEnd(container, { mode, summary, result, next }) {
   const total = summary.xp + result.xp;

@@ -1,7 +1,7 @@
 // Unit 1: Basics: voltage, current, Ohm's law, power.
-import { seriesLoop } from '../js/layouts.js';
-import { formatSI as fmt, near } from '../js/answer.js';
-import { pick, pickResistor } from '../js/random.js';
+import { seriesLoop } from '../../js/layouts.js';
+import { formatSI as fmt, near } from '../../js/answer.js';
+import { pick, pickResistor } from '../../js/random.js';
 
 const loop = (V, R, load = 'R1') => ({
   elements: [
@@ -14,7 +14,7 @@ const readV = { label: 'V', unit: 'V', get: (sol) => sol.vd.V1 };
 const readI = (id = 'R1') => ({ label: 'I', unit: 'A', get: (sol) => sol.i[id] });
 
 const voltageAndCurrent = {
-  id: 'u1-l1',
+  id: 'ca-u1-l1',
   title: 'Voltage & current',
   steps: [
     {
@@ -70,7 +70,7 @@ const voltageAndCurrent = {
 };
 
 const ohmsLaw = {
-  id: 'u1-l2',
+  id: 'ca-u1-l2',
   title: "Ohm's law",
   steps: [
     {
@@ -142,7 +142,7 @@ const ohmsLaw = {
 };
 
 const power = {
-  id: 'u1-l3',
+  id: 'ca-u1-l3',
   title: 'Power',
   steps: [
     {
@@ -207,4 +207,4 @@ const power = {
   ],
 };
 
-export default { id: 'u1', title: 'Basics', lessons: [voltageAndCurrent, ohmsLaw, power] };
+export default { id: 'ca-u1', title: 'Basics', lessons: [voltageAndCurrent, ohmsLaw, power] };
