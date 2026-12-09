@@ -4,9 +4,11 @@ Personal website (`index.html`) and **Circuit Path** (`learn/`).
 
 ## Circuit Path
 
-A study app for Circuits I in short, game-like lessons. Each lesson mixes quick explanations, live circuits you can adjust with sliders, and questions with hints and worked solutions. It also has XP, a daily streak and a Practice round for each unit. Progress is saved in your browser.
+A study app for 18 engineering, maths and programming subjects, in short game-like lessons. Each lesson mixes quick explanations, something live to play with (such as a circuit you adjust with sliders), and questions with hints and worked solutions. It also has XP, a daily streak and a Practice round for each unit. Progress is saved in your browser.
 
-Right now Unit 1 (Basics: voltage & current, Ohm's law, power) is ready. Units 2–9 are coming.
+The home screen lists the subjects in four groups: Foundations, Core, Advanced and Programming. Right now Circuit Analysis has lessons (Unit 1, Basics: voltage & current, Ohm's law, power). Each of the other 17 subjects gets a starter unit of 3 lessons next.
+
+Lessons live in `learn/subjects/`, one file per subject.
 
 ### Open it
 

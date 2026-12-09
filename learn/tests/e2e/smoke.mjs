@@ -114,29 +114,46 @@ try {
   await waitForServer();
   browser = await chromium.launch();
 
-  // 1. Home with fresh storage
+  // 1. Fresh picker: four levels, 18 tiles, only Circuit Analysis has lessons so far
   const page = await newPage(375, 800);
   await page.goto(BASE);
-  await page.locator('.unit-card').first().waitFor();
+  await page.locator('.tile').first().waitFor();
   assert.equal(await page.locator('.home-header h1').innerText(), 'Circuit Path');
-  assert.equal(await page.locator('.unit-card').first().locator('a.lesson').count(), 3);
-  assert.ok((await page.locator('.coming-soon').count()) >= 1, 'coming soon units');
+  assert.equal(await page.locator('.level-title').count(), 4);
+  assert.equal(await page.locator('.tile').count(), 18);
+  assert.equal(await page.locator('.tile .soon').count(), 17);
+  const caTile = page.locator('a.tile[href="#subject-ca"]');
+  assert.equal(await caTile.locator('.tile-count').innerText(), '0/3');
+  assert.equal(await page.locator('a.continue').count(), 0, 'no Continue row before playing');
   await shot(page, 'home-375');
 
-  // 2–3. Play u1-l1 to the end
-  assert.equal(await playLesson(page, 'u1-l1', { shots: 'l1-375' }), 'end');
+  // 2. The Circuit Analysis page holds the lesson path
+  await caTile.click();
+  await page.locator('.unit-card').first().waitFor();
+  assert.equal(await page.locator('.unit-card').first().locator('a.lesson').count(), 3);
+  assert.ok((await page.locator('.coming-soon').count()) >= 1, 'coming soon units');
+  assert.equal(await page.locator('a.back').count(), 1);
+  await shot(page, 'subject-375');
+
+  // 3. Play ca-u1-l1 to the end
+  assert.equal(await playLesson(page, 'ca-u1-l1', { shots: 'l1-375' }), 'end');
   assert.equal(await page.locator('.end h1').innerText(), 'Lesson complete!');
   const earned = Number((await page.locator('.end-value').first().innerText()).replace('+', ''));
   assert.ok(earned > 0, `XP earned ${earned}`);
   await shot(page, 'end-375');
   await page.locator('a', { hasText: 'Back to path' }).click();
   await page.locator('.unit-card').first().waitFor();
-  assert.equal(await page.locator('a.lesson[href="#lesson-u1-l1"].done').count(), 1, 'u1-l1 marked done');
+  assert.match(page.url(), /#subject-ca$/, 'Back to path goes to the subject page');
+  assert.equal(await page.locator('a.lesson[href="#lesson-ca-u1-l1"].done').count(), 1, 'ca-u1-l1 marked done');
   assert.match(await page.locator('.stat.xp').innerText(), /⭐ [1-9]\d* XP/);
   assert.equal(await page.locator('.stat.streak').innerText(), '🔥 1');
+  await page.locator('a.back').click();
+  await page.locator('.tile').first().waitFor();
+  assert.equal(await caTile.locator('.tile-count').innerText(), '1/3');
+  assert.equal(await page.locator('a.continue').getAttribute('href'), '#lesson-ca-u1-l2', 'Continue points at the next lesson');
 
-  // 4. Unreadable and wrong answers on u1-l2's first numeric step
-  assert.equal(await playLesson(page, 'u1-l2', { sliderTargets: [5000], stopAtNumeric: true }), 'numeric');
+  // 4. Unreadable and wrong answers on ca-u1-l2's first numeric step
+  assert.equal(await playLesson(page, 'ca-u1-l2', { sliderTargets: [5000], stopAtNumeric: true }), 'numeric');
   await settle(page);
   await page.fill('.answer-input', '0,5');
   await primary(page).click();
@@ -166,20 +183,61 @@ try {
   await page.locator('.settings button', { hasText: 'Reset progress' }).click();
   await page.locator('.settings button', { hasText: 'Yes, reset' }).click({ timeout: 3000 });
   await page.locator('.stat.xp', { hasText: '⭐ 0 XP' }).waitFor({ timeout: 3000 });
-  assert.equal(await page.locator('a.lesson.done').count(), 0, 'no lessons done after reset');
+  assert.equal(await caTile.locator('.tile-count').innerText(), '0/3', 'no lessons done after reset');
+  assert.equal(await page.locator('a.continue').count(), 0, 'Continue row gone after reset');
+
+  // ✕ in a lesson goes back to that subject's page
+  await page.goto(`${BASE}#lesson-ca-u1-l3`);
+  await page.locator('.step-text').waitFor();
+  await page.locator('.player .close').click();
+  await page.locator('.unit-card').first().waitFor();
+  assert.match(page.url(), /#subject-ca$/, '✕ goes back to the subject page');
+
+  // Old links from before subjects still open their lesson
+  await page.goto(`${BASE}#lesson-u1-l2`);
+  await page.locator('.step-text').waitFor({ timeout: 3000 });
+  assert.equal(await page.locator('.tile').count(), 0, 'old lesson link bounced to the picker');
+
+  // Old saved progress shows under Circuit Analysis
+  const legacy = await newPage(375, 800);
+  await legacy.goto(BASE);
+  await legacy.evaluate(() => localStorage.setItem('circuitpath.v1',
+    JSON.stringify({ xp: 70, streak: 0, lastDay: null, done: { 'u1-l1': true } })));
+  await legacy.reload();
+  await legacy.locator('.tile').first().waitFor();
+  assert.equal(await legacy.locator('a.tile[href="#subject-ca"] .tile-count').innerText(), '1/3', 'old progress shows under Circuit Analysis');
+  assert.equal(await legacy.locator('.stat.xp').innerText(), '⭐ 70 XP');
+  assert.equal(await legacy.locator('a.continue').getAttribute('href'), '#lesson-ca-u1-l2');
+
+  // Every subject page opens; bad links go somewhere sensible
+  const titleIs = (p, t) => p.waitForFunction((x) => document.querySelector('.subject-title')?.textContent.trim() === x, t, { timeout: 3000 });
+  const tiles = await legacy.evaluate(() => [...document.querySelectorAll('a.tile')]
+    .map((a) => ({ id: a.getAttribute('href').replace('#subject-', ''), title: a.querySelector('.tile-title').textContent })));
+  assert.equal(tiles.length, 18);
+  for (const { id, title } of tiles) {
+    await legacy.goto(`${BASE}#subject-${id}`);
+    await titleIs(legacy, title);
+    assert.ok((await legacy.locator('.unit-card').count()) >= 3, `${id} subject page has its units`);
+  }
+  await legacy.goto(`${BASE}#subject-xyz`);
+  await legacy.waitForFunction(() => location.hash === '#home', null, { timeout: 3000 });
+  assert.equal(await legacy.locator('.tile').count(), 18, 'unknown subject shows the picker');
+  await legacy.goto(`${BASE}#practice-py-u1`);
+  await legacy.waitForFunction(() => location.hash === '#subject-py', null, { timeout: 3000 });
+  await titleIs(legacy, 'Python');
 
   // A real double-click (or double-tap) must not skip feedback or a step: the second
   // click lands on whatever button replaced the first one.
   const dbl = await newPage(375, 800);
-  await dbl.goto(`${BASE}#lesson-u1-l1`);
+  await dbl.goto(`${BASE}#lesson-ca-u1-l1`);
   await dbl.locator('.step-text').waitFor();
   await settle(dbl);
   let box = await primary(dbl).boundingBox();
   await dbl.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
   await dbl.waitForTimeout(300);
   assert.match(await dbl.locator('.step-text').innerText(), /Voltage/, 'double-click on Continue skipped a step');
-  await dbl.goto(`${BASE}#lesson-u1-l2`);
-  assert.equal(await playLesson(dbl, 'u1-l2', { sliderTargets: [5000], stopAtNumeric: true }), 'numeric');
+  await dbl.goto(`${BASE}#lesson-ca-u1-l2`);
+  assert.equal(await playLesson(dbl, 'ca-u1-l2', { sliderTargets: [5000], stopAtNumeric: true }), 'numeric');
   await settle(dbl);
   await dbl.fill('.answer-input', '999');
   box = await primary(dbl).boundingBox();
@@ -200,10 +258,17 @@ try {
   // 6. Narrow screens
   const narrow = await newPage(320, 640);
   await narrow.goto(BASE);
-  await narrow.locator('.unit-card').first().waitFor();
+  await narrow.locator('.tile').first().waitFor();
   const fits = () => narrow.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-  assert.ok(await fits(), 'home fits at 320px');
-  await narrow.goto(`${BASE}#lesson-u1-l2`);
+  assert.ok(await fits(), 'picker fits at 320px');
+  const [t1, t2] = [await narrow.locator('.tile').nth(0).boundingBox(), await narrow.locator('.tile').nth(1).boundingBox()];
+  assert.equal(t1.y, t2.y, 'two tiles per row at 320px');
+  for (const [id, title] of [['ca', 'Circuit Analysis'], ['ai', 'AI & Machine Learning']]) {
+    await narrow.goto(`${BASE}#subject-${id}`);
+    await titleIs(narrow, title);
+    assert.ok(await fits(), `#subject-${id} fits at 320px`);
+  }
+  await narrow.goto(`${BASE}#lesson-ca-u1-l2`);
   await narrow.locator('.step-text').waitFor();
   await settle(narrow);
   await primary(narrow).click();
@@ -214,9 +279,12 @@ try {
   if (SHOTS) {
     const wide = await newPage(1280, 800);
     await wide.goto(BASE);
-    await wide.locator('.unit-card').first().waitFor();
+    await wide.locator('.tile').first().waitFor();
     await shot(wide, 'home-1280');
-    await playLesson(wide, 'u1-l3', { shots: 'l3-1280' });
+    await wide.goto(`${BASE}#subject-ca`);
+    await titleIs(wide, 'Circuit Analysis');
+    await shot(wide, 'subject-1280');
+    await playLesson(wide, 'ca-u1-l3', { shots: 'l3-1280' });
     await shot(wide, 'end-1280');
   }
 
