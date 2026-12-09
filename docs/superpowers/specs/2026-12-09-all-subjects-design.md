@@ -1,0 +1,242 @@
+# Circuit Path: 18 subjects — design
+
+Extends the Circuit Path app (`learn/`, see
+`2026-12-09-circuits-learning-app-design.md`) from one course into 18 subjects,
+each starting with a short **starter course**, in the format of Ohmie: Learn
+Electronics.
+
+## Intent
+
+Akon wants the app to cover the same breadth of subjects Ohmie does, not only
+their Circuits I course. They chose **breadth first**: every subject appears
+right away with a starter course of about 3 lessons, and subjects get deepened
+later based on what Akon actually uses. Success: the home screen shows all 18
+subjects, every one of them has playable lessons with something to interact
+with, and it all feels like one app.
+
+**Copying rule (unchanged):** copy the format and the subject list. Our own name,
+look, level names and lesson text. No Ohmie name, logo, art, screens or wording.
+
+## Goals
+
+- 18 subjects, grouped by level on a new home screen.
+- Every subject: one starter unit of 3 lessons (6–8 steps each, at least one
+  interactive step per lesson), a Practice round, and 2–5 "Coming soon" unit
+  titles showing where the subject goes next.
+- Circuit Analysis is the existing course: its Unit 1 is its starter, Units 2–9
+  stay "Coming soon".
+- Four interactive engines (one exists, three are new) that lessons reuse.
+- XP, streak, hints, worked solutions, banners: all as today, across subjects.
+
+## Non-goals
+
+- Full-depth courses for any subject (later rounds).
+- Accounts, sync, payments, ads, AI tutor, leaderboards (unchanged).
+- Compiling or running C++ in the browser.
+- 3D graphics (Calculus III uses 2D views: level curves, slices, projections).
+- A free-form circuit / logic / code editor beyond what a step asks for.
+
+## Anti-goals
+
+- A wrong answer key or wrong science/maths in any subject. Every computed
+  answer comes from code; every code exercise's expected output is produced by
+  actually running the reference solution in the content tests (CPython for
+  Python, g++ for C++).
+- Subjects that are only text and multiple choice: each lesson needs a live,
+  interactive step.
+- Losing the progress Akon already has in the preview.
+
+## Constraints
+
+- All of the original constraints, with one exception: **Python lessons may load
+  the Pyodide runtime from `cdn.jsdelivr.net/pyodide/`** (allowed by both GitHub
+  Pages and the claude.ai viewer). It loads only when a Python code step opens,
+  never on the home screen or other subjects. If it can't load (offline), the
+  step says so and lets the student continue without XP.
+- Plain HTML/CSS/JS, no build step. Phone first, 320 px minimum.
+- Hash routes stay plain names (`#home`, `#subject-<id>`, `#lesson-<id>`,
+  `#practice-<unitId>`).
+- Existing saved progress (lesson ids `u1-l1`…`u1-l3`, XP, streak) must carry
+  over.
+
+## Approaches considered
+
+1. **Extend the existing app (chosen).** Subjects become a level above units;
+   the lesson player, XP, streak, banners and circuit engine are reused; new
+   engines plug into the same "sim" step. Only sensible option.
+2. A separate app per subject: rejected, it repeats the same work 18 times and
+   splits XP and streak.
+3. Generate lesson content with an AI at runtime: rejected (key, server, cost,
+   and it could teach wrong things).
+
+Depth was chosen by Akon from three options (starter for all 18 / one subject at
+full depth at a time / their classes first): **starter for all 18**.
+
+## Subjects and levels
+
+Level names are ours. Subject order within a level is the display order.
+
+| Level | Subjects |
+|---|---|
+| **Foundations** | Electronics · Embedded Systems |
+| **Core** | Semiconductors · Physics · Digital Logic · Computer Architecture · PCB Design · Robotics · RF & Wireless |
+| **Advanced** | Circuit Analysis · Analog Electronics · Power Electronics · Calculus I · Calculus II · Calculus III · AI & Machine Learning |
+| **Programming** | Python · C++ |
+
+## What Akon sees
+
+### Home: subject picker
+
+```
+┌──────────────────────────────────────────┐
+│ Circuit Path            🔥 4    ⭐ 860 XP │
+├──────────────────────────────────────────┤
+│ Continue: Ohm's law (Circuit Analysis) ▶ │
+│                                          │
+│ FOUNDATIONS                              │
+│ ┌──────────┐ ┌──────────┐                │
+│ │ [icon]   │ │ [icon]   │                │
+│ │Electronics│ │Embedded  │               │
+│ │ ▓▓░░ 1/3 │ │ ░░░ 0/3  │                │
+│ └──────────┘ └──────────┘                │
+│ CORE                                     │
+│ ┌──────────┐ ┌──────────┐ ┌──────────┐   │
+│ ...                                      │
+└──────────────────────────────────────────┘
+```
+
+- Tiles in a responsive grid (2 columns on phones, more on wider screens), each
+  with a simple line icon of our own (inline SVG), title, and starter progress.
+- A "Continue" row at the top jumps to the next unfinished lesson in the most
+  recently played subject (hidden until something has been played).
+- Tap a tile → the **subject page**: today's lesson path (units, lessons, ✓/▶/○,
+  Practice, "Coming soon" units), with a back arrow to the picker.
+
+### Lessons
+
+Same player, banners and end screen as today. "Next lesson" stays within the
+subject.
+
+## Engines (the interactive parts)
+
+All engines plug into the existing `sim` / `sim-task` step types through a
+`kind` field on the Sim (`'circuit'` is the default, so existing lessons don't
+change). Every engine follows the same contract: controls → a computed `state`
+→ drawing + readouts, and goals are `check(state, ctrl, vals)`.
+
+1. **Circuit** (exists). Add: a **switch** (open/closed), an **LED/diode** with a
+   fixed forward voltage (on/off solved by trying "on" and dropping it if its
+   current would be negative), and an **ideal op amp** (with output clamped to
+   its supply rails). Scale the solver's singular-matrix threshold to the
+   matrix (a review recommendation) before adding these.
+2. **Scene** (new). The lesson supplies `draw(ctrl, vals) → shapes` in world
+   coordinates plus an optional axes box: line, polyline, polygon/area, circle,
+   rect, arrow, text, and a `plot` helper for y = f(x). This one engine serves
+   graphs (calculus, RF waves, diode curves, AI fits, controller responses),
+   physics (projectiles, forces), robot arms, PCB diagrams and memory/CPU
+   pictures. Control types: range slider (as now), toggle, and a **step button**
+   (a counter, for "take one gradient-descent step" or "next clock cycle").
+3. **Logic** (new). Combinational gates (AND, OR, NOT, NAND, NOR, XOR) drawn as
+   standard symbols; inputs are tappable toggles, outputs are lamps; wires
+   colour by value. `state` = every signal's value. Truth-table display helper.
+   No flip-flops in the starter courses.
+4. **Code** (new step type `code`). Python: an editor box (a plain monospace
+   textarea with tab-to-indent), Run, output pane; graded by comparing stdout
+   (trailing whitespace ignored) with the expected output, or by named checks.
+   C++: no execution; C++ lessons use multiple choice ("what does this print?"),
+   numeric answers, and a new **`text` answer** (fill in a blank, compared with
+   a list of accepted answers after trimming).
+
+## Starter courses (proposed topics; the builder may adjust within each subject)
+
+Three lessons each. Engine in brackets.
+
+| Subject | Lesson 1 | Lesson 2 | Lesson 3 |
+|---|---|---|---|
+| Electronics | Parts & symbols: battery, resistor, switch, LED [circuit] | LEDs and the current-limiting resistor [circuit] | Series vs parallel bulbs [circuit] |
+| Embedded Systems | Digital signals: HIGH, LOW and logic thresholds [scene] | A GPIO pin driving an LED [circuit] | Reading a button: pull-up resistors [circuit] |
+| Semiconductors | Conductors, insulators, semiconductors (band gap) [scene] | Doping: n-type and p-type [scene] | The diode I–V curve [scene] |
+| Physics | Position and velocity graphs [scene] | Projectile motion [scene] | Newton's second law, F = ma [scene] |
+| Digital Logic | AND, OR, NOT [logic] | NAND, XOR and truth tables [logic] | De Morgan's laws [logic] |
+| Computer Architecture | Bits, bytes and hex [scene] | Adding binary: the half and full adder [logic] | Fetch–decode–execute [scene, step button] |
+| PCB Design | What's on a board: layers, traces, pads, vias [scene] | Trace resistance, R = ρL/A [scene] | From schematic to layout [scene] |
+| Robotics | Sensors and actuators [scene] | A two-link arm: forward kinematics [scene] | Feedback: a proportional controller [scene] |
+| RF & Wireless | Frequency and wavelength, λ = c/f [scene] | Decibels: dB and dBm [scene] | AM and FM [scene] |
+| Circuit Analysis | (existing Unit 1: voltage & current, Ohm's law, power) | | |
+| Analog Electronics | Voltage dividers and loading [circuit] | The inverting op-amp amplifier [circuit] | The RC low-pass filter [scene] |
+| Power Electronics | Power and efficiency [circuit] | Linear vs switching regulators [scene] | The buck converter: Vout = D·Vin [scene] |
+| Calculus I | Limits [scene] | The derivative as a slope [scene] | The power rule [scene] |
+| Calculus II | Area under a curve: Riemann sums [scene] | The fundamental theorem: area and antiderivative [scene] | Geometric series [scene] |
+| Calculus III | Vectors: components and magnitude [scene] | Functions of two variables: level curves [scene] | Partial derivatives [scene] |
+| AI & Machine Learning | Fitting a line: what a model is [scene] | Gradient descent [scene, step button] | A perceptron classifier [scene] |
+| Python | print and variables [code] | Maths in Python: Ohm's law [code] | if and for [code] |
+| C++ | Anatomy of a program [text/choice] | Types: int vs double [text/choice] | Loops and functions [text/choice] |
+
+## Data model changes
+
+- `Subject = { id, title, level, icon, units: Unit[] }` in
+  `learn/subjects/<id>.js`, registered in `learn/subjects/index.js`.
+- Ids are globally unique and prefixed by subject: unit `py-u1`, lesson
+  `py-u1-l2`. Circuit Analysis uses prefix `ca` (`ca-u1-l1`); the progress store
+  migrates saved `u1-lN` ids to `ca-u1-lN` once, keeping XP and streak.
+- `Sim.kind: 'circuit' | 'scene' | 'logic'` (default `'circuit'`).
+- New step type `code`; new step type `text` (`accept: string[]`,
+  `caseSensitive?: boolean`), a fill-in-the-blank answer.
+- The progress store also remembers the last lesson played (for the
+  "Continue" row). Old `#lesson-u1-lN` links open `ca-u1-lN`.
+- Practice draws from choice, numeric, text and sim-task steps. Code steps
+  are left out of Practice (they need the Python runtime).
+- A subject whose starter isn't built yet shows its tile with "Coming soon"
+  until its build step lands.
+
+## Quality checks
+
+- The existing content test runs over **every subject**: structure, 25 seeds
+  per question, formatted answers accepted, circuits solvable at slider
+  extremes, slider grids ≤ 40 steps, goals reachable and not met at start.
+- Scene and logic goals are checked for reachability the same way (sweep the
+  first control; for toggles, all combinations).
+- Python code steps: the test runs each step's reference solution with `python3`
+  and requires its stdout to equal the step's expected output; the student's
+  starter code must **not** already pass.
+- C++ steps: the test compiles each program shown in a question with `g++` and
+  checks that the answer key matches the real output.
+- If `python3` or `g++` is missing on the machine running the tests, those
+  checks are skipped with a printed notice instead of failing.
+- Smoke test: opens every subject page and plays one lesson per engine.
+
+## Build order (each step ships something usable)
+
+1. **Subjects platform**: picker home, subject page, routes, id migration,
+   Circuit Analysis moved in, 17 subjects visible with "Coming soon" starters.
+2. **Scene engine** + Calculus I, II, III and Physics starters.
+3. **Logic engine** + Digital Logic, Computer Architecture starters.
+4. **Circuit additions** (switch, LED, op amp, solver threshold) + Electronics,
+   Embedded, Analog, Power Electronics, Semiconductors starters.
+5. **Code steps** (Pyodide, `text` answers) + Python and C++ starters. This
+   step starts by checking that Pyodide really loads in the claude.ai viewer
+   (its WebAssembly and file downloads). If the viewer blocks it, Python steps
+   there fall back to the C++ style (predict the output, fill in a blank) and
+   run for real only on GitHub Pages.
+6. Remaining scene subjects: Robotics, RF & Wireless, AI & ML, PCB Design.
+
+Each step gets its own implementation plan and its own review, like the first
+build.
+
+## Left to the builder
+
+- Exact lesson wording, value ranges, and small topic adjustments within a
+  subject's starter (keep 3 lessons, keep at least one interactive step each).
+- Icons (simple, our own line drawings), tile layout details, scene styling.
+- The "Coming soon" unit titles for each subject.
+
+## Calls made without Akon's input (to check)
+
+- Level names: Foundations, Core, Advanced, Programming (ours, not Ohmie's).
+- The starter topics in the table above.
+- The app keeps the name **Circuit Path** for now, though it now covers calculus
+  and programming too. Easy to rename.
+- Python runs for real in the browser (roughly a 10 MB download the first time
+  a Python lesson opens); C++ is questions and fill-in-the-blank only.
+- Practice rounds leave out Python code steps.
+- Calculus III stays 2D (level curves and slices), no 3D graphics.
