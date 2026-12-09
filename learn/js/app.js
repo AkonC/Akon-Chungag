@@ -6,15 +6,9 @@ import { mountRun } from './player.js';
 import { renderHome } from './home.js';
 import { makeRng } from './random.js';
 import { h } from './dom.js';
+import { parseRoute, routeHash } from './routes.js';
 
-export function parseRoute(hash) {
-  const parts = (hash || '').replace(/^#\/?/, '').split('/');
-  if (parts.length === 2 && parts[1]) {
-    if (parts[0] === 'lesson') return { name: 'lesson', id: parts[1] };
-    if (parts[0] === 'practice') return { name: 'practice', unitId: parts[1] };
-  }
-  return { name: 'home' };
-}
+export { parseRoute, routeHash };
 
 function renderEnd(container, { mode, summary, result, next }) {
   const total = summary.xp + result.xp;
@@ -30,15 +24,15 @@ function renderEnd(container, { mode, summary, result, next }) {
         h('span', { class: 'end-value' }, `🔥 ${result.streak}`, result.streakUp ? h('span', { class: 'streak-up' }, '+1') : null),
         h('span', { class: 'muted' }, result.streak === 1 ? 'day streak' : 'days streak'))),
     h('div', { class: 'end-actions' },
-      next ? h('a', { class: 'btn btn-primary', href: `#/lesson/${next.id}` }, 'Next lesson') : null,
-      h('a', { class: next ? 'btn btn-ghost' : 'btn btn-primary', href: '#/' }, 'Back to path'))));
+      next ? h('a', { class: 'btn btn-primary', href: routeHash({ name: 'lesson', id: next.id }) }, 'Next lesson') : null,
+      h('a', { class: next ? 'btn btn-ghost' : 'btn btn-primary', href: routeHash({ name: 'home' }) }, 'Back to path'))));
 }
 
 function boot() {
   const app = document.getElementById('app');
   const store = createStore();
   let current = null;
-  const goHome = () => { location.hash = '#/'; };
+  const goHome = () => { location.hash = routeHash({ name: 'home' }); };
 
   function play({ steps, title, mode, onDone }) {
     const run = createRun(steps, { rng: makeRng(Date.now() >>> 0) });

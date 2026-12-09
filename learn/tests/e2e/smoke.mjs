@@ -88,7 +88,7 @@ async function playStep(page, { sliderTargets = [], stopAtNumeric = false, shots
 }
 
 async function playLesson(page, id, opts = {}) {
-  await page.goto(`${BASE}#/lesson/${id}`);
+  await page.goto(`${BASE}#lesson-${id}`);
   await page.locator('.step-text').waitFor();
   for (let guard = 0; guard < 20; guard++) {
     if (await page.locator('.end').count()) return 'end';
@@ -119,7 +119,7 @@ try {
   await shot(page, 'end-375');
   await page.locator('a', { hasText: 'Back to path' }).click();
   await page.locator('.unit-card').first().waitFor();
-  assert.equal(await page.locator('a.lesson[href="#/lesson/u1-l1"].done').count(), 1, 'u1-l1 marked done');
+  assert.equal(await page.locator('a.lesson[href="#lesson-u1-l1"].done').count(), 1, 'u1-l1 marked done');
   assert.match(await page.locator('.stat.xp').innerText(), /⭐ [1-9]\d* XP/);
   assert.equal(await page.locator('.stat.streak').innerText(), '🔥 1');
 
@@ -145,13 +145,21 @@ try {
   await page.locator('.banner.correct').waitFor();
   assert.equal((await storedXp(page)) - before, 5, 'retry gives exactly 5 XP once');
 
+  // Reset progress uses an in-page confirm (the artifact viewer blocks window.confirm)
+  await page.goto(`${BASE}#home`);
+  await page.locator('.settings summary').click();
+  await page.locator('.settings button', { hasText: 'Reset progress' }).click();
+  await page.locator('.settings button', { hasText: 'Yes, reset' }).click({ timeout: 3000 });
+  await page.locator('.stat.xp', { hasText: '⭐ 0 XP' }).waitFor({ timeout: 3000 });
+  assert.equal(await page.locator('a.lesson.done').count(), 0, 'no lessons done after reset');
+
   // 6. Narrow screens
   const narrow = await newPage(320, 640);
   await narrow.goto(BASE);
   await narrow.locator('.unit-card').first().waitFor();
   const fits = () => narrow.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   assert.ok(await fits(), 'home fits at 320px');
-  await narrow.goto(`${BASE}#/lesson/u1-l2`);
+  await narrow.goto(`${BASE}#lesson-u1-l2`);
   await narrow.locator('.step-text').waitFor();
   await primary(narrow).click();
   await narrow.locator('.step input[type=range]').waitFor();
