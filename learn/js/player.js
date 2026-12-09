@@ -101,7 +101,8 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
 
   function showBanner(kind, children, buttons = []) {
     banner.className = `banner ${kind}`;
-    banner.replaceChildren(...children, ...(buttons.length ? [h('div', { class: 'banner-actions' }, buttons)] : []));
+    // replaceChildren() would print a null child as the text "null", so drop empty entries
+    banner.replaceChildren(...children.filter(Boolean), ...(buttons.length ? [h('div', { class: 'banner-actions' }, buttons)] : []));
     banner.hidden = false;
     if (kind !== 'unparseable') { footer.hidden = true; showingResult = true; }
   }
