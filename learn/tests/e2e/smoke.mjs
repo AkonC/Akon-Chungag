@@ -275,6 +275,22 @@ try {
   await narrow.locator('.step input[type=range]').waitFor();
   assert.ok(await fits(), 'sim step fits at 320px');
 
+  // Tile titles never split a word, from phones to laptops
+  const wordsSplit = (p) => p.evaluate(() => [...document.querySelectorAll('.tile-title')].filter((el) => {
+    const probe = document.createElement('span');
+    probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${getComputedStyle(el).font}`;
+    document.body.append(probe);
+    const tooWide = el.textContent.split(/\s+/).some((w) => { probe.textContent = w; return probe.getBoundingClientRect().width > el.clientWidth + 0.5; });
+    probe.remove();
+    return tooWide;
+  }).map((el) => el.textContent));
+  for (const width of [320, 375, 1280]) {
+    const p = await newPage(width, 800);
+    await p.goto(BASE);
+    await p.locator('.tile').first().waitFor();
+    assert.deepEqual(await wordsSplit(p), [], `tile titles split mid-word at ${width}px`);
+  }
+
   // 9. Laptop-size screenshots
   if (SHOTS) {
     const wide = await newPage(1280, 800);
