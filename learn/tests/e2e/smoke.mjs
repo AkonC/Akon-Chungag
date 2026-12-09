@@ -284,11 +284,24 @@ try {
     probe.remove();
     return tooWide;
   }).map((el) => el.textContent));
-  for (const width of [320, 375, 1280]) {
+  // also with a wider font than this machine's system-ui (Inter) and with "larger text" (18 px root)
+  const variants = {
+    default: '',
+    'wide font': 'body { font-family: "DejaVu Sans", sans-serif !important; }',
+    'larger text': 'html { font-size: 18px !important; }',
+  };
+  for (const width of [320, 360, 375, 520, 560, 1280]) {
     const p = await newPage(width, 800);
     await p.goto(BASE);
     await p.locator('.tile').first().waitFor();
-    assert.deepEqual(await wordsSplit(p), [], `tile titles split mid-word at ${width}px`);
+    for (const [name, css] of Object.entries(variants)) {
+      await p.evaluate((c) => {
+        let el = document.getElementById('smoke-variant');
+        if (!el) { el = document.createElement('style'); el.id = 'smoke-variant'; document.head.append(el); }
+        el.textContent = c;
+      }, css);
+      assert.deepEqual(await wordsSplit(p), [], `tile titles split mid-word at ${width}px (${name})`);
+    }
   }
 
   // 9. Laptop-size screenshots

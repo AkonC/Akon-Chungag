@@ -109,12 +109,12 @@ button, .btn, .option, .lesson, summary, .tile, .continue, .back { touch-action:
 }
 .level { margin-bottom: 22px; }
 .level-title { color: var(--muted); font-size: 0.9rem; font-weight: 700; margin: 0 0 10px; }
-/* Two tiles per row on phones; from 520 px, as many as fit at 156 px or wider. Tiles stay wide enough
-   that the longest title word ("Semiconductors", about 129 px in bold 16 px) never has to split. */
+/* Two tiles per row on phones; from 520 px, as many as fit at 156 px or wider. */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (min-width: 520px) { .tiles { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); } }
 .tile {
   display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 112px; padding: 14px 12px;
+  container-type: inline-size; /* the title is sized from the tile's width, below */
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
   color: var(--text); text-decoration: none; -webkit-tap-highlight-color: transparent;
 }
@@ -122,13 +122,15 @@ button, .btn, .option, .lesson, summary, .tile, .continue, .back { touch-action:
 .tile-icon { width: 32px; height: 32px; color: var(--accent); }
 .tile-icon svg, .subject-icon svg { display: block; width: 100%; height: 100%; }
 .tile.is-soon .tile-icon { color: var(--muted); }
-.tile-title { font-size: 1rem; font-weight: 700; line-height: 1.25; overflow-wrap: break-word; }
-@media (max-width: 359px) { .tile-title { font-size: 0.875rem; } } /* 320 px phones: tiles are ~115 px inside */
+/* The longest title word ("Semiconductors") is about 9 font-sizes wide in a wide sans-serif, so a title
+   of at most 10.5% of the tile's inner width always fits on one line, whatever the font or text size. */
+.tile-title { font-size: 1rem; font-size: clamp(0.75rem, 10.5cqi, 1rem); font-weight: 700; line-height: 1.25; overflow-wrap: break-word; }
+@media (max-width: 359px) { .tile { padding: 12px 10px; } }
 .tile-progress { margin-top: auto; display: grid; gap: 4px; }
-.tile-count { color: var(--muted); font-size: 0.9rem; font-weight: 700; }
+.tile-count { color: var(--muted); font-size: 0.9rem; font-size: clamp(0.75rem, 9.45cqi, 0.9rem); font-weight: 700; }
 .tile-bar { height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; }
 .tile-bar > span { display: block; height: 100%; background: var(--right); border-radius: 999px; }
-.soon { margin-top: auto; color: var(--muted); font-size: 0.9rem; }
+.soon { margin-top: auto; color: var(--muted); font-size: 0.9rem; font-size: clamp(0.75rem, 9.45cqi, 0.9rem); } /* 0.9 × the title */
 
 /* Subject page */
 .subject-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 6px; }
