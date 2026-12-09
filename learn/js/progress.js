@@ -1,4 +1,5 @@
-// XP, daily streak and completed lessons, saved in the browser.
+// XP, daily streak, completed lessons and the last subject played, saved in the browser.
+import { upgradeId } from './ids.js';
 export const XP = Object.freeze({ FIRST_TRY: 10, RETRY: 5, LESSON: 20, PRACTICE: 10 });
 
 const KEY = 'circuitpath.v1';
@@ -14,30 +15,46 @@ export function dayDiff(fromKey, toKey) {
   return Math.round((utc(toKey) - utc(fromKey)) / 86400000);
 }
 
-const fresh = () => ({ xp: 0, streak: 0, lastDay: null, done: {} });
+const fresh = () => ({ xp: 0, streak: 0, lastDay: null, done: {}, lastSubject: null });
 
 function defaultStorage() {
   try { return globalThis.localStorage ?? null; } catch { return null; }
 }
 
+// Returns the saved state, with old Circuit Analysis ids upgraded; `migrated` says if any were.
 function load(storage) {
   try {
     const s = JSON.parse(storage?.getItem(KEY) ?? 'null');
-    if (!s || typeof s !== 'object' || typeof s.xp !== 'number') return fresh();
+    if (!s || typeof s !== 'object' || typeof s.xp !== 'number') return { state: fresh(), migrated: false };
+    const done = {};
+    let migrated = false;
+    for (const [id, v] of Object.entries(s.done && typeof s.done === 'object' ? s.done : {})) {
+      const up = upgradeId(id);
+      if (up !== id) migrated = true;
+      done[up] = v;
+    }
+    let lastSubject = typeof s.lastSubject === 'string' ? s.lastSubject : null;
+    if (migrated && lastSubject === null) lastSubject = 'ca'; // old progress was all Circuit Analysis
     return {
-      xp: s.xp,
-      streak: Number.isInteger(s.streak) ? s.streak : 0,
-      lastDay: typeof s.lastDay === 'string' ? s.lastDay : null,
-      done: s.done && typeof s.done === 'object' ? s.done : {},
+      state: {
+        xp: s.xp,
+        streak: Number.isInteger(s.streak) ? s.streak : 0,
+        lastDay: typeof s.lastDay === 'string' ? s.lastDay : null,
+        done,
+        lastSubject,
+      },
+      migrated,
     };
   } catch {
-    return fresh();
+    return { state: fresh(), migrated: false };
   }
 }
 
 export function createStore({ storage = defaultStorage(), now = () => new Date() } = {}) {
-  let state = load(storage);
+  const loaded = load(storage);
+  let state = loaded.state;
   const save = () => { try { storage?.setItem(KEY, JSON.stringify(state)); } catch { /* keep going in memory */ } };
+  if (loaded.migrated) save();
 
   const shownStreak = () => {
     if (!state.lastDay) return 0;
@@ -56,8 +73,9 @@ export function createStore({ storage = defaultStorage(), now = () => new Date()
   };
 
   return {
-    view: () => ({ xp: state.xp, streak: shownStreak(), done: { ...state.done } }),
+    view: () => ({ xp: state.xp, streak: shownStreak(), done: { ...state.done }, lastSubject: state.lastSubject }),
     addXp(n) { state.xp += n; save(); },
+    setLastSubject(id) { state.lastSubject = id; save(); },
     completeLesson(lessonId) {
       state.xp += XP.LESSON;
       state.done[lessonId] = true;

@@ -27,10 +27,10 @@ test('xp accumulates and persists', () => {
   const st = memStorage();
   const s1 = createStore({ storage: st, now: () => d('2026-12-09') });
   s1.addXp(10);
-  s1.completeLesson('u1-l1');
+  s1.completeLesson('ca-u1-l1');
   const s2 = createStore({ storage: st, now: () => d('2026-12-09') });
   assert.equal(s2.view().xp, 30);
-  assert.equal(s2.view().done['u1-l1'], true);
+  assert.equal(s2.view().done['ca-u1-l1'], true);
 });
 
 test('streak: same day, next day, gap', () => {
@@ -81,6 +81,37 @@ test('reset', () => {
   s.addXp(50);
   s.completeLesson('a');
   s.reset();
-  assert.deepEqual(s.view(), { xp: 0, streak: 0, done: {} });
-  assert.deepEqual(createStore({ storage: st }).view(), { xp: 0, streak: 0, done: {} });
+  assert.deepEqual(s.view(), { xp: 0, streak: 0, done: {}, lastSubject: null });
+  assert.deepEqual(createStore({ storage: st }).view(), { xp: 0, streak: 0, done: {}, lastSubject: null });
+});
+
+test('old Circuit Analysis ids are migrated once and written back', () => {
+  const st = memStorage();
+  st.setItem('circuitpath.v1', JSON.stringify({ xp: 70, streak: 3, lastDay: '2026-12-09', done: { 'u1-l1': true, 'u1-l2': true } }));
+  const s = createStore({ storage: st, now: () => d('2026-12-09') });
+  const v = s.view();
+  assert.deepEqual(v.done, { 'ca-u1-l1': true, 'ca-u1-l2': true });
+  assert.equal(v.xp, 70);
+  assert.equal(v.streak, 3);
+  assert.equal(v.lastSubject, 'ca'); // Continue points into Circuit Analysis
+  const raw = JSON.parse(st.getItem('circuitpath.v1'));
+  assert.deepEqual(Object.keys(raw.done).sort(), ['ca-u1-l1', 'ca-u1-l2']); // old keys gone from storage
+});
+
+test('lastSubject is saved and cleared by reset', () => {
+  const st = memStorage();
+  const s = createStore({ storage: st });
+  assert.equal(s.view().lastSubject, null);
+  s.setLastSubject('py');
+  assert.equal(createStore({ storage: st }).view().lastSubject, 'py');
+  s.reset();
+  assert.equal(s.view().lastSubject, null);
+});
+
+test('new-style ids are left alone and lastSubject is not invented', () => {
+  const st = memStorage();
+  st.setItem('circuitpath.v1', JSON.stringify({ xp: 20, streak: 1, lastDay: '2026-12-09', done: { 'py-u1-l1': true } }));
+  const v = createStore({ storage: st }).view();
+  assert.deepEqual(v.done, { 'py-u1-l1': true });
+  assert.equal(v.lastSubject, null);
 });
