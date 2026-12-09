@@ -1,0 +1,110 @@
+// The lesson state machine: which step we're on, grading, XP. No DOM here.
+import { checkNumeric, checkComplex, formatSI } from './answer.js';
+import { Complex } from './complex.js';
+import { XP } from './progress.js';
+import { shuffle } from './random.js';
+
+export const resolve = (field, vals) => (typeof field === 'function' ? field(vals) : field);
+
+const GRADED = new Set(['choice', 'numeric', 'sim-task']);
+export const isGraded = (step) => GRADED.has(step.type);
+
+export function buildPractice(unit, rng, n = 8) {
+  const graded = unit.lessons.flatMap((l) => l.steps.filter(isGraded));
+  return shuffle(rng, graded).slice(0, n);
+}
+
+const formatAnswer = (expected, unit) =>
+  expected instanceof Complex
+    ? `${formatSI(expected.abs(), unit)}∠${expected.argDeg().toFixed(1)}°`
+    : formatSI(expected, unit);
+
+export function createRun(steps, { rng }) {
+  let index = 0;
+  let xp = 0, firstTry = 0;
+  let cur = null;
+
+  const enter = () => {
+    const step = steps[index];
+    cur = { step, vals: step.gen ? step.gen(rng) : {}, state: 'open', attempts: 0, goalMet: false };
+  };
+  enter();
+
+  const grade = (answer) => {
+    const { step, vals } = cur;
+    if (step.type === 'choice') {
+      const correct = resolve(step.answer, vals);
+      return {
+        status: answer === correct ? 'correct' : 'wrong',
+        correctAnswer: resolve(step.options, vals)[correct],
+      };
+    }
+    if (step.type === 'numeric') {
+      const expected = resolve(step.answer, vals);
+      const { status } = expected instanceof Complex
+        ? checkComplex(answer, expected, step.tol)
+        : checkNumeric(answer, expected, step.tol);
+      return { status, correctAnswer: formatAnswer(expected, step.unit) };
+    }
+    // sim-task
+    return { status: step.goal.check(answer.sol, answer.ctrl, vals) ? 'correct' : 'wrong' };
+  };
+
+  return {
+    get index() { return index; },
+    get total() { return steps.length; },
+
+    current() {
+      return { step: cur.step, vals: cur.vals, graded: isGraded(cur.step), state: cur.state };
+    },
+
+    submit(answer) {
+      if (cur.state === 'correct') return { status: 'correct', xp: 0 };
+      const { status, correctAnswer } = grade(answer);
+      if (status === 'unparseable') return { status, xp: 0 };
+      const { step, vals } = cur;
+      const result = { status, xp: 0 };
+      if (step.why !== undefined) result.why = resolve(step.why, vals);
+      if (status === 'correct') {
+        result.xp = cur.attempts === 0 ? XP.FIRST_TRY : XP.RETRY;
+        if (cur.attempts === 0) firstTry++;
+        xp += result.xp;
+        cur.state = 'correct';
+      } else {
+        cur.state = 'wrong';
+        if (step.solution !== undefined) result.solution = resolve(step.solution, vals);
+        if (correctAnswer !== undefined) result.correctAnswer = correctAnswer;
+      }
+      cur.attempts++;
+      return result;
+    },
+
+    goalMet(sol, ctrl) {
+      const goal = cur.step.goal;
+      if (!goal) return true;
+      let met = false;
+      try { met = Boolean(goal.check(sol, ctrl, cur.vals)); } catch { met = false; }
+      if (met) cur.goalMet = true;
+      return met;
+    },
+
+    canAdvance() {
+      const { step, state } = cur;
+      if (isGraded(step)) return state !== 'open';
+      return !step.goal || cur.goalMet;
+    },
+
+    next() {
+      if (!this.canAdvance()) return true;
+      if (index + 1 >= steps.length) return false;
+      index++;
+      enter();
+      return true;
+    },
+
+    summary() {
+      const graded = steps.filter(isGraded).length;
+      return { xp, graded, firstTry, accuracy: graded === 0 ? 1 : firstTry / graded };
+    },
+  };
+}
