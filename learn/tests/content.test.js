@@ -65,6 +65,11 @@ for (const unit of units) for (const lesson of unit.lessons) {
       const sim = step.sim ?? step.figure;
       if (sim) {
         const controls = resolve(sim.controls, vals) ?? [];
+        for (const c of controls) {
+          // a phone slider is ~260 px wide: more than 40 steps makes each step too small for a finger
+          const steps = Math.round((c.max - c.min) / c.step);
+          assert.ok(steps <= 40, `slider ${c.id} has ${steps} steps (max 40)`);
+        }
         for (const which of ['min', 'value', 'max']) {
           const ctrl = Object.fromEntries(controls.map((c) => [c.id, c[which]]));
           const sol = solveDC(sim.build(ctrl, vals)); // must not throw at any slider extreme

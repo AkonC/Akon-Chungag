@@ -76,6 +76,20 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
   let task = null;     // the sim graded by a sim-task
   let showingResult = false;
 
+  // A double-tap's second click lands on whatever button just replaced the first one
+  // (Continue where Check was, the next step's button). Ignore clicks for a moment after
+  // anything new appears. data-armed lets tests wait until the screen accepts clicks.
+  const SETTLE_MS = 400;
+  let armedAt = 0, armTimer = null;
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  function arm() {
+    armedAt = now();
+    root.dataset.armed = 'false';
+    clearTimeout(armTimer);
+    armTimer = setTimeout(() => { root.dataset.armed = 'true'; }, SETTLE_MS);
+  }
+  const settled = () => now() - armedAt >= SETTLE_MS;
+
   const setProgress = (frac) => { bar.style.width = `${Math.round(frac * 100)}%`; };
 
   function refreshPrimary() {
@@ -100,6 +114,7 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
   }
 
   function showBanner(kind, children, buttons = []) {
+    if (kind !== 'unparseable') arm(); // the amber note doesn't replace any button
     banner.className = `banner ${kind}`;
     // replaceChildren() would print a null child as the text "null", so drop empty entries
     banner.replaceChildren(...children.filter(Boolean), ...(buttons.length ? [h('div', { class: 'banner-actions' }, buttons)] : []));
@@ -110,6 +125,7 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
   const continueBtn = () => h('button', { class: 'btn btn-primary', type: 'button', onclick: advance }, 'Continue');
 
   function onPrimary() {
+    if (!settled()) return;
     const { step } = run.current();
     if (step.type === 'explain' || step.type === 'sim') { if (run.canAdvance()) advance(); return; }
     if (showingResult) return;
@@ -139,6 +155,7 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
   }
 
   function tryAgain() {
+    if (!settled()) return;
     hideBanner();
     if (run.current().step.type === 'choice') {
       selected = null;
@@ -149,6 +166,7 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
   }
 
   function advance() {
+    if (!settled()) return;
     if (!run.next()) { setProgress(1); onFinish(run.summary()); return; }
     renderStep();
   }
@@ -186,7 +204,7 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
       body.append(h('div', { class: 'options' }, opts.map((text, k) => h('button', {
         class: 'option', type: 'button', html: text,
         onclick: (e) => {
-          if (showingResult) return;
+          if (showingResult || !settled()) return;
           selected = k;
           body.querySelectorAll('.option').forEach((b) => b.classList.toggle('selected', b === e.currentTarget));
           refreshPrimary();
@@ -202,10 +220,11 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
       body.append(h('div', { class: 'answer-row' }, input, h('span', { class: 'unit' }, step.unit)));
     }
     refreshPrimary();
+    arm();
     root.scrollTop = 0;
     if (typeof window !== 'undefined') window.scrollTo?.(0, 0);
   }
 
   renderStep();
-  return { destroy() { sims.forEach((s) => s.destroy()); root.remove(); } };
+  return { destroy() { clearTimeout(armTimer); sims.forEach((s) => s.destroy()); root.remove(); } };
 }

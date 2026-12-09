@@ -18,4 +18,4 @@ Right now Unit 1 (Basics: voltage & current, Ohm's law, power) is ready. Units 2
 - Unit tests (Node 22+, no install needed): `cd learn && npm test`
 - Browser smoke test (needs Playwright with Chromium): `node learn/tests/e2e/smoke.mjs`. Set `SMOKE_SHOTS=/some/folder` to also save screenshots.
 
-Every lesson is checked automatically. Answers are computed by the app's circuit solver, each question is run with 25 sets of random values, and every slider goal is confirmed to be reachable.
+Every lesson is checked automatically. Answers are computed by code from the same values the question shows (never typed in by hand), each question is run with 25 sets of random values, every circuit is solved at each slider's extremes, and every slider goal is confirmed to be reachable.

@@ -100,3 +100,15 @@ test('near', () => {
   assert.ok(!near(0.0021, 0.002));
   assert.ok(near(0, 0));
 });
+
+test('answers exactly at the 1% limit count as correct despite float error', () => {
+  assert.equal(checkNumeric('3.3k', 5 / 0.0015).status, 'correct'); // 3333.33 Ω, exactly 1.000% off
+  assert.ok(near(3300, 5 / 0.0015));
+  assert.equal(checkComplex('3.3k', new Complex(5 / 0.0015, 0)).status, 'correct');
+});
+
+test('capital K is read as kilo', () => {
+  assert.equal(parseNumber('4.7K'), 4700);
+  assert.equal(parseNumber('10 KΩ'), 10000);
+  assert.equal(parseNumber('6K'), 6000);
+});

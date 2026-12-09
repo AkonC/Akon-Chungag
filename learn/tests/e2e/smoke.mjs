@@ -36,6 +36,11 @@ async function newPage(width, height) {
 
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`) }); };
 const primary = (page) => page.locator('.footer .btn-primary');
+// the player ignores clicks for a moment after new buttons appear (double-tap guard)
+const settle = (page) => page.waitForFunction(() => {
+  const p = document.querySelector('.player');
+  return !p || p.dataset.armed === 'true';
+});
 const storedXp = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('circuitpath.v1') ?? '{"xp":0}').xp);
 const setSlider = (page, value) => page.evaluate((v) => {
   const el = document.querySelector('.step input[type=range]');
@@ -45,14 +50,17 @@ const setSlider = (page, value) => page.evaluate((v) => {
 
 // Plays the current step. Stops before a numeric step when stopAtNumeric is set.
 async function playStep(page, { sliderTargets = [], stopAtNumeric = false, shots = '' } = {}) {
+  await settle(page);
   if (await page.locator('.options').count()) {
     const n = await page.locator('.option').count();
     for (let k = 0; k < n; k++) {
       await page.locator('.option').nth(k).click();
       await primary(page).click();
       await page.locator('.banner:not([hidden])').waitFor();
+      await settle(page);
       if (await page.locator('.banner.correct').count()) break;
       await page.locator('.banner button', { hasText: 'Try again' }).click();
+      await settle(page);
     }
     await page.locator('.banner button', { hasText: 'Continue' }).click();
     return;
@@ -62,10 +70,13 @@ async function playStep(page, { sliderTargets = [], stopAtNumeric = false, shots
     await page.fill('.answer-input', '999');
     await primary(page).click();
     const answer = await page.locator('.correct-answer b').innerText();
+    await settle(page);
     await page.locator('.banner button', { hasText: 'Try again' }).click();
+    await settle(page);
     await page.fill('.answer-input', answer);
     await primary(page).click();
     await page.locator('.banner.correct').waitFor();
+    await settle(page);
     await page.locator('.banner button', { hasText: 'Continue' }).click();
     return;
   }
@@ -73,6 +84,7 @@ async function playStep(page, { sliderTargets = [], stopAtNumeric = false, shots
     if ((await primary(page).innerText()) === 'Check') {
       // sim-task: grade as-is (wrong), then move on
       await primary(page).click();
+      await settle(page);
       await page.locator('.banner button', { hasText: 'Continue' }).click();
       return;
     }
@@ -125,6 +137,7 @@ try {
 
   // 4. Unreadable and wrong answers on u1-l2's first numeric step
   assert.equal(await playLesson(page, 'u1-l2', { sliderTargets: [5000], stopAtNumeric: true }), 'numeric');
+  await settle(page);
   await page.fill('.answer-input', '0,5');
   await primary(page).click();
   await page.locator('.banner.unparseable').waitFor();
@@ -132,6 +145,7 @@ try {
   await page.fill('.answer-input', '999');
   await primary(page).click();
   await page.locator('.banner.wrong').waitFor();
+  await settle(page);
   assert.ok((await page.locator('.banner .solution li').count()) >= 1, 'numbered solution shown');
   assert.doesNotMatch(await page.locator('.banner').innerText(), /\b(null|undefined)\b/, 'no stray null/undefined');
   const answer = await page.locator('.correct-answer b').innerText();
@@ -140,6 +154,7 @@ try {
   // 5. Double tap on Check awards XP once
   const before = await storedXp(page);
   await page.locator('.banner button', { hasText: 'Try again' }).click();
+  await settle(page);
   await page.fill('.answer-input', answer);
   await page.evaluate(() => { const b = document.querySelector('.footer .btn-primary'); b.click(); b.click(); });
   await page.locator('.banner.correct').waitFor();
@@ -153,6 +168,35 @@ try {
   await page.locator('.stat.xp', { hasText: '⭐ 0 XP' }).waitFor({ timeout: 3000 });
   assert.equal(await page.locator('a.lesson.done').count(), 0, 'no lessons done after reset');
 
+  // A real double-click (or double-tap) must not skip feedback or a step: the second
+  // click lands on whatever button replaced the first one.
+  const dbl = await newPage(375, 800);
+  await dbl.goto(`${BASE}#lesson-u1-l1`);
+  await dbl.locator('.step-text').waitFor();
+  await settle(dbl);
+  let box = await primary(dbl).boundingBox();
+  await dbl.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+  await dbl.waitForTimeout(300);
+  assert.match(await dbl.locator('.step-text').innerText(), /Voltage/, 'double-click on Continue skipped a step');
+  await dbl.goto(`${BASE}#lesson-u1-l2`);
+  assert.equal(await playLesson(dbl, 'u1-l2', { sliderTargets: [5000], stopAtNumeric: true }), 'numeric');
+  await settle(dbl);
+  await dbl.fill('.answer-input', '999');
+  box = await primary(dbl).boundingBox();
+  await dbl.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+  await dbl.waitForTimeout(300);
+  assert.equal(await dbl.locator('.banner.wrong:not([hidden])').count(), 1, 'double-click on Check skipped the feedback');
+
+  // The settings menu stays on screen on phones
+  for (const width of [320, 375]) {
+    const p = await newPage(width, 700);
+    await p.goto(`${BASE}#home`);
+    await p.locator('.settings summary').click();
+    await p.locator('.settings button', { hasText: 'Reset progress' }).click();
+    const m = await p.locator('.settings .menu').boundingBox();
+    assert.ok(m.x >= 0 && m.x + m.width <= width, `settings menu off screen at ${width}px (x=${m.x}, w=${m.width})`);
+  }
+
   // 6. Narrow screens
   const narrow = await newPage(320, 640);
   await narrow.goto(BASE);
@@ -161,6 +205,7 @@ try {
   assert.ok(await fits(), 'home fits at 320px');
   await narrow.goto(`${BASE}#lesson-u1-l2`);
   await narrow.locator('.step-text').waitFor();
+  await settle(narrow);
   await primary(narrow).click();
   await narrow.locator('.step input[type=range]').waitFor();
   assert.ok(await fits(), 'sim step fits at 320px');

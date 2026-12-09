@@ -82,7 +82,7 @@ const ohmsLaw = {
       text: 'The battery is fixed at 10 V. Drag R until the current is <b>2.00 mA</b>.',
       sim: {
         layout: seriesLoop(),
-        controls: [{ id: 'R', label: 'Resistance R', min: 1000, max: 10000, step: 100, value: 1000, unit: 'Ω' }],
+        controls: [{ id: 'R', label: 'Resistance R', min: 1000, max: 10000, step: 500, value: 1000, unit: 'Ω' }],
         build: (c) => loop(10, c.R),
         readouts: [{ label: 'R', unit: 'Ω', get: (sol, c) => c.R }, readI()],
       },
@@ -130,7 +130,7 @@ const ohmsLaw = {
       text: (v) => `Set the battery so that exactly <b>${fmt(v.target, 'A')}</b> flows through the ${fmt(v.R, 'Ω')} resistor, then press Check.`,
       sim: {
         layout: seriesLoop(),
-        controls: [{ id: 'V', label: 'Battery voltage', min: 0, max: 20, step: 0.1, value: 0, unit: 'V' }],
+        controls: [{ id: 'V', label: 'Battery voltage', min: 0, max: 20, step: 0.5, value: 0, unit: 'V' }],
         build: (c, v) => loop(c.V, v.R),
         readouts: [readV, readI()],
       },

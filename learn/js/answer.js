@@ -3,7 +3,8 @@ import { Complex } from './complex.js';
 
 // Prefixes as powers of ten. Small ones are applied by dividing (10 / 1e6, not 10 * 1e-6)
 // so that '10u' gives exactly 1e-5 instead of 9.999999999999999e-6.
-const PREFIX = { p: -12, n: -9, u: -6, 'µ': -6, 'μ': -6, m: -3, k: 3, M: 6, G: 9 };
+// 'K' is accepted as kilo too: it's how many people write kilo-ohms, and no other prefix uses it.
+const PREFIX = { p: -12, n: -9, u: -6, 'µ': -6, 'μ': -6, m: -3, k: 3, K: 3, M: 6, G: 9 };
 const scale = (value, exp) => (exp < 0 ? value / 10 ** -exp : value * 10 ** exp);
 // Compared lower-cased; 'ω' is what 'Ω'.toLowerCase() gives.
 const UNITS = new Set(['ω', 'ohm', 'ohms', 'v', 'a', 'w', 'f', 'h', 'hz', 's', 'va', 'var']);
@@ -12,6 +13,9 @@ const NUM_THEN_REST = new RegExp(`^([+-]?${NUM})\\s*(.*)$`, 'i');
 const PLAIN_NUM = new RegExp(`^[+-]?${NUM}$`, 'i');
 
 const isUnit = (s) => s === '' || UNITS.has(s.toLowerCase());
+// Tolerance comparisons get a hair of slack so an answer exactly at the limit isn't
+// rejected by floating-point error (3.3k vs 3333.33 is exactly 1%).
+const within = (diff, limit) => diff <= limit * (1 + 1e-9);
 
 export function parseNumber(str) {
   if (typeof str !== 'string' || str.includes(',')) return null;
@@ -60,7 +64,7 @@ export function parseComplex(str) {
 export function checkNumeric(input, expected, { relTol = 0.01, absTol = 1e-9 } = {}) {
   const value = parseNumber(input);
   if (value === null) return { status: 'unparseable', value: null };
-  const ok = Math.abs(value - expected) <= Math.max(relTol * Math.abs(expected), absTol);
+  const ok = within(Math.abs(value - expected), Math.max(relTol * Math.abs(expected), absTol));
   return { status: ok ? 'correct' : 'wrong', value };
 }
 
@@ -71,8 +75,8 @@ export function checkComplex(input, expected, { relTol = 0.01, angleTolDeg = 1 }
   const value = parseComplex(input);
   if (value === null) return { status: 'unparseable', value: null };
   const em = expected.abs();
-  let ok = Math.abs(value.abs() - em) <= Math.max(relTol * em, 1e-9);
-  if (ok && em > 1e-9) ok = Math.abs(angleDiff(value.argDeg(), expected.argDeg())) <= angleTolDeg;
+  let ok = within(Math.abs(value.abs() - em), Math.max(relTol * em, 1e-9));
+  if (ok && em > 1e-9) ok = within(Math.abs(angleDiff(value.argDeg(), expected.argDeg())), angleTolDeg);
   return { status: ok ? 'correct' : 'wrong', value };
 }
 
@@ -92,5 +96,5 @@ export function formatSI(value, unit = '', digits = 3) {
 }
 
 export function near(a, b, relTol = 0.01) {
-  return Math.abs(a - b) <= Math.max(relTol * Math.abs(b), 1e-12);
+  return within(Math.abs(a - b), Math.max(relTol * Math.abs(b), 1e-12));
 }

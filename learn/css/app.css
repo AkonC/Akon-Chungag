@@ -41,6 +41,7 @@ code { background: var(--card); padding: 1px 6px; border-radius: 6px; }
   border: 2px solid var(--border); background: var(--card); color: var(--text);
   -webkit-tap-highlight-color: transparent;
 }
+button, .btn, .option, .lesson, summary { touch-action: manipulation; }
 .btn:disabled { opacity: 0.45; cursor: default; }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #082f49; }
 .btn-primary:not(:disabled):active { background: var(--accent-strong); }
@@ -50,7 +51,8 @@ code { background: var(--card); padding: 1px 6px; border-radius: 6px; }
 /* Home */
 .home-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 18px; }
 .home-header h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; }
-.stats { display: flex; align-items: center; gap: 8px; }
+/* margin-left:auto keeps the stats (and the ⚙ menu anchored to them) at the right edge when the header wraps */
+.stats { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .stat { background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; font-weight: 700; white-space: nowrap; }
 .settings { position: relative; }
 .settings summary {
