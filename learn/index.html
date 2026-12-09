@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>Circuit Path</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <main id="app" class="column">
+    <noscript><p class="notice">Circuit Path needs JavaScript turned on.</p></noscript>
+  </main>
+  <script>
+    // ES modules don't load from file://, so explain instead of showing a blank page.
+    if (location.protocol === 'file:') {
+      document.getElementById('app').innerHTML =
+        '<div class="notice"><h1>Circuit Path</h1><p>Circuit Path needs to be opened from a web address. ' +
+        'Use the GitHub Pages link, or run <code>python3 -m http.server</code> in the repo folder and open ' +
+        '<a href="http://localhost:8000/learn/">http://localhost:8000/learn/</a>.</p></div>';
+    }
+  </script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

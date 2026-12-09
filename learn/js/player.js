@@ -4,18 +4,7 @@ import { resolve } from './lesson-run.js';
 import { createSchematic } from './schematic.js';
 import { solveDC } from './solver.js';
 import { formatSI } from './answer.js';
-
-function h(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'html') node.innerHTML = v; // authored lesson content only, never user input
-    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
-    else if (v === true) node.setAttribute(k, '');
-    else if (v !== false && v != null) node.setAttribute(k, v);
-  }
-  for (const c of children.flat()) if (c != null) node.append(c);
-  return node;
-}
+import { h } from './dom.js';
 
 // A live circuit: schematic, sliders, readouts. Calls onChange({ sol, ctrl }) on every change.
 function mountSim(parent, sim, vals, onChange = () => {}) {
