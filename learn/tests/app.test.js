@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseRoute, routeHash } from '../js/routes.js';
-import { nextLessonId, unitProgress } from '../js/home.js';
+import { nextLessonId, unitProgress, subjectProgress, continueTarget } from '../js/home.js';
 import { upgradeId } from '../js/ids.js';
 
 test('parseRoute uses plain #name routes', () => {
@@ -47,4 +47,25 @@ test('subject routes', () => {
   assert.deepEqual(parseRoute('#lesson-ca-u1-l2'), { name: 'lesson', id: 'ca-u1-l2' });
   for (const r of [{ name: 'subject', id: 'py' }, { name: 'lesson', id: 'py-u1-l2' }, { name: 'practice', unitId: 'cpp-u1' }])
     assert.deepEqual(parseRoute(routeHash(r)), r);
+});
+
+const fake = [
+  { id: 'aa', units: [{ id: 'aa-u1', lessons: [{ id: 'aa-u1-l1', title: 'One' }, { id: 'aa-u1-l2', title: 'Two' }] }, { id: 'aa-u2', lessons: [] }] },
+  { id: 'bb', units: [{ id: 'bb-u1', lessons: [] }] },
+];
+
+test('subjectProgress counts every lesson in the subject', () => {
+  assert.deepEqual(subjectProgress(fake[0], { 'aa-u1-l2': true }), { done: 1, total: 2 });
+  assert.deepEqual(subjectProgress(fake[1], {}), { done: 0, total: 0 });
+});
+
+test('continueTarget picks the next lesson in the last subject played', () => {
+  const v = (lastSubject, done = {}) => ({ lastSubject, done });
+  assert.equal(continueTarget(fake, v('aa')).lesson.id, 'aa-u1-l1');
+  assert.equal(continueTarget(fake, v('aa', { 'aa-u1-l1': true })).lesson.title, 'Two');
+  assert.equal(continueTarget(fake, v('aa', { 'aa-u1-l1': true })).subject.id, 'aa');
+  assert.equal(continueTarget(fake, v('aa', { 'aa-u1-l1': true, 'aa-u1-l2': true })), null); // finished
+  assert.equal(continueTarget(fake, v('bb')), null); // no lessons yet
+  assert.equal(continueTarget(fake, v('zz')), null); // unknown
+  assert.equal(continueTarget(fake, v(null)), null); // nothing played
 });
