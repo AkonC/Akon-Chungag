@@ -1,0 +1,102 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Complex } from '../js/complex.js';
+import { parseNumber, parseComplex, checkNumeric, checkComplex, formatSI, near } from '../js/answer.js';
+
+test('parseNumber basics and prefixes', () => {
+  assert.equal(parseNumber('4.7k'), 4700);
+  assert.equal(parseNumber(' 4.7 kΩ '), 4700);
+  assert.equal(parseNumber('2.2m'), 0.0022);
+  assert.equal(parseNumber('2.2 mA'), 0.0022);
+  assert.equal(parseNumber('3V'), 3);
+  assert.equal(parseNumber('3 v'), 3);
+  assert.equal(parseNumber('5 MΩ'), 5e6);
+  assert.equal(parseNumber('10u'), 1e-5);
+  assert.equal(parseNumber('10µF'), 1e-5);
+  assert.equal(parseNumber('10μF'), 1e-5); // Greek mu
+  assert.equal(parseNumber('-2.5e-3'), -0.0025);
+  assert.equal(parseNumber('+7'), 7);
+  assert.equal(parseNumber('.5'), 0.5);
+  assert.equal(parseNumber('12 ohms'), 12);
+  assert.equal(parseNumber('2 kHz'), 2000);
+  assert.equal(parseNumber('3 nF'), 3e-9);
+  assert.equal(parseNumber('1.5 GHz'), 1.5e9);
+  assert.equal(parseNumber('2 W'), 2);
+  assert.equal(parseNumber('5 VAR'), 5);
+});
+
+test('parseNumber rejects junk and commas', () => {
+  for (const s of ['', '  ', 'abc', '0,5', '1,000', '5 kg', '4..7', 'k5', '-', '.', '5 k k', undefined, null])
+    assert.equal(parseNumber(s), null, String(s));
+});
+
+test('parseComplex polar and rectangular', () => {
+  const close = (z, re, im) => z && Math.abs(z.re - re) < 1e-3 && Math.abs(z.im - im) < 1e-3;
+  assert.ok(close(parseComplex('5∠30'), 4.330, 2.5));
+  assert.ok(close(parseComplex('5<30'), 4.330, 2.5));
+  assert.ok(close(parseComplex('5 /_ 30°'), 4.330, 2.5));
+  assert.ok(close(parseComplex('5∠-30'), 4.330, -2.5));
+  assert.ok(close(parseComplex('5 V ∠ 30'), 4.330, 2.5));
+  assert.ok(close(parseComplex('4.33+2.5j'), 4.33, 2.5));
+  assert.ok(close(parseComplex('4.33 + j2.5'), 4.33, 2.5));
+  assert.ok(close(parseComplex('-3-4j'), -3, -4));
+  assert.ok(close(parseComplex('-3 - j4'), -3, -4));
+  assert.ok(close(parseComplex('2.5i'), 0, 2.5));
+  assert.ok(close(parseComplex('-j'), 0, -1));
+  assert.ok(close(parseComplex('j'), 0, 1));
+  assert.ok(close(parseComplex('3+j'), 3, 1));
+  assert.ok(close(parseComplex('7'), 7, 0));
+  assert.ok(close(parseComplex('2k'), 2000, 0));
+  assert.equal(parseComplex('5∠'), null);
+  assert.equal(parseComplex('hello'), null);
+  assert.equal(parseComplex(''), null);
+  assert.equal(parseComplex('3+4'), null);
+  assert.equal(parseComplex('jj'), null);
+});
+
+test('checkNumeric tolerance and statuses', () => {
+  assert.equal(checkNumeric('2m', 0.002).status, 'correct');
+  assert.equal(checkNumeric('0.00201', 0.002).status, 'correct'); // 0.5%
+  assert.equal(checkNumeric('0.00203', 0.002).status, 'wrong');   // 1.5%
+  assert.equal(checkNumeric('-2m', 0.002).status, 'wrong');
+  assert.equal(checkNumeric('0', 0).status, 'correct');
+  assert.equal(checkNumeric('0,5', 0.5).status, 'unparseable');
+  assert.equal(checkNumeric('', 1).status, 'unparseable');
+  assert.equal(checkNumeric('2m', 0.002).value, 0.002);
+  assert.equal(checkNumeric('xyz', 1).value, null);
+});
+
+test('checkComplex magnitude and angle wrap', () => {
+  const e = Complex.fromPolar(10, 179.5);
+  assert.equal(checkComplex('10∠-180', e).status, 'correct'); // wraps
+  assert.equal(checkComplex('10∠180', e).status, 'correct');
+  assert.equal(checkComplex('10∠175', e).status, 'wrong');
+  assert.equal(checkComplex('10.5∠179.5', e).status, 'wrong');
+  assert.equal(checkComplex('-10', Complex.fromPolar(10, 180)).status, 'correct');
+  assert.equal(checkComplex('0', new Complex(0, 0)).status, 'correct');
+  assert.equal(checkComplex('5∠', e).status, 'unparseable');
+});
+
+test('formatSI', () => {
+  assert.equal(formatSI(0.002, 'A'), '2.00 mA');
+  assert.equal(formatSI(4700, 'Ω'), '4.70 kΩ');
+  assert.equal(formatSI(999.6, 'Ω'), '1.00 kΩ');
+  assert.equal(formatSI(12, 'V'), '12.0 V');
+  assert.equal(formatSI(150, 'Ω'), '150 Ω');
+  assert.equal(formatSI(0, 'A'), '0 A');
+  assert.equal(formatSI(-0.0045, 'W'), '-4.50 mW');
+  assert.equal(formatSI(1e-5, 'F'), '10.0 µF');
+  assert.equal(formatSI(0.000999, 'A'), '999 µA');
+  assert.equal(formatSI(2.5), '2.50');
+});
+
+test('formatted answers are accepted by the checker', () => {
+  for (const v of [0.0012345, 4.4449, 98765, 0.333333, 7.77e-7, 999.7, -0.0456])
+    assert.equal(checkNumeric(formatSI(v, 'A'), v).status, 'correct', `${v} → ${formatSI(v, 'A')}`);
+});
+
+test('near', () => {
+  assert.ok(near(0.00201, 0.002));
+  assert.ok(!near(0.0021, 0.002));
+  assert.ok(near(0, 0));
+});

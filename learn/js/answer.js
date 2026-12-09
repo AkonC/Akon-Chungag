@@ -1,0 +1,96 @@
+// Reading, checking and formatting the answers a student types.
+import { Complex } from './complex.js';
+
+// Prefixes as powers of ten. Small ones are applied by dividing (10 / 1e6, not 10 * 1e-6)
+// so that '10u' gives exactly 1e-5 instead of 9.999999999999999e-6.
+const PREFIX = { p: -12, n: -9, u: -6, 'µ': -6, 'μ': -6, m: -3, k: 3, M: 6, G: 9 };
+const scale = (value, exp) => (exp < 0 ? value / 10 ** -exp : value * 10 ** exp);
+// Compared lower-cased; 'ω' is what 'Ω'.toLowerCase() gives.
+const UNITS = new Set(['ω', 'ohm', 'ohms', 'v', 'a', 'w', 'f', 'h', 'hz', 's', 'va', 'var']);
+const NUM = '(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?';
+const NUM_THEN_REST = new RegExp(`^([+-]?${NUM})\\s*(.*)$`, 'i');
+const PLAIN_NUM = new RegExp(`^[+-]?${NUM}$`, 'i');
+
+const isUnit = (s) => s === '' || UNITS.has(s.toLowerCase());
+
+export function parseNumber(str) {
+  if (typeof str !== 'string' || str.includes(',')) return null;
+  const m = str.trim().match(NUM_THEN_REST);
+  if (!m) return null;
+  const value = Number(m[1]);
+  const rest = m[2].trim();
+  if (rest === '') return value;
+  const p = PREFIX[rest[0]];
+  if (p !== undefined && isUnit(rest.slice(1).trim())) return scale(value, p);
+  if (isUnit(rest)) return value;
+  return null;
+}
+
+const RECT_FULL = new RegExp(`^([+-]?${NUM})([+-])(?:(${NUM})j|j(${NUM})?)$`);
+const RECT_IMAG = new RegExp(`^([+-]?)(?:(${NUM})j|j(${NUM})?)$`);
+
+export function parseComplex(str) {
+  if (typeof str !== 'string' || str.trim() === '') return null;
+  const polar = str.split(/∠|<|\/_/);
+  if (polar.length === 2) {
+    const mag = parseNumber(polar[0]);
+    const ang = polar[1].trim().replace(/(°|deg)$/i, '').trim();
+    if (mag === null || !PLAIN_NUM.test(ang)) return null;
+    return Complex.fromPolar(mag, Number(ang));
+  }
+  if (polar.length > 2) return null;
+
+  const real = parseNumber(str);
+  if (real !== null) return new Complex(real, 0);
+
+  const s = str.replace(/\s+/g, '').toLowerCase().replace(/i/g, 'j');
+  let m = s.match(RECT_FULL);
+  if (m) {
+    const mag = Number(m[3] ?? m[4] ?? 1);
+    return new Complex(Number(m[1]), m[2] === '-' ? -mag : mag);
+  }
+  m = s.match(RECT_IMAG);
+  if (m) {
+    const mag = Number(m[2] ?? m[3] ?? 1);
+    return new Complex(0, m[1] === '-' ? -mag : mag);
+  }
+  return null;
+}
+
+export function checkNumeric(input, expected, { relTol = 0.01, absTol = 1e-9 } = {}) {
+  const value = parseNumber(input);
+  if (value === null) return { status: 'unparseable', value: null };
+  const ok = Math.abs(value - expected) <= Math.max(relTol * Math.abs(expected), absTol);
+  return { status: ok ? 'correct' : 'wrong', value };
+}
+
+// Angle difference folded into [-180, 180).
+const angleDiff = (a, b) => ((((a - b + 180) % 360) + 360) % 360) - 180;
+
+export function checkComplex(input, expected, { relTol = 0.01, angleTolDeg = 1 } = {}) {
+  const value = parseComplex(input);
+  if (value === null) return { status: 'unparseable', value: null };
+  const em = expected.abs();
+  let ok = Math.abs(value.abs() - em) <= Math.max(relTol * em, 1e-9);
+  if (ok && em > 1e-9) ok = Math.abs(angleDiff(value.argDeg(), expected.argDeg())) <= angleTolDeg;
+  return { status: ok ? 'correct' : 'wrong', value };
+}
+
+const PREFIX_FOR_EXP = { '-12': 'p', '-9': 'n', '-6': 'µ', '-3': 'm', 0: '', 3: 'k', 6: 'M', 9: 'G' };
+
+export function formatSI(value, unit = '', digits = 3) {
+  const tail = (prefix) => (prefix + unit ? ` ${prefix}${unit}` : '');
+  if (value === 0) return `0${tail('')}`;
+  if (!Number.isFinite(value)) return String(value);
+  const abs = Math.abs(value);
+  let exp = Math.floor(Math.log10(abs) / 3) * 3;
+  exp = Math.min(9, Math.max(-12, exp));
+  // choose the prefix after rounding, so 999.6 becomes 1.00 k rather than 1.00e+3
+  if (Number(scale(abs, -exp).toPrecision(digits)) >= 1000 && exp < 9) exp += 3;
+  const mantissa = scale(abs, -exp).toPrecision(digits);
+  return `${value < 0 ? '-' : ''}${mantissa}${tail(PREFIX_FOR_EXP[exp])}`;
+}
+
+export function near(a, b, relTol = 0.01) {
+  return Math.abs(a - b) <= Math.max(relTol * Math.abs(b), 1e-12);
+}
