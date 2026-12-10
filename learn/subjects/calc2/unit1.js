@@ -206,7 +206,8 @@ const seriesScene = (r, target) => {
     { type: 'line', from: [0, 1 / (1 - r)], to: [16, 1 / (1 - r)], tone: 'right', dash: true, width: 2 },
   ];
   for (let n = 1; n <= 15; n++) shapes.push({ type: 'circle', at: [n, partial(r, n)], r: 4 });
-  return { x: [0, 16], y: [0, 10.5], axes: { x: 'n', y: 'Sₙ' }, shapes };
+  // Scale to the target so that one step of r away from the answer shows as a clear gap.
+  return { x: [0, 16], y: [0, Math.max(2.5, 2.1 * target)], axes: { x: 'n', y: 'Sₙ' }, shapes };
 };
 
 const geometric = {
@@ -243,7 +244,7 @@ const geometric = {
     {
       type: 'sim-task',
       gen: (rng) => ({ T: pick(rng, [2, 5, 1.25, 2.5]) }),
-      text: (v) => `The dots are the partial sums of 1 + r + r² + …. Choose r so that the series adds up to <b>${num(v.T)}</b> (the solid orange line), then press Check.`,
+      text: (v) => `The dots are the partial sums of 1 + r + r² + …, and the dashed green line is the sum they close in on. Choose r so that the series adds up to <b>${num(v.T)}</b> (the solid orange line), then press Check.`,
       sim: {
         kind: 'scene',
         controls: [{ id: 'r', label: 'ratio r', min: -0.9, max: 0.9, step: 0.1, value: 0, unit: '' }],

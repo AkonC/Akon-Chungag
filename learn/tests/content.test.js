@@ -159,3 +159,18 @@ test('findLesson and findUnit stay inside one subject', () => {
   assert.equal(findUnit('py-u2').unit.title, 'Lists & loops');
   assert.equal(findUnit('zz-u1'), null);
 });
+
+test('calc2-u1-l3 series task: one step of r off the answer is visibly off the target', () => {
+  const step = findLesson('calc2-u1-l3').lesson.steps[3];
+  assert.equal(step.type, 'sim-task');
+  assert.match(resolve(step.text, { T: 2 }), /dashed/, 'the text says what the dashed line is');
+  for (const T of [2, 5, 1.25, 2.5]) {
+    const [y0, y1] = step.sim.draw({ r: 0 }, { T }, {}).y;
+    const rStar = 1 - 1 / T;
+    for (const r of [rStar - 0.1, rStar + 0.1]) {
+      const gap = Math.abs(1 / (1 - r) - T);
+      // 3 % of the plot height is about 6 px on a phone
+      assert.ok(gap / (y1 - y0) >= 0.03, `target ${T}, r = ${r.toFixed(1)}: sum is ${(100 * gap / (y1 - y0)).toFixed(1)} % of the height from the target`);
+    }
+  }
+});
