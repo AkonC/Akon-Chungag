@@ -99,3 +99,15 @@ test('checkProgramSim: a slider program must print what it shows, at every setti
   assert.doesNotThrow(() => checkProgramSim(sim((x) => (Number.isInteger(x) ? x.toFixed(1) : String(x))), {}, settings));
   assert.throws(() => checkProgramSim(sim((x) => String(x)), {}, settings), /n = 2/); // Python prints 1.0, not 1
 });
+
+test('checkProgramSim: a slider program\'s variables and highlighted line must match the real run', { skip: !HAVE_PY && 'python3 not found' }, () => {
+  const sim = (shown) => ({
+    kind: 'program',
+    controls: [{ id: 't', label: 't', min: 20, max: 30, step: 10, value: 20 }],
+    compute: (c) => ({ lang: 'python', src: `t = ${c.t}\nif t > 25:\n    print('hot')\nelse:\n    print('ok')`, out: c.t > 25 ? 'hot\n' : 'ok\n', ...shown(c) }),
+  });
+  const settings = [{ t: 20 }, { t: 30 }];
+  assert.doesNotThrow(() => checkProgramSim(sim((c) => ({ vars: { t: String(c.t) }, line: c.t > 25 ? 3 : 5 })), {}, settings));
+  assert.throws(() => checkProgramSim(sim((c) => ({ vars: { t: `${c.t}.0` } })), {}, settings), /variables/);
+  assert.throws(() => checkProgramSim(sim((c) => ({ line: c.t > 25 ? 5 : 3 })), {}, settings), /line/);
+});

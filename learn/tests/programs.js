@@ -31,10 +31,12 @@ export function runPythonMany(srcs) {
   return srcs.map((s) => runs.get(s));
 }
 export const runPython = (src) => runPythonMany([src])[0];
-export function tracePython(src) {
-  if (!traces.has(src)) traces.set(src, pyBatch('trace', [src])[0]);
-  return traces.get(src);
+export function tracePythonMany(srcs) {
+  const todo = [...new Set(srcs)].filter((s) => !traces.has(s));
+  if (todo.length) pyBatch('trace', todo).forEach((res, k) => traces.set(todo[k], res));
+  return srcs.map((s) => traces.get(s));
 }
+export const tracePython = (src) => tracePythonMany([src])[0];
 
 const builds = new Map();
 export function runCpp(src) {

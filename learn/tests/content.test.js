@@ -14,7 +14,7 @@ import { checkPrograms, checkProgramSim } from './program-checks.js';
 import { validateProgram } from '../js/program.js';
 import { HAVE_PY, skipNotice, runPythonMany, outputMatches } from './programs.js';
 
-const STEP_TYPES = new Set(['explain', 'sim', 'choice', 'numeric', 'text', 'sim-task']);
+const STEP_TYPES = new Set(['explain', 'sim', 'choice', 'numeric', 'text', 'code', 'sim-task']);
 
 // Every combination of control values when there are at most 5000 of them (so goals that
 // need two controls set together are found); otherwise sweep the first control only.

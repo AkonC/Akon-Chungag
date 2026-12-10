@@ -2,7 +2,7 @@
 // meant to), and every answer that depends on its output matches the real output.
 import assert from 'node:assert/strict';
 import { resolve } from '../js/lesson-run.js';
-import { HAVE_PY, HAVE_CXX, skipNotice, runPython, runPythonMany, tracePython, runCpp, outputMatches } from './programs.js';
+import { HAVE_PY, HAVE_CXX, skipNotice, runPython, runPythonMany, tracePython, tracePythonMany, runCpp, outputMatches } from './programs.js';
 import { simState } from '../js/sim-state.js';
 
 // The real result of a listing, or null when its language's tool isn't installed.
@@ -94,9 +94,15 @@ export function checkProgramSim(sim, vals, settings) {
   if (lang === 'python') {
     if (!HAVE_PY) { skipNotice('python3'); return; }
     const real = runPythonMany(states.map(({ st }) => st.src));
+    const shows = states.some(({ st }) => st.vars !== undefined || st.line != null);
+    const traced = shows ? tracePythonMany(states.map(({ st }) => st.src)) : [];
     states.forEach((s, k) => {
       assertClean(s.st, real[k], `the program at ${where(s)}`);
       assert.ok(outputMatches(real[k].out, s.st.out), `at ${where(s)} it prints ${JSON.stringify(real[k].out)}, but the view shows ${JSON.stringify(s.st.out)}`);
+      if (!shows) return;
+      const frames = traced[k];
+      if (s.st.vars !== undefined) assert.deepEqual(s.st.vars, frames.at(-1).vars, `at ${where(s)} the variables shown differ from the real ones at the end`);
+      if (s.st.line != null) assert.ok(frames.some((f) => f.line === s.st.line), `at ${where(s)} the highlighted line ${s.st.line} never runs`);
     });
     return;
   }

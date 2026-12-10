@@ -8,10 +8,10 @@ const LANGS = new Set(['python', 'cpp']);
 
 // A sim that steps through a recorded run, one frame per press of the step button.
 // frames: [{ line, vars: { name: text }, out }], the last with line: null (finished).
-export function traceSim({ lang, src, frames, label = 'Run one line', button }) {
+export function traceSim({ lang, src, frames, label = 'Lines run', button = '▶ Run one line' }) {
   return {
     kind: 'program', lang, src, frames,
-    controls: [{ type: 'step', id: 'n', label, value: 0, max: frames.length - 1, ...(button ? { button } : {}) }],
+    controls: [{ type: 'step', id: 'n', label, value: 0, max: frames.length - 1, button }],
     compute: (c) => {
       const f = frames[c.n];
       return { src, lang, line: f.line, vars: f.vars, out: f.out, n: c.n, done: c.n === frames.length - 1 };
