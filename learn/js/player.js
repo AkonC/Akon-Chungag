@@ -3,28 +3,40 @@
 import { resolve } from './lesson-run.js';
 import { createSchematic } from './schematic.js';
 import { createScene } from './scene.js';
+import { createLogic, truthTable, truthTableHTML, tableRow } from './logic.js';
 import { solveDC } from './solver.js';
-import { simKind, simState, startCtrl } from './sim-state.js';
+import { simKind, simState, simControls, startCtrl } from './sim-state.js';
 import { formatValue, isSIUnit } from './answer.js';
 import { h } from './dom.js';
 
-// An interactive figure: a live circuit (schematic) or a scene (graph or diagram), with its
-// controls and readouts. Calls onChange({ state, ctrl }) on every change, where state is the
-// circuit's solution or the scene's compute() result.
+// An interactive figure: a live circuit (schematic), a logic circuit or a scene (graph or
+// diagram), with its controls and readouts. Calls onChange({ state, ctrl }) on every change,
+// where state is the circuit's solution, every logic signal, or the scene's compute() result.
 function mountSim(parent, sim, vals, onChange = () => {}) {
   const wrap = h('div', { class: 'sim' });
   const fig = h('div', { class: 'sim-figure' });
   wrap.append(fig);
   const kind = simKind(sim);
-  const view = kind === 'circuit'
-    ? createSchematic(fig, resolve(sim.layout, vals), { dotScale: sim.dotScale, maxBulbW: sim.maxBulbW })
-    : createScene(fig);
-  const controls = resolve(sim.controls, vals) ?? [];
+  const logic = kind === 'logic' ? resolve(sim.circuit, vals) : null;
+  const controls = simControls(sim, vals);
   const ctrl = startCtrl(controls);
+  let view;
+  if (kind === 'circuit') view = createSchematic(fig, resolve(sim.layout, vals), { dotScale: sim.dotScale, maxBulbW: sim.maxBulbW });
+  // a logic circuit's inputs are its pads: tapping one flips that input
+  else if (kind === 'logic') view = createLogic(fig, { onFlip: (id) => { ctrl[id] = !ctrl[id]; recompute(); } });
+  else view = createScene(fig);
   let current = { state: null, ctrl: { ...ctrl } };
 
-  if (controls.length) {
-    const box = h('div', { class: 'controls' });
+  let table = null, tableData = null;
+  if (logic && sim.table) {
+    tableData = truthTable(logic);
+    table = h('div', { class: 'truth-wrap' });
+    wrap.append(table);
+  }
+
+  if (controls.length && kind !== 'logic') {
+    // a row of on/off switches (bits, say) wraps across the width instead of stacking
+    const box = h('div', { class: controls.every((c) => c.type === 'toggle') ? 'controls controls-wrap' : 'controls' });
     for (const c of controls) box.append(controlNode(c));
     wrap.append(box);
   }
@@ -73,6 +85,12 @@ function mountSim(parent, sim, vals, onChange = () => {}) {
       let circuit = null;
       try { circuit = sim.build(now, vals); state = solveDC(circuit); } catch { state = null; }
       if (circuit) view.update(circuit, state);
+    } else if (kind === 'logic') {
+      try { state = simState(sim, now, vals); } catch { state = null; }
+      if (state) {
+        view.update(logic, state);
+        if (table) table.innerHTML = truthTableHTML(tableData, tableRow(logic, state), { hide: sim.table.hide ?? [] });
+      }
     } else {
       try { state = simState(sim, now, vals); } catch { state = null; }
       try { view.update(sim.draw(now, vals, state)); } catch { /* keep the last good picture */ }

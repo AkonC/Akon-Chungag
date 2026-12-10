@@ -1,0 +1,114 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { GATES, evaluate, validateLogic, logicControls, truthTable, truthTableHTML, tableRow } from '../js/logic.js';
+import { simControls, simState } from '../js/sim-state.js';
+
+const oneGate = (type) => ({
+  inputs: type === 'not' ? [{ id: 'A', at: [0, 0] }] : [{ id: 'A', at: [0, 0] }, { id: 'B', at: [0, 1] }],
+  gates: [{ id: 'g', type, in: type === 'not' ? ['A'] : ['A', 'B'], at: [1, 0.5] }],
+  outputs: [{ id: 'Y', from: 'g', at: [2, 0.5] }],
+});
+
+const halfAdder = () => ({
+  inputs: [{ id: 'A', at: [0, 0] }, { id: 'B', at: [0, 1] }],
+  gates: [{ id: 'x', type: 'xor', in: ['A', 'B'], at: [1, 0] }, { id: 'c', type: 'and', in: ['A', 'B'], at: [1, 1] }],
+  outputs: [{ id: 'S', from: 'x', at: [2, 0] }, { id: 'C', from: 'c', at: [2, 1] }],
+});
+
+test('each gate type follows its truth table', () => {
+  const want = { and: '0001', or: '0111', nand: '1110', nor: '1000', xor: '0110', not: '10' };
+  assert.deepEqual([...GATES].sort(), Object.keys(want).sort());
+  for (const [type, outs] of Object.entries(want)) {
+    const rows = type === 'not' ? [[false], [true]] : [[false, false], [false, true], [true, false], [true, true]];
+    const got = rows.map(([a, b]) => evaluate(oneGate(type), { A: a, B: b }).Y).join('');
+    assert.equal(got, outs, type);
+  }
+});
+
+test('evaluate gives every signal; ctrl overrides start values', () => {
+  assert.deepEqual(evaluate(halfAdder(), { A: true, B: true }), { A: 1, B: 1, x: 0, c: 1, S: 0, C: 1 });
+  const c = halfAdder();
+  c.inputs[0].value = true;
+  assert.equal(evaluate(c, {}).A, 1);
+  assert.equal(evaluate(c, { A: false }).A, 0);
+});
+
+test('evaluate throws on a loop and on an unknown signal', () => {
+  const loop = oneGate('and');
+  loop.gates = [{ id: 'g', type: 'and', in: ['A', 'h'], at: [1, 0] }, { id: 'h', type: 'or', in: ['g', 'B'], at: [2, 0] }];
+  assert.throws(() => evaluate(loop, {}), /loop/);
+  const missing = oneGate('and');
+  missing.gates[0].in = ['A', 'Q'];
+  assert.throws(() => evaluate(missing, {}), /Q/);
+});
+
+test('validateLogic reports each problem', () => {
+  assert.deepEqual(validateLogic(halfAdder()), []);
+  const cases = [
+    ['dup', (c) => { c.gates[1].id = 'x'; }, 'x'],
+    ['type', (c) => { c.gates[0].type = 'xnor'; }, 'xnor'],
+    ['not with 2', (c) => { c.gates[0].type = 'not'; }, 'x'],
+    ['xor with 3', (c) => { c.gates[0].in = ['A', 'B', 'A']; }, 'x'],
+    ['and with 1', (c) => { c.gates[1].in = ['A']; }, 'c'],
+    ['unknown ref', (c) => { c.gates[1].in = ['A', 'Q']; }, 'Q'],
+    ['loop', (c) => { c.gates[0].in = ['A', 'c']; c.gates[1].in = ['x', 'B']; }, 'loop'],
+    ['output from unknown', (c) => { c.outputs[0].from = 'zz'; }, 'zz'],
+    ['bad at', (c) => { c.inputs[0].at = [0]; }, 'A'],
+    ['no gates list', (c) => { delete c.gates; }, 'gates'],
+  ];
+  for (const [name, spoil, mention] of cases) {
+    const c = halfAdder();
+    spoil(c);
+    const bad = validateLogic(c);
+    assert.ok(bad.length > 0, `${name}: no problem found`);
+    assert.ok(bad.some((b) => b.includes(mention)), `${name}: ${bad.join('; ')}`);
+  }
+});
+
+test('truthTable lists rows in counting order', () => {
+  const t = truthTable(halfAdder());
+  assert.deepEqual(t.cols.map((c) => c.label), ['A', 'B', 'S', 'C']);
+  assert.deepEqual(t.cols.map((c) => c.kind), ['in', 'in', 'out', 'out']);
+  assert.deepEqual(t.rows, [[0, 0, 0, 0], [0, 1, 1, 0], [1, 0, 1, 0], [1, 1, 0, 1]]);
+});
+
+test('tableRow finds the row of the current inputs', () => {
+  const c = halfAdder();
+  assert.equal(tableRow(c, evaluate(c, { A: false, B: false })), 0);
+  assert.equal(tableRow(c, evaluate(c, { A: true, B: false })), 2);
+  assert.equal(tableRow(c, evaluate(c, { A: true, B: true })), 3);
+});
+
+test('truthTableHTML marks the current row, hides columns and escapes labels', () => {
+  const t = truthTable(halfAdder());
+  const html = truthTableHTML(t, 2);
+  assert.match(html, /^<table class="truth">/);
+  assert.equal(html.match(/class="now"/g).length, 1);
+  assert.match(html, /<tr class="now"><td>1<\/td><td>0<\/td><td class="out">1<\/td><td class="out">0<\/td><\/tr>/);
+  const hidden = truthTableHTML(t, -1, { hide: ['S'] });
+  assert.equal(hidden.match(/class="now"/g), null);
+  assert.equal(hidden.match(/<td class="out">\?<\/td>/g).length, 4);
+  const odd = halfAdder();
+  odd.inputs[0].label = '<b>';
+  assert.match(truthTableHTML(truthTable(odd)), /&lt;b&gt;/);
+});
+
+test('logicControls makes one toggle per input', () => {
+  const c = halfAdder();
+  c.inputs[1].value = true;
+  c.inputs[1].label = 'Bee';
+  assert.deepEqual(logicControls(c), [
+    { type: 'toggle', id: 'A', label: 'A', value: false },
+    { type: 'toggle', id: 'B', label: 'Bee', value: true },
+  ]);
+});
+
+test('simControls and simState read a logic sim', () => {
+  const sim = { kind: 'logic', circuit: (v) => oneGate(v.type) };
+  assert.deepEqual(simControls(sim, { type: 'or' }).map((c) => c.id), ['A', 'B']);
+  assert.equal(simState(sim, { A: false, B: true }, { type: 'or' }).Y, 1);
+  assert.equal(simState(sim, { A: false, B: true }, { type: 'and' }).Y, 0);
+  const scene = { kind: 'scene', controls: [{ id: 'k', min: 0, max: 1, step: 1, value: 0 }], draw: () => ({}) };
+  assert.deepEqual(simControls(scene, {}).map((c) => c.id), ['k']);
+  assert.deepEqual(simControls({ kind: 'scene', draw: () => ({}) }, {}), []);
+});

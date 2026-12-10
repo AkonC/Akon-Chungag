@@ -7,8 +7,9 @@ import { LEVELS, subjects, findSubject, findUnit, findLesson } from '../subjects
 import { resolve } from '../js/lesson-run.js';
 import { checkNumeric, formatValue } from '../js/answer.js';
 import { makeRng } from '../js/random.js';
-import { simKind, simState, controlGrid, startCtrl } from '../js/sim-state.js';
+import { simKind, simState, simControls, controlGrid, startCtrl } from '../js/sim-state.js';
 import { validateScene } from '../js/scene.js';
+import { validateLogic } from '../js/logic.js';
 
 const STEP_TYPES = new Set(['explain', 'sim', 'choice', 'numeric', 'sim-task']);
 
@@ -118,8 +119,9 @@ for (const unit of units) for (const lesson of unit.lessons) {
         assert.ok(resolve(step.hint, vals).length > 0);
       }
       for (const sim of [step.figure, step.sim].filter(Boolean)) {
-        assert.ok(['circuit', 'scene'].includes(simKind(sim)), `unknown sim kind ${sim.kind}`);
-        const controls = resolve(sim.controls, vals) ?? [];
+        assert.ok(['circuit', 'scene', 'logic'].includes(simKind(sim)), `unknown sim kind ${sim.kind}`);
+        if (simKind(sim) === 'logic') assert.deepEqual(validateLogic(resolve(sim.circuit, vals)), [], 'logic circuit');
+        const controls = simControls(sim, vals);
         for (const c of controls.filter((c) => !c.type)) {
           // a phone slider is ~260 px wide: more than 40 steps makes each step too small for a finger
           const steps = Math.round((c.max - c.min) / c.step);
@@ -134,8 +136,14 @@ for (const unit of units) for (const lesson of unit.lessons) {
           if (simKind(sim) === 'scene') assert.deepEqual(validateScene(sim.draw(ctrl, vals, state)), [], 'scene');
         }
       }
+      if (step.type === 'sim-task' && simKind(step.sim) === 'logic' && step.sim.table) {
+        // a truth table with the outputs showing would give the answer away
+        const outs = resolve(step.sim.circuit, vals).outputs.map((o) => o.id);
+        const hide = step.sim.table.hide ?? [];
+        assert.ok(outs.every((id) => hide.includes(id)), 'a logic sim-task table must hide every output');
+      }
       if (step.type === 'sim-task' || (step.type === 'sim' && step.goal)) {
-        const controls = resolve(step.sim.controls, vals);
+        const controls = simControls(step.sim, vals);
         assert.ok(goalReachable(step, controls, vals), 'goal not reachable');
         // and not already met at the start, or there's nothing to do
         const start = startCtrl(controls);
