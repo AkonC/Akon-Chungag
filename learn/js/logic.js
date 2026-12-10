@@ -4,11 +4,13 @@
 //
 // LogicCircuit = {
 //   inputs:  [{ id, label?, value?: boolean, at: [col, row] }],
-//   gates:   [{ id, type, in: [signal id, ...], at: [col, row] }],
-//   outputs: [{ id, from: signal id, label?, at: [col, row] }],
+//   gates:   [{ id, type, in: [signal id, ...], at: [col, row], bend?: [col | null per input] }],
+//   outputs: [{ id, from: signal id, label?, at: [col, row], bend?: col }],
 //   names?: boolean   // print each gate's name under it (default true)
 // }
-// A signal is an input or a gate; every id (inputs, gates, outputs) is distinct.
+// A signal is an input or a gate; every id (inputs, gates, outputs) is distinct. A wire runs
+// right from its source, turns vertical, then runs into its pin; `bend` sets the column where
+// it turns (default: just before the pin), for layouts where the default would overlap.
 // state maps every id to 0 or 1.
 
 export const GATES = ['and', 'or', 'not', 'nand', 'nor', 'xor'];
@@ -72,8 +74,14 @@ export function validateLogic(c) {
     const [lo, hi] = PINS[g.type];
     if (n < lo || n > hi) bad.push(`${g.id}: ${g.type} takes ${lo === hi ? lo : `${lo}–${hi}`} inputs, has ${n}`);
     for (const s of g.in ?? []) if (!signals.has(s)) bad.push(`${g.id}: unknown signal ${s}`);
+    if (g.bend !== undefined && !(Array.isArray(g.bend) && g.bend.length === n && g.bend.every((b) => b === null || Number.isFinite(b)))) {
+      bad.push(`${g.id}: bend needs one column (or null) per input`);
+    }
   }
-  for (const o of c.outputs) if (!signals.has(o.from)) bad.push(`${o.id}: unknown signal ${o.from}`);
+  for (const o of c.outputs) {
+    if (!signals.has(o.from)) bad.push(`${o.id}: unknown signal ${o.from}`);
+    if (o.bend !== undefined && !Number.isFinite(o.bend)) bad.push(`${o.id}: bend`);
+  }
   if (!bad.length) {
     try { evaluate(c, {}); } catch (e) { bad.push(e.message); }
   }
@@ -162,14 +170,14 @@ export function createLogic(parent, { onFlip = () => {} } = {}) {
     const wires = [];
     for (const g of c.gates) {
       const offs = PIN_OFFSETS[g.in.length];
-      g.in.forEach((sig, k) => wires.push({ sig, to: [X(g.at[0]) - 28, Y(g.at[1]) + offs[k]], k }));
+      g.in.forEach((sig, k) => wires.push({ sig, to: [X(g.at[0]) - 28, Y(g.at[1]) + offs[k]], k, bend: g.bend?.[k] }));
     }
-    for (const o of c.outputs) wires.push({ sig: o.from, to: [X(o.at[0]) - 13, Y(o.at[1])], k: 0 });
+    for (const o of c.outputs) wires.push({ sig: o.from, to: [X(o.at[0]) - 13, Y(o.at[1])], k: 0, bend: o.bend });
     for (const w of wires) {
       const [sx, sy] = source(w.sig);
       const [dx, dy] = w.to;
       w.from = [sx, sy];
-      w.mx = Math.max(dx - 10 - 8 * w.k, sx + 6);
+      w.mx = Math.max(Number.isFinite(w.bend) ? X(w.bend) : dx - 10 - 8 * w.k, sx + 6);
       w.end = dy === sy ? dx : w.mx; // how far it runs along the source's row
       const d = dy === sy ? `M${sx} ${sy} H${dx}` : `M${sx} ${sy} H${w.mx} V${dy} H${dx}`;
       parts.push({ sig: w.sig, kind: 'wire', node: el('path', { class: 'lg-wire', d }, wireLayer) });

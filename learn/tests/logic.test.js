@@ -44,6 +44,10 @@ test('evaluate throws on a loop and on an unknown signal', () => {
 
 test('validateLogic reports each problem', () => {
   assert.deepEqual(validateLogic(halfAdder()), []);
+  const bent = halfAdder();
+  bent.gates[0].bend = [0.4, null];
+  bent.outputs[1].bend = 1.6;
+  assert.deepEqual(validateLogic(bent), [], 'a bend per pin (null = default) is fine');
   const cases = [
     ['dup', (c) => { c.gates[1].id = 'x'; }, 'x'],
     ['type', (c) => { c.gates[0].type = 'xnor'; }, 'xnor'],
@@ -55,6 +59,9 @@ test('validateLogic reports each problem', () => {
     ['output from unknown', (c) => { c.outputs[0].from = 'zz'; }, 'zz'],
     ['bad at', (c) => { c.inputs[0].at = [0]; }, 'A'],
     ['no gates list', (c) => { delete c.gates; }, 'gates'],
+    ['bend count', (c) => { c.gates[0].bend = [0.5]; }, 'x'],
+    ['bend value', (c) => { c.gates[0].bend = [0.5, 'far']; }, 'x'],
+    ['output bend', (c) => { c.outputs[0].bend = NaN; }, 'S'],
   ];
   for (const [name, spoil, mention] of cases) {
     const c = halfAdder();

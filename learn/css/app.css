@@ -226,6 +226,7 @@ table.truth th { color: var(--muted); font-weight: 700; border-bottom: 1px solid
 table.truth .out { border-left: 2px solid var(--border); font-weight: 700; }
 table.truth tr.now td { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .step-text table.truth { margin: 10px auto 0; }
+.bar { text-decoration: overline; }
 
 .options { display: grid; gap: 10px; }
 .option {
