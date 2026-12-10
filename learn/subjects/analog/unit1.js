@@ -109,7 +109,7 @@ const dividers = {
     {
       type: 'sim-task',
       gen: (rng) => ({ pct: pick(rng, [2, 5, 10]) }),
-      text: (v) => `The readout is hidden. Pick the smallest load you can that keeps V<sub>out</sub> within <b>${v.pct} %</b> of its unloaded 6 V, then press Check.`,
+      text: (v) => `The readout is hidden. Pick a load that keeps V<sub>out</sub> within <b>${v.pct} %</b> of its unloaded 6 V, then press Check.`,
       sim: {
         layout: dividerLayout(),
         controls: [{ id: 'RL', label: 'Load', min: 10000, max: 400000, step: 10000, value: 10000, unit: 'Ω' }],
