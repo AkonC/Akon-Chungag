@@ -80,6 +80,15 @@ async function playStep(page, { sliderTargets = [], stopAtNumeric = false, shots
     await page.locator('.banner button', { hasText: 'Continue' }).click();
     return;
   }
+  const adder = page.locator('.step .step-add');
+  if ((await adder.count()) && (await primary(page).innerText()) === 'Continue') {
+    // a step-button sim: press it until the goal is met
+    if (shots) await shot(page, `${shots}-sim`);
+    while (!(await primary(page).isEnabled()) && (await adder.first().isEnabled())) await adder.first().click();
+    assert.ok(await primary(page).isEnabled(), 'sim goal reached with the step button');
+    await primary(page).click();
+    return;
+  }
   if (await page.locator('.step input[type=range]').count()) {
     if ((await primary(page).innerText()) === 'Check') {
       // sim-task: grade as-is (wrong), then move on
@@ -114,16 +123,19 @@ try {
   await waitForServer();
   browser = await chromium.launch();
 
-  // 1. Fresh picker: four levels, 18 tiles, only Circuit Analysis has lessons so far
+  // 1. Fresh picker: four levels, 18 tiles; five subjects have lessons so far
   const page = await newPage(375, 800);
   await page.goto(BASE);
   await page.locator('.tile').first().waitFor();
   assert.equal(await page.locator('.home-header h1').innerText(), 'Circuit Path');
   assert.equal(await page.locator('.level-title').count(), 4);
   assert.equal(await page.locator('.tile').count(), 18);
-  assert.equal(await page.locator('.tile .soon').count(), 17);
+  assert.equal(await page.locator('.tile .soon').count(), 13);
   const caTile = page.locator('a.tile[href="#subject-ca"]');
   assert.equal(await caTile.locator('.tile-count').innerText(), '0/3');
+  for (const id of ['calc1', 'calc2', 'calc3', 'phys']) {
+    assert.equal(await page.locator(`a.tile[href="#subject-${id}"] .tile-count`).innerText(), '0/3', `${id} tile`);
+  }
   assert.equal(await page.locator('a.continue').count(), 0, 'no Continue row before playing');
   await shot(page, 'home-375');
 
@@ -159,6 +171,61 @@ try {
   await page.locator('.tile').first().waitFor();
   assert.equal(await caTile.locator('.tile-count').innerText(), '1/3');
   assert.equal(await page.locator('a.continue').getAttribute('href'), '#lesson-ca-u1-l2', 'Continue points at the next lesson');
+
+  // 3b. A graph lesson plays to the end; its end screen credits OpenStax Calculus
+  assert.equal(await playLesson(page, 'calc1-u1-l2', { sliderTargets: [0.1], shots: 'calc1-l2-375' }), 'end');
+  assert.equal(await page.locator('.end h1').innerText(), 'Lesson complete!');
+  assert.match(await page.locator('.end-sources a').first().getAttribute('href'),
+    /^https:\/\/openstax\.org\/books\/calculus-volume-1\/pages\/3-1-defining-the-derivative$/);
+  await shot(page, 'calc1-end-375');
+
+  // At the hole the readout says "undefined" rather than NaN or a number
+  await page.goto(`${BASE}#lesson-calc1-u1-l1`);
+  await page.locator('.step-text').waitFor();
+  await settle(page);
+  await primary(page).click();
+  await page.locator('.step input[type=range]').waitFor();
+  await setSlider(page, 1);
+  assert.equal(await page.locator('.readout-value').nth(1).innerText(), 'undefined', 'f(1) reads undefined');
+  await setSlider(page, 0.95);
+  assert.equal(await page.locator('.readout-value').nth(1).innerText(), '1.95');
+  assert.ok(await primary(page).isEnabled(), 'within 0.1 of 1 meets the goal');
+
+  // 3c. The step button: counts up, stops at its max, Reset goes back; the goal needs 6 terms (5 presses)
+  await page.goto(`${BASE}#lesson-calc2-u1-l3`);
+  await page.locator('.step-text').waitFor();
+  await settle(page);
+  await primary(page).click();
+  const add = page.locator('.step .step-add');
+  await add.waitFor();
+  const count = page.locator('.step .control-step output');
+  assert.equal(await count.innerText(), '1');
+  assert.equal(await add.innerText(), '＋ Add a term');
+  for (let k = 1; k <= 4; k++) await add.click();
+  assert.equal(await count.innerText(), '5');
+  assert.ok(!(await primary(page).isEnabled()), 'goal not met at 5 terms');
+  await add.click();
+  assert.ok(await primary(page).isEnabled(), 'goal met at 6 terms');
+  while (await add.isEnabled()) await add.click();
+  assert.equal(await count.innerText(), '12', 'step button stops at its max');
+  await shot(page, 'calc2-series-375');
+  await page.locator('.step .step-reset').click();
+  assert.equal(await count.innerText(), '1', 'Reset goes back to the start');
+  assert.ok(await add.isEnabled());
+
+  // 3d. The toggle flips aria-pressed and the readout changes
+  await page.goto(`${BASE}#lesson-calc2-u1-l1`);
+  await page.locator('.step-text').waitFor();
+  await settle(page);
+  await primary(page).click();
+  const toggle = page.locator('.step button.toggle');
+  await toggle.waitFor();
+  assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+  const leftSum = await page.locator('.readout-value').first().innerText();
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+  assert.notEqual(await page.locator('.readout-value').first().innerText(), leftSum, 'right sum differs from left sum');
+  await shot(page, 'calc2-riemann-375');
 
   // 4. Unreadable and wrong answers on ca-u1-l2's first numeric step
   assert.equal(await playLesson(page, 'ca-u1-l2', { sliderTargets: [5000], stopAtNumeric: true }), 'numeric');
@@ -282,6 +349,13 @@ try {
   await primary(narrow).click();
   await narrow.locator('.step input[type=range]').waitFor();
   assert.ok(await fits(), 'sim step fits at 320px');
+  await narrow.goto(`${BASE}#lesson-calc2-u1-l1`);
+  await narrow.locator('.step-text').waitFor();
+  await settle(narrow);
+  await primary(narrow).click();
+  await narrow.locator('.step svg.scene').waitFor();
+  assert.ok(await fits(), 'graph step fits at 320px');
+  await shot(narrow, 'calc2-riemann-320');
 
   // Tile titles never split a word, from phones to laptops
   const wordsSplit = (p) => p.evaluate(() => [...document.querySelectorAll('.tile-title')].filter((el) => {
@@ -323,6 +397,8 @@ try {
     await shot(wide, 'subject-1280');
     await playLesson(wide, 'ca-u1-l3', { shots: 'l3-1280' });
     await shot(wide, 'end-1280');
+    await playLesson(wide, 'phys-u1-l2', { sliderTargets: [45], shots: 'phys-l2-1280' });
+    await playLesson(wide, 'calc1-u1-l1', { sliderTargets: [0.95], shots: 'calc1-l1-1280' });
   }
 
   // 8. No console errors on any served page

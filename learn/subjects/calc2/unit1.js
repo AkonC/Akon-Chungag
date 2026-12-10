@@ -195,7 +195,7 @@ function numberLine(N) {
     shapes.push({ type: 'rect', from: [partial(0.5, k), -0.3], to: [partial(0.5, k + 1), 0.3], tone: k % 2 ? 'amber' : 'accent' });
   }
   shapes.push({ type: 'line', from: [2, -0.5], to: [2, 0.6], tone: 'right', dash: true, width: 2 });
-  shapes.push({ type: 'text', at: [0, 0.55], text: `S = ${num(partial(0.5, N))}` });
+  shapes.push({ type: 'text', at: [0, 0.55], text: `S = ${Number(partial(0.5, N).toFixed(4))}` }); // 4 decimals: 1.9995, not a rounded 2
   return { x: [-0.15, 2.3], y: [-1.1, 0.9], aspect: 2.2, axes: null, shapes };
 }
 
@@ -227,7 +227,7 @@ const geometric = {
         controls: [{ type: 'step', id: 'N', label: 'Terms', button: '＋ Add a term', value: 1, max: 12 }],
         compute: (c) => ({ S: partial(0.5, c.N) }),
         draw: (c) => numberLine(c.N),
-        readouts: [{ label: 'S', unit: '', get: (s) => s.S }],
+        readouts: [{ label: 'gap to 2', unit: '', get: (s) => 2 - s.S }], // S itself is on the picture to 4 decimals
       },
       goal: { check: (s) => 2 - s.S < 0.05, done: 'Each term covers half of the gap that is left, so the total never passes 2 but gets as close as you like: 1/(1 − ½) = 2.' },
     },
