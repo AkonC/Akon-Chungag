@@ -8,7 +8,7 @@ A study app for 18 engineering, maths and programming subjects, in short game-li
 
 The home screen lists the subjects in four groups: Foundations, Core, Advanced and Programming. Right now Circuit Analysis has lessons (Unit 1, Basics: voltage & current, Ohm's law, power). Each of the other 17 subjects gets a starter unit of 3 lessons next.
 
-Lessons live in `learn/subjects/`, one file per subject.
+Lessons live in `learn/subjects/`, one file per subject. Each lesson is based on free textbooks (such as Kuphaldt's *Lessons In Electric Circuits* and OpenStax) and lists the sections it draws on at its end. The lesson text is written fresh, not copied. Fact-check records are in `docs/superpowers/factchecks/`.
 
 ### Open it
 

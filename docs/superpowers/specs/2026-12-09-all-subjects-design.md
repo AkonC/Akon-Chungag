@@ -204,6 +204,58 @@ Three lessons each. Engine in brackets.
 - If `python3` or `g++` is missing on the machine running the tests, those
   checks are skipped with a printed notice instead of failing.
 - Smoke test: opens every subject page and plays one lesson per engine.
+- Every lesson cites at least one textbook section (see Sources); the content
+  test fails a lesson without one.
+
+## Sources (free textbooks)
+
+Lessons are grounded in free textbooks, not memory.
+
+- **Data:** every lesson has `sources: [{ title, where, url }]`, where `where`
+  names the chapter or section. The lesson's end screen lists them under
+  "Based on", as links that open in a new tab.
+- **Facts follow the book:** definitions, units, notation and sign conventions
+  come from the cited section. Where books differ, the course uses the
+  engineering convention and says so (e.g. Kuphaldt's *Lessons In Electric
+  Circuits* uses electron flow; the course uses conventional current, as most
+  engineering books do).
+- **Our own words:** no copied sentences, figures or problems. Question numbers
+  are generated and checked by our own tests. This also keeps us inside the
+  NonCommercial and NoDerivatives licenses below; the app is personal and
+  non-commercial.
+- **Simplifications are said out loud** in the lesson, e.g. "we treat this
+  bulb as a fixed 100 Ω resistor".
+- **Fact-check per stage:** each build stage's plan ends with a fact-check
+  task. Read each cited section from the book itself, list every factual claim
+  in that stage's lessons with the quote that supports it, fix mismatches, and
+  record the result in `docs/superpowers/factchecks/`. A claim with no support
+  is sourced or cut.
+- **Network:** the cloud environment `akon-chungag` allows the book hosts
+  (`ibiblio.org`, `openstax.org`, …). Each stage adds its book's host if needed.
+
+| Subject | Main source | Backup | License |
+|---|---|---|---|
+| Electronics | Kuphaldt, *Lessons In Electric Circuits* (LIEC) Vol I | Kuphaldt ModEL modules | CC BY ✔ |
+| Embedded Systems | Valvano & Yerraballi, *Introduction to Embedded Systems* | Kuphaldt ModEL `mcu_430` | CC BY-NC-ND (listing) |
+| Semiconductors | Fiore, *Semiconductor Devices* | LIEC Vol III; ModEL `semi`, `pn` | CC BY-NC-SA (listing) |
+| Physics | OpenStax, *University Physics* Vol 1–3 | | CC BY-NC-SA ✔ (Vol 2 pages) |
+| Digital Logic | LIEC Vol IV (Digital) | ModEL `logicgates`, `boolean` | CC BY ✔ |
+| Computer Architecture | *Dive into Systems* | | to confirm (sources disagree) |
+| PCB Design | Kardam, *Intro to PCB Design and Layout using KiCad* | ModEL `pcb` | CC BY (listing) |
+| Robotics | Lynch & Park, *Modern Robotics* | | free preprint, personal use |
+| RF & Wireless | Steer, *Microwave and RF Design* | Ellingson, *Electromagnetics*; ModEL `rfintro` | CC BY-NC / CC BY-SA (listing) |
+| Circuit Analysis | LIEC Vol I–II; ModEL modules; OpenStax *University Physics* Vol 2 | Ulaby et al., *Circuit Analysis and Design* 3e | CC BY ✔ / CC BY-NC-SA ✔ |
+| Analog Electronics | Fiore, *Operational Amplifiers & Linear ICs* 3e | ModEL `opamp`, `filters` | CC BY-NC-SA (listing) |
+| Power Electronics | ModEL `dc2dc` (no full open textbook found) | | CC BY ✔ |
+| Calculus I–III | OpenStax, *Calculus* Vol 1–3 | | CC BY-NC-SA (listing) |
+| AI & ML | *Dive into Deep Learning* | *An Introduction to Statistical Learning* | CC BY-SA (listing) / not stated |
+| Python | Downey, *Think Python* | ModEL `python` | CC BY-NC (listing) |
+| C++ | Downey, *Think C++* | Ghunaim, *Introduction to C++* Vol I | CC BY-NC-SA / CC BY (listing) |
+
+✔ = license read on the book itself. "Listing" = from a catalogue or search
+result; the stage's fact-check confirms it on the book. Ulaby's open-access
+edition (DOI 10.3998/mpub.13162125) sits behind a bot check that blocks
+automated reading, so it is not cited until it can be read.
 
 ## Build order (each step ships something usable)
 
@@ -221,7 +273,7 @@ Three lessons each. Engine in brackets.
 6. Remaining scene subjects: Robotics, RF & Wireless, AI & ML, PCB Design.
 
 Each step gets its own implementation plan and its own review, like the first
-build.
+build. Each plan's last task is the fact-check described under Sources.
 
 ## Left to the builder
 
@@ -240,3 +292,6 @@ build.
   a Python lesson opens); C++ is questions and fill-in-the-blank only.
 - Practice rounds leave out Python code steps.
 - Calculus III stays 2D (level curves and slices), no 3D graphics.
+- Sources: Circuit Analysis cites Kuphaldt and OpenStax rather than Ulaby (Ulaby
+  could not be read). OpenStax's pages now show CC BY-NC-SA, not the CC BY
+  that catalogues list.
