@@ -50,7 +50,7 @@ const TARGETS = {
 const logicLevels = {
   id: 'emb-u1-l1',
   title: 'Digital signals: HIGH, LOW and thresholds',
-  sources: [{ title: BOOK, where: 'ch. 4, “Digital Logic”, §4.1 Binary information (V_IL, V_IH, V_OL, V_OH)', url: `${BOOK_URL}C4_DigitalLogic.htm` }],
+  sources: [{ title: BOOK, where: 'ch. 4, “Digital Logic”, §4.1 Binary Information (V_IL, V_IH, V_OL, V_OH)', url: `${BOOK_URL}C4_DigitalLogic.htm` }],
   steps: [
     {
       type: 'explain',
@@ -150,7 +150,7 @@ const gpioLed = {
   id: 'emb-u1-l2',
   title: 'A GPIO pin driving an LED',
   sources: [
-    { title: BOOK, where: 'ch. 8, “Switches and LEDs”, §8.2 LED interfaces', url: `${BOOK_URL}C8_SwitchLED.htm` },
+    { title: BOOK, where: 'ch. 8, “Switches and LEDs”, §8.3 LED Interfaces', url: `${BOOK_URL}C8_SwitchLED.htm` },
     { title: BOOK, where: 'ch. 6, “Microcontroller Ports” (GPIO)', url: `${BOOK_URL}C6_MicrocontrollerPorts.htm` },
   ],
   steps: [
@@ -263,7 +263,7 @@ const pullUp = {
   id: 'emb-u1-l3',
   title: 'Reading a button: pull-up resistors',
   sources: [
-    { title: BOOK, where: 'ch. 8, “Switches and LEDs”, §8.1 Switch interfaces', url: `${BOOK_URL}C8_SwitchLED.htm` },
+    { title: BOOK, where: 'ch. 8, “Switches and LEDs”, §8.2 Switch Interfaces', url: `${BOOK_URL}C8_SwitchLED.htm` },
     { title: BOOK, where: 'ch. 6, “Microcontroller Ports” (internal pull-ups on the LaunchPad switches)', url: `${BOOK_URL}C6_MicrocontrollerPorts.htm` },
   ],
   steps: [

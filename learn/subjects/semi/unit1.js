@@ -56,7 +56,6 @@ const bands = {
   sources: [
     { title: FIORE, where: '§1.3 Crystals (energy bands, band gap, electrons and holes)', url: `${FIORE_URL}01%3A_Semiconductor_Fundamentals/1.3%3A_Crystals` },
     { title: LIEC3, where: 'ch. 2, “Band theory of solids”', url: `${LIEC_URL}SEMI_2.html` },
-    { title: LIEC3, where: 'ch. 3, “Special-purpose diodes” (band gaps of GaInP and GaAs solar-cell layers)', url: `${LIEC_URL}SEMI_3.html` },
     { title: MODEL, where: 'LED note (silicon’s band gap vs. gallium arsenide’s)', url: 'https://www.ibiblio.org/kuphaldt/socratic/model/mod_semi.pdf' },
   ],
   steps: [
@@ -102,11 +101,11 @@ const bands = {
     },
     {
       type: 'choice',
-      text: 'Red LEDs use materials like gallium arsenide, whose gap is 1.42 eV. Why not plain silicon?',
+      text: 'LEDs that give off visible light are made from compound semiconductors such as gallium arsenide and its relatives, not silicon. Why not silicon?',
       options: ['Silicon’s gap is too small to give off visible light', 'Silicon’s gap is too large to conduct', 'Silicon is a metal', 'Silicon has no band gap'],
       answer: 0,
       hint: 'The light an LED gives off depends on the energy an electron loses falling across the gap.',
-      why: 'The colour of an LED’s light is set by its band gap. Silicon’s is smaller than gallium arsenide’s, too small for visible light.',
+      why: 'The colour of an LED’s light is set by its band gap: the energy an electron gives up as it falls back across. Silicon’s gap is too small for visible light, so visible LEDs use materials with larger gaps.',
     },
     {
       type: 'sim-task',
@@ -268,7 +267,7 @@ const ivCurve = {
   id: 'semi-u1-l3',
   title: 'The diode’s current–voltage curve',
   sources: [
-    { title: LIEC3, where: 'ch. 3, “Introduction to diodes” (forward voltage, the diode equation, leakage)', url: `${LIEC_URL}SEMI_3.html` },
+    { title: LIEC3, where: 'ch. 3, “Introduction” (forward voltage, the diode equation, leakage) and “SPICE models” (default saturation current)', url: `${LIEC_URL}SEMI_3.html` },
     { title: FIORE, where: '§2.2 The PN Junction (knee voltage, reverse current)', url: `${FIORE_URL}02%3A_PN_Junctions_and_Diodes/2.2%3A_The_PN_Junction` },
     { title: FIORE, where: '§2.4 Diode Circuit Models (constant-drop approximation)', url: `${FIORE_URL}02%3A_PN_Junctions_and_Diodes/2.4%3A_Diode_Circuit_Models` },
   ],

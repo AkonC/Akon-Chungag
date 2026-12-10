@@ -52,7 +52,7 @@ const BANDS = [[25, 30], [10, 13], [5, 7]]; // load-power targets, W
 const efficiency = {
   id: 'power-u1-l1',
   title: 'Power and efficiency',
-  sources: [{ title: MODEL, where: 'Tutorial (efficiency as usable power out over total power in)', url: MODEL_URL }],
+  sources: [{ title: MODEL, where: '§3.1 Matching source and load voltages (efficiency)', url: MODEL_URL }],
   steps: [
     {
       type: 'explain',
@@ -128,7 +128,7 @@ const regulators = {
   sources: [
     { title: FIORE, where: '§8.3 Linear Regulators', url: `${FIORE_URL}8.03%3A_Linear_Regulators` },
     { title: FIORE, where: '§8.4 Switching Regulators', url: `${FIORE_URL}8.04%3A_Switching_Regulators` },
-    { title: MODEL, where: 'Tutorial (linear vs switching regulator comparison)', url: MODEL_URL },
+    { title: MODEL, where: '§3.1 Matching source and load voltages (linear vs switching regulators)', url: MODEL_URL },
   ],
   steps: [
     {
@@ -215,13 +215,13 @@ const buck = {
   id: 'power-u1-l3',
   title: 'The buck converter',
   sources: [
-    { title: MODEL, where: 'Tutorial and derivations (pulse-width modulation, buck converter V<sub>load</sub> = D · V<sub>source</sub>)', url: MODEL_URL },
+    { title: MODEL, where: '§3.4 Simple step-down converter, §3.5 Buck converter (PWM duty cycle, V_load = D · V_source)', url: MODEL_URL },
     { title: FIORE, where: '§8.4 Switching Regulators (why switching wastes little power)', url: `${FIORE_URL}8.04%3A_Switching_Regulators` },
   ],
   steps: [
     {
       type: 'explain',
-      text: 'A <b>buck converter</b> lowers a DC voltage by switching a transistor fully on and fully off, many thousand times a second. The switched voltage jumps between V<sub>in</sub> and 0; an inductor and capacitor smooth it to its <b>average</b>. The fraction of each period the switch is on is the <b>duty cycle D</b>, and ideally <b>V<sub>out</sub> = D · V<sub>in</sub></b>.',
+      text: 'A <b>buck converter</b> lowers a DC voltage by switching a transistor fully on and fully off, often tens of thousands of times a second. The switched voltage jumps between V<sub>in</sub> and 0; an inductor and capacitor smooth it to its <b>average</b>. The fraction of each period the switch is on is the <b>duty cycle D</b>, and ideally <b>V<sub>out</sub> = D · V<sub>in</sub></b>.',
       figure: { kind: 'scene', draw: () => pwmScene(0.5, 12) },
     },
     {
