@@ -10,21 +10,33 @@ const loop = (V, R, load = 'R1') => ({
   ],
 });
 
+// Free textbooks this unit is checked against. Lesson text is our own wording.
+const OPENSTAX = 'OpenStax, University Physics Vol. 2';
+const OPENSTAX_URL = 'https://openstax.org/books/university-physics-volume-2/pages/';
+const LIEC = 'Kuphaldt, Lessons In Electric Circuits, Vol. I (DC)';
+const LIEC_URL = 'https://www.ibiblio.org/kuphaldt/electricCircuits/DC/';
+const MODEL_URL = 'https://www.ibiblio.org/kuphaldt/socratic/model/';
+
 const readV = { label: 'V', unit: 'V', get: (sol) => sol.vd.V1 };
 const readI = (id = 'R1') => ({ label: 'I', unit: 'A', get: (sol) => sol.i[id] });
 
 const voltageAndCurrent = {
   id: 'ca-u1-l1',
   title: 'Voltage & current',
+  sources: [
+    { title: OPENSTAX, where: '§9.1 Electrical Current', url: `${OPENSTAX_URL}9-1-electrical-current` },
+    { title: 'Kuphaldt, Voltage, Current, Resistance, and Basic Circuit Concepts', where: '§4.3 Electric potential and voltage', url: `${MODEL_URL}mod_vir.pdf` },
+    { title: LIEC, where: 'ch. 1, “Conventional versus electron flow”', url: `${LIEC_URL}DC_1.html` },
+  ],
   steps: [
     {
       type: 'explain',
-      text: '<b>Current</b> is charge flowing through a circuit. It\'s measured in <b>amperes (A)</b>. The moving dots show it.',
+      text: '<b>Current</b> is how fast charge flows past a point: I = ΔQ/Δt. It\'s measured in <b>amperes (A)</b>, and 1 A means one coulomb of charge passing each second. The moving dots show it.',
       figure: { layout: seriesLoop(), build: () => loop(9, 1000) },
     },
     {
       type: 'explain',
-      text: '<b>Voltage</b> is the push that drives current, measured in <b>volts (V)</b>. A battery keeps its <b>+</b> terminal at a higher voltage than its − terminal.',
+      text: '<b>Voltage</b> is the energy each coulomb of charge gains or loses between two points, measured in <b>volts (V)</b>: 1 V = 1 joule per coulomb. It only exists <i>between</i> two points. A battery gives charge energy, so its <b>+</b> terminal sits at a higher potential than its − terminal.',
     },
     {
       type: 'sim',
@@ -35,7 +47,7 @@ const voltageAndCurrent = {
         build: (c) => loop(c.V, 1000),
         readouts: [readV, readI()],
       },
-      goal: { check: (sol, c) => c.V >= 9, done: 'Faster dots mean more current: more push, more flow.' },
+      goal: { check: (sol, c) => c.V >= 9, done: 'Faster dots mean more current: more voltage across the same resistor drives more current.' },
     },
     {
       type: 'choice',
@@ -43,11 +55,11 @@ const voltageAndCurrent = {
       options: ['It halves', 'It doubles', 'It stays the same', 'It drops to zero'],
       answer: 1,
       hint: 'Look back at the sim: 3 V gave 3 mA. What did 6 V give?',
-      why: 'For a resistor, current is proportional to voltage: twice the push, twice the flow.',
+      why: 'For a resistor, current is proportional to voltage: double the voltage, double the current.',
     },
     {
       type: 'explain',
-      text: '<b>Conventional current</b> leaves the battery\'s <b>+</b> terminal, goes around the circuit and comes back into the − terminal. Electrons actually drift the other way, but circuit analysis always uses conventional current.',
+      text: '<b>Conventional current</b> is drawn as if positive charge moves: out of the battery\'s <b>+</b> terminal, around the circuit and back into −. In metal wires the moving charges are electrons, which drift the other way. Most engineering books, and this course, use conventional current.',
       figure: { layout: seriesLoop(), build: () => loop(6, 1000) },
     },
     {
@@ -72,10 +84,14 @@ const voltageAndCurrent = {
 const ohmsLaw = {
   id: 'ca-u1-l2',
   title: "Ohm's law",
+  sources: [
+    { title: LIEC, where: 'ch. 2, “How voltage, current, and resistance relate”', url: `${LIEC_URL}DC_2.html` },
+    { title: OPENSTAX, where: '§9.4 Ohm’s Law', url: `${OPENSTAX_URL}9-4-ohms-law` },
+  ],
   steps: [
     {
       type: 'explain',
-      text: '<b>Ohm\'s law:</b> V = I·R. Resistance <b>R</b>, in <b>ohms (Ω)</b>, sets how much current a given voltage can push through.',
+      text: '<b>Ohm\'s law:</b> V = I·R. <b>Resistance</b> R, in <b>ohms (Ω)</b>, measures how strongly a part opposes current. The law holds for <i>ohmic</i> parts such as resistors, where current is proportional to voltage.',
     },
     {
       type: 'sim',
@@ -144,14 +160,19 @@ const ohmsLaw = {
 const power = {
   id: 'ca-u1-l3',
   title: 'Power',
+  sources: [
+    { title: 'Kuphaldt, Ohm’s and Joule’s Laws, Resistor Ratings, and Electrical Safety', where: '§4.4 Joule’s Law', url: `${MODEL_URL}mod_ohm.pdf` },
+    { title: LIEC, where: 'ch. 2, “Calculating electric power” and “Nonlinear conduction”', url: `${LIEC_URL}DC_2.html` },
+    { title: 'Kuphaldt, Sources and Loads, Voltmeters and Ammeters', where: '§6.1 Passive sign convention', url: `${MODEL_URL}mod_sourceload.pdf` },
+  ],
   steps: [
     {
       type: 'explain',
-      text: '<b>Power</b> is how fast energy is used: P = V·I, measured in <b>watts (W)</b>. In a resistor the energy becomes heat, and in a bulb it becomes light.',
+      text: '<b>Power</b> is the rate of energy transfer, measured in <b>watts (W)</b>: 1 W = 1 joule per second. For any part, P = V·I. A resistor turns that energy into heat, and a bulb turns it into light and heat.',
     },
     {
       type: 'sim',
-      text: 'This 100 Ω bulb lights up with power. Make it use <b>more than 1 W</b>.',
+      text: 'We treat this bulb as a fixed 100 Ω resistor (a real filament\'s resistance rises as it heats up). Make it use <b>more than 1 W</b>.',
       sim: {
         layout: seriesLoop({ load: 'B1', loadDraw: 'bulb' }),
         controls: [{ id: 'V', label: 'Battery voltage', min: 0, max: 12, step: 0.5, value: 2, unit: 'V' }],
@@ -160,7 +181,7 @@ const power = {
         dotScale: 1000,
         maxBulbW: 1.44,
       },
-      goal: { check: (sol) => Boolean(sol) && sol.p.B1 > 1, done: 'Bright! Doubling the voltage gives four times the power.' },
+      goal: { check: (sol) => Boolean(sol) && sol.p.B1 > 1, done: 'Bright! With R fixed, doubling the voltage gives four times the power.' },
     },
     {
       type: 'explain',
@@ -194,7 +215,7 @@ const power = {
     },
     {
       type: 'explain',
-      text: '<b>Passive sign convention:</b> if current enters a part at its <b>+</b> terminal, P = V·I is the power it <b>absorbs</b>. A battery that is delivering power has current leaving its + terminal, so its absorbed power is <b>negative</b>.',
+      text: '<b>Passive sign convention:</b> if current enters a part at its <b>+</b> terminal, P = V·I is the power it <b>absorbs</b>. A load such as a resistor absorbs positive power. A battery that is supplying power has current leaving its + terminal, so its absorbed power is <b>negative</b>.',
     },
     {
       type: 'choice',

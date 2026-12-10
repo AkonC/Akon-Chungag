@@ -213,6 +213,10 @@ input[type="range"] { width: 100%; height: 36px; margin: 0; accent-color: var(--
 .end-value { font-size: 1.5rem; font-weight: 800; }
 .streak-up { display: inline-block; margin-left: 6px; color: var(--amber); animation: pop 0.6s ease-out both; }
 .end-actions { display: grid; gap: 10px; }
+.end-sources { text-align: left; font-size: 0.875rem; margin: -8px 0 24px; }
+.end-sources p { margin: 0 0 4px; }
+.end-sources ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.end-sources li { overflow-wrap: anywhere; }
 
 @keyframes pop {
   0% { transform: scale(0.2); opacity: 0; }

@@ -63,6 +63,15 @@ test('Circuit Analysis keeps its course', () => {
 
 const units = subjects.flatMap((s) => s.units);
 for (const unit of units) for (const lesson of unit.lessons) {
+  test(`${lesson.id} cites the textbook sections it is based on`, () => {
+    assert.ok(Array.isArray(lesson.sources) && lesson.sources.length >= 1, 'needs at least one source');
+    for (const s of lesson.sources) {
+      assert.ok(typeof s.title === 'string' && s.title.trim().length > 0, 'source title');
+      assert.ok(typeof s.where === 'string' && s.where.trim().length > 0, `${s.title}: which section`);
+      assert.match(s.url, /^https:\/\/[^\s"<>]+$/, `${s.title}: url`);
+    }
+  });
+
   test(`${lesson.id} structure`, () => {
     assert.ok(lesson.steps.length >= 5 && lesson.steps.length <= 9, `${lesson.steps.length} steps`);
     assert.ok(lesson.steps.some((s) => s.type === 'sim' || s.type === 'sim-task'), 'needs a live circuit');

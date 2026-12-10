@@ -10,7 +10,16 @@ import { parseRoute, routeHash } from './routes.js';
 
 export { parseRoute, routeHash };
 
-function renderEnd(container, { mode, summary, result, next, backHref }) {
+// "Based on" credits: the textbook sections a lesson's facts come from.
+function renderSources(sources) {
+  if (!sources?.length) return null;
+  return h('div', { class: 'end-sources' },
+    h('p', { class: 'muted' }, 'Based on'),
+    h('ul', {}, sources.map((s) => h('li', {},
+      h('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.title), `, ${s.where}`))));
+}
+
+function renderEnd(container, { mode, summary, result, next, backHref, sources }) {
   const total = summary.xp + result.xp;
   container.replaceChildren(h('div', { class: 'end' },
     h('div', { class: 'end-emoji', 'aria-hidden': 'true' }, mode === 'practice' ? '💪' : '🎉'),
@@ -23,6 +32,7 @@ function renderEnd(container, { mode, summary, result, next, backHref }) {
       h('div', { class: 'end-stat' },
         h('span', { class: 'end-value' }, `🔥 ${result.streak}`, result.streakUp ? h('span', { class: 'streak-up' }, '+1') : null),
         h('span', { class: 'muted' }, result.streak === 1 ? 'day streak' : 'days streak'))),
+    renderSources(sources),
     h('div', { class: 'end-actions' },
       next ? h('a', { class: 'btn btn-primary', href: routeHash({ name: 'lesson', id: next.id }) }, 'Next lesson') : null,
       h('a', { class: next ? 'btn btn-ghost' : 'btn btn-primary', href: backHref }, 'Back to path'))));
@@ -71,6 +81,7 @@ function boot() {
         steps: found.lesson.steps, title: found.lesson.title, mode: 'lesson', backHref,
         onDone: (summary) => renderEnd(app, {
           mode: 'lesson', summary, result: store.completeLesson(found.lesson.id), next: found.next, backHref,
+          sources: found.lesson.sources,
         }),
       });
     }

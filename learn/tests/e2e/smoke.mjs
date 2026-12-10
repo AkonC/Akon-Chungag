@@ -140,6 +140,14 @@ try {
   assert.equal(await page.locator('.end h1').innerText(), 'Lesson complete!');
   const earned = Number((await page.locator('.end-value').first().innerText()).replace('+', ''));
   assert.ok(earned > 0, `XP earned ${earned}`);
+  // the lesson credits the textbook sections it is based on; links open in a new tab
+  const credits = page.locator('.end-sources li');
+  assert.ok((await credits.count()) >= 1, 'end screen lists the lesson sources');
+  for (const a of await page.locator('.end-sources a').all()) {
+    assert.match(await a.getAttribute('href'), /^https:\/\//);
+    assert.equal(await a.getAttribute('target'), '_blank');
+    assert.match(await a.getAttribute('rel'), /noopener/);
+  }
   await shot(page, 'end-375');
   await page.locator('a', { hasText: 'Back to path' }).click();
   await page.locator('.unit-card').first().waitFor();
