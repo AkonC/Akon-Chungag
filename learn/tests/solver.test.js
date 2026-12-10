@@ -71,3 +71,87 @@ test('errors', () => {
     { id: 'V1', type: 'V', n1: 'a', n2: 'gnd', value: 5 },
     { id: 'V2', type: 'V', n1: 'a', n2: 'gnd', value: 3 } ] }), /cannot be solved/);
 });
+
+// ---- Stage 4: switches, LEDs, op amps, scaled threshold ----
+const near = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
+const V = (id, n1, n2, value) => ({ id, type: 'V', n1, n2, value });
+const R = (id, n1, n2, value) => ({ id, type: 'R', n1, n2, value });
+
+test('huge resistances solve', () => {
+  const s = solveDC({ elements: [V('V1', 'a', 'gnd', 10), R('R1', 'a', 'm', 1e13), R('R2', 'm', 'gnd', 1e13)] });
+  assert.ok(near(s.v.m, 5), `midpoint ${s.v.m}`);
+});
+
+test('switch closed carries current, open carries none', () => {
+  const loop = (closed) => ({ elements: [
+    V('V1', 'a', 'gnd', 9), { id: 'S1', type: 'S', n1: 'a', n2: 'b', closed }, R('R1', 'b', 'gnd', 1000)] });
+  const on = solveDC(loop(true));
+  assert.ok(near(on.i.S1, 0.009) && near(on.i.R1, 0.009));
+  assert.equal(on.mode.S1, 'closed');
+  const off = solveDC(loop(false));
+  assert.equal(off.i.S1, 0);
+  assert.ok(Math.abs(off.i.R1) < 1e-15);
+  assert.equal(off.mode.S1, 'open');
+});
+
+const ledLoop = (v, { reversed = false, closed = true, r = 150 } = {}) => ({ elements: [
+  reversed ? V('V1', 'gnd', 'a', v) : V('V1', 'a', 'gnd', v),
+  { id: 'S1', type: 'S', n1: 'a', n2: 'b', closed },
+  R('R1', 'b', 'c', r),
+  { id: 'D1', type: 'D', n1: 'c', n2: 'gnd', vf: 2 }] });
+
+test('LED lights forward with vf drop', () => {
+  const s = solveDC(ledLoop(5));
+  assert.ok(near(s.i.D1, 0.02), `i ${s.i.D1}`);
+  assert.ok(near(s.vd.D1, 2));
+  assert.equal(s.mode.D1, 'on');
+});
+
+test('LED reversed or under vf stays dark', () => {
+  for (const s of [solveDC(ledLoop(5, { reversed: true })), solveDC(ledLoop(1.5))]) {
+    assert.equal(s.i.D1, 0);
+    assert.equal(s.mode.D1, 'off');
+    assert.ok(Math.abs(s.i.R1) < 1e-15);
+  }
+});
+
+test('open switch in an LED loop solves', () => {
+  const s = solveDC(ledLoop(9, { closed: false, r: 330 }));
+  assert.equal(s.i.D1, 0);
+  assert.equal(s.i.S1, 0);
+  assert.ok(Math.abs(s.i.R1) < 1e-15);
+  assert.equal(s.mode.D1, 'off');
+});
+
+const inverting = (vin, rf) => ({ elements: [
+  V('V1', 'in', 'gnd', vin), R('Ri', 'in', 'n', 1000), R('Rf', 'n', 'out', rf),
+  { id: 'U1', type: 'OA', plus: 'gnd', minus: 'n', out: 'out', lo: -12, hi: 12 }] });
+
+test('inverting op amp', () => {
+  const s = solveDC(inverting(1, 2000));
+  assert.ok(near(s.v.out, -2));
+  assert.ok(Math.abs(s.v.n) < 1e-12);
+  assert.equal(s.mode.U1, 'linear');
+  assert.ok(near(s.vd.U1, -2));
+  assert.ok(near(s.i.U1, 0.001), `current into the output pin ${s.i.U1}`); // 1 mA flows Ri → Rf → into the output
+});
+
+test('op amp clips at the rail', () => {
+  const lo = solveDC(inverting(2, 10000));
+  assert.ok(near(lo.v.out, -12));
+  assert.equal(lo.mode.U1, 'low');
+  const hi = solveDC(inverting(-2, 10000));
+  assert.ok(near(hi.v.out, 12));
+  assert.equal(hi.mode.U1, 'high');
+});
+
+test('two LEDs in parallel paths: the lower forward voltage takes the current', () => {
+  const s = solveDC({ elements: [
+    V('V1', 'a', 'gnd', 5), R('R1', 'a', 'n', 100),
+    { id: 'Dr', type: 'D', n1: 'n', n2: 'gnd', vf: 1.8 },
+    { id: 'Dg', type: 'D', n1: 'n', n2: 'gnd', vf: 2.2 }] });
+  assert.equal(s.mode.Dr, 'on');
+  assert.equal(s.mode.Dg, 'off');
+  assert.ok(near(s.i.Dr, 0.032));
+  assert.equal(s.i.Dg, 0);
+});
