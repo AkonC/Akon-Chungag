@@ -1,0 +1,69 @@
+// Content checks for the programs a step shows: the listing runs (or fails, when it is
+// meant to), and every answer that depends on its output matches the real output.
+import assert from 'node:assert/strict';
+import { resolve } from '../js/lesson-run.js';
+import { HAVE_PY, HAVE_CXX, skipNotice, runPython, runCpp, outputMatches } from './programs.js';
+
+// The real result of a listing, or null when its language's tool isn't installed.
+export function runListing(listing) {
+  if (listing.lang === 'python') {
+    if (!HAVE_PY) { skipNotice('python3'); return null; }
+    return runPython(listing.src);
+  }
+  if (listing.lang === 'cpp') {
+    if (!HAVE_CXX) { skipNotice('g++'); return null; }
+    return runCpp(listing.src);
+  }
+  throw new Error(`unknown listing language ${listing.lang}`);
+}
+
+// Throws unless the program built and ran with no error, warning or failing exit code.
+export function assertClean(listing, r, what = 'the listing') {
+  if (listing.lang === 'python') {
+    assert.equal(r.error, undefined, `${what} raises ${r.error}`);
+  } else {
+    assert.ok(r.compiled, `${what} does not compile:\n${r.diagnostics}`);
+    assert.equal(r.diagnostics, '', `${what} compiles with a warning:\n${r.diagnostics}`);
+    assert.equal(r.exit, 0, `${what} exits with ${r.exit}`);
+  }
+}
+
+export function checkPrograms(step, vals) {
+  const listing = resolve(step.listing, vals);
+  if (!listing) return;
+  const blanks = listing.src.split('___').length - 1;
+  if (blanks > 0) {
+    assert.equal(step.type, 'text', 'only a text step may show a listing with a blank');
+    assert.equal(blanks, 1, 'one blank per listing');
+    const expect = resolve(step.expect, vals);
+    assert.equal(typeof expect, 'string', 'a blank needs the output it should give (expect)');
+    for (const a of resolve(step.accept, vals)) {
+      const r = runListing({ ...listing, src: listing.src.replace('___', a) });
+      if (!r) return;
+      assertClean(listing, r, `with "${a}" in the blank, the program`);
+      assert.ok(outputMatches(r.out, expect), `with "${a}" in the blank it prints ${JSON.stringify(r.out)}, not ${JSON.stringify(expect)}`);
+    }
+    return;
+  }
+  const r = runListing(listing);
+  if (!r) return;
+  if (listing.compiles === false) {
+    assert.equal(r.compiled, false, 'this listing is meant not to compile, but it does');
+    return;
+  }
+  if (listing.raises) {
+    assert.ok(r.error?.includes(listing.raises), `this listing is meant to raise ${listing.raises}; got ${r.error}`);
+    return;
+  }
+  assertClean(listing, r);
+  if (step.asks !== 'output') return;
+  if (step.type === 'choice') {
+    const key = resolve(step.options, vals)[resolve(step.answer, vals)];
+    assert.ok(outputMatches(r.out, key), `the program prints ${JSON.stringify(r.out)}, but the key says ${JSON.stringify(key)}`);
+  } else if (step.type === 'numeric') {
+    assert.equal(Number(r.out.trim()), resolve(step.answer, vals), `the program prints ${JSON.stringify(r.out)}`);
+  } else if (step.type === 'text') {
+    const key = resolve(step.accept, vals)[0];
+    assert.ok(outputMatches(r.out, key), `the program prints ${JSON.stringify(r.out)}, but the key says ${JSON.stringify(key)}`);
+  }
+}

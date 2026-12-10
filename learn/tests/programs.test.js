@@ -1,0 +1,68 @@
+// The helpers that run lesson programs for real: python3 for Python, g++ for C++.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { HAVE_PY, HAVE_CXX, runPython, runPythonMany, tracePython, runCpp } from './programs.js';
+
+test('runPython prints what CPython prints', { skip: !HAVE_PY && 'python3 not found' }, () => {
+  assert.deepEqual(runPython('print(6*7)'), { out: '42\n' });
+  assert.deepEqual(runPythonMany(['print(7 / 2)', 'print(7 // 2)']).map((r) => r.out), ['3.5\n', '3\n']);
+});
+
+test('runPython reports an error with its line', { skip: !HAVE_PY && 'python3 not found' }, () => {
+  const r = runPython('x = 1\nprint(y)');
+  assert.equal(r.out, '');
+  assert.equal(r.error, "Line 2: NameError: name 'y' is not defined");
+  assert.match(runPython('print("hi"').error, /^Line 1: SyntaxError/);
+  assert.match(runPython('input()').error, /EOFError/); // no keyboard in a lesson
+});
+
+test('tracePython: one frame per line run, then the end', { skip: !HAVE_PY && 'python3 not found' }, () => {
+  const frames = tracePython('x = 1\ny = x + 1\nprint(y)');
+  assert.deepEqual(frames.map((f) => f.line), [1, 2, 3, null]);
+  assert.deepEqual(frames[0], { line: 1, vars: {}, out: '' });
+  assert.deepEqual(frames[2], { line: 3, vars: { x: '1', y: '2' }, out: '' });
+  assert.deepEqual(frames[3], { line: null, vars: { x: '1', y: '2' }, out: '2\n' });
+});
+
+test('runCpp compiles with warnings on and runs the program', { skip: !HAVE_CXX && 'g++ not found' }, () => {
+  const r = runCpp('#include <iostream>\nint main() {\n  std::cout << "Hi" << std::endl;\n  return 0;\n}\n');
+  assert.equal(r.compiled, true);
+  assert.equal(r.diagnostics, '');
+  assert.equal(r.out, 'Hi\n');
+  const bad = runCpp('int main() { return x; }');
+  assert.equal(bad.compiled, false);
+  assert.match(bad.diagnostics, /x/);
+  const warn = runCpp('int main() { int unused = 3; return 0; }');
+  assert.equal(warn.compiled, true);
+  assert.match(warn.diagnostics, /unused/);
+});
+
+import { checkPrograms } from './program-checks.js';
+
+const hello = '#include <iostream>\nusing namespace std;\n\nint main() {\n  cout << 7 / 2 << endl;\n  return 0;\n}\n';
+const cppChoice = (answer) => ({ type: 'choice', asks: 'output', listing: { lang: 'cpp', src: hello }, options: ['3.5', '3'], answer });
+
+test('checkPrograms: an output question must have the real output as its answer', { skip: !HAVE_CXX && 'g++ not found' }, () => {
+  assert.doesNotThrow(() => checkPrograms(cppChoice(1), {}));
+  assert.throws(() => checkPrograms(cppChoice(0), {}), /prints/);
+  const numeric = { type: 'numeric', asks: 'output', listing: { lang: 'cpp', src: hello }, answer: 3 };
+  assert.doesNotThrow(() => checkPrograms(numeric, {}));
+  assert.throws(() => checkPrograms({ ...numeric, answer: 3.5 }, {}));
+});
+
+test('checkPrograms: a listing must build cleanly unless it is meant not to', { skip: !HAVE_CXX && 'g++ not found' }, () => {
+  const broken = 'int main() { return 0 }';
+  assert.throws(() => checkPrograms({ type: 'explain', listing: { lang: 'cpp', src: broken } }, {}), /compile/);
+  assert.doesNotThrow(() => checkPrograms({ type: 'choice', listing: { lang: 'cpp', src: broken, compiles: false } }, {}));
+  assert.throws(() => checkPrograms({ type: 'choice', listing: { lang: 'cpp', src: hello, compiles: false } }, {}), /meant not to compile/);
+  assert.throws(() => checkPrograms({ type: 'explain', listing: { lang: 'cpp', src: 'int main() { int u = 1; return 0; }' } }, {}), /warning|unused/);
+});
+
+test('checkPrograms: every accepted answer in the blank gives the expected output', { skip: !HAVE_PY && 'python3 not found' }, () => {
+  const step = { type: 'text', listing: { lang: 'python', src: 'total = 2 ___ 3\nprint(total)' }, accept: ['+'], expect: '5' };
+  assert.doesNotThrow(() => checkPrograms(step, {}));
+  assert.throws(() => checkPrograms({ ...step, accept: ['+', '*'] }, {}), /"\*"/);
+  assert.throws(() => checkPrograms({ ...step, type: 'choice' }, {}), /blank/);
+  assert.throws(() => checkPrograms({ type: 'explain', listing: { lang: 'python', src: 'print(x)' } }, {}), /NameError/);
+  assert.doesNotThrow(() => checkPrograms({ type: 'choice', listing: { lang: 'python', src: 'print(x)', raises: 'NameError' } }, {}));
+});

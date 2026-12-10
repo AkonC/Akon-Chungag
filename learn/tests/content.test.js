@@ -10,6 +10,7 @@ import { makeRng } from '../js/random.js';
 import { simKind, simState, simControls, controlGrid, startCtrl, layoutProblems } from '../js/sim-state.js';
 import { validateScene } from '../js/scene.js';
 import { validateLogic } from '../js/logic.js';
+import { checkPrograms } from './program-checks.js';
 
 const STEP_TYPES = new Set(['explain', 'sim', 'choice', 'numeric', 'text', 'sim-task']);
 
@@ -121,6 +122,7 @@ for (const unit of units) for (const lesson of unit.lessons) {
         assert.ok(resolve(step.hint, vals).length > 0);
       }
       if (step.asks === 'output') assert.ok(resolve(step.listing, vals), 'an output question needs a listing');
+      checkPrograms(step, vals);
       if (step.type === 'sim-task') {
         assert.ok(resolve(step.solution, vals).length >= 1);
         assert.ok(resolve(step.hint, vals).length > 0);
