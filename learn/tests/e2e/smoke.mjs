@@ -265,6 +265,8 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement?.dataset?.input), 'A', 'focus stays on pad A');
   await page.keyboard.press('Enter');
   assert.equal(await padA.getAttribute('aria-pressed'), 'true', 'Enter flipped pad A back');
+  // two quick taps on a pad flip it twice; they must not zoom the page on a phone
+  assert.equal(await page.locator('.step svg.logic').evaluate((n) => getComputedStyle(n).touchAction), 'manipulation', 'logic circuit blocks double-tap zoom');
 
   // 3f. Every new lesson plays to the end: logic gates, bits and hex, adders, the toy CPU
   for (const id of ['logic-u1-l1', 'logic-u1-l2', 'logic-u1-l3', 'arch-u1-l1', 'arch-u1-l2', 'arch-u1-l3']) {
