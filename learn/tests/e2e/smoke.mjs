@@ -370,6 +370,26 @@ try {
   await page.goto(BASE);
   await page.locator('.tile').first().waitFor();
 
+  // 3j2. If Python can't start again after an endless loop (the network went away), the step
+  // becomes its question instead of waiting forever
+  {
+    const lost = await newPage(375, 800);
+    await lost.goto(`${BASE}#lesson-py-u1-l1`);
+    await lost.locator('.step-text').waitFor();
+    await settle(lost);
+    await primary(lost).click();
+    await lost.waitForFunction(() => document.querySelector('.code-run') && !document.querySelector('.code-run').disabled, null, { timeout: 120000 });
+    await lost.fill('.code-editor', 'while True:\n    pass');
+    await lost.locator('.code-run').click();
+    await lost.locator('.code-output .code-error', { hasText: 'Stopped' }).waitFor({ timeout: 20000 });
+    await lost.route('https://cdn.jsdelivr.net/**', (r) => r.abort());
+    await lost.fill('.code-editor', "print('Circuit Path')");
+    await lost.locator('.code-run').click();
+    await lost.locator('.py-note').waitFor({ timeout: 20000 });
+    assert.equal(await lost.locator('.answer-input').count(), 1, 'the fill-in question replaced the editor');
+    await lost.context().close();
+  }
+
   // 3k. Where Python can't be downloaded, code steps become their questions and the lesson ends
   {
     const blocked = await newPage(375, 800);

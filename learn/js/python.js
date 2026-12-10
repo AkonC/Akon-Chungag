@@ -59,8 +59,12 @@ export function createPython({ makeWorker = defaultWorker, runLimitMs = 5000 } =
       if (!ready) spawn();
       return ready;
     },
+    // Never rejects. { failed: true } means Python couldn't start (again), e.g. after an
+    // endless loop ended the worker and the network has gone since.
     async run(src) {
-      await this.start();
+      try { await this.start(); } catch (e) {
+        return { out: '', error: `Python couldn't start: ${e?.message ?? e}`, failed: true };
+      }
       const id = nextId++;
       const w = worker;
       return new Promise((resolve) => {

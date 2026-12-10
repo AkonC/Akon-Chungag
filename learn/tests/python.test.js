@@ -81,6 +81,21 @@ test('a run that goes on too long is stopped, and the next run gets a new worker
   assert.deepEqual(await q, { out: '1\n' });
 });
 
+test('a run whose Python cannot restart resolves as failed instead of rejecting', async () => {
+  // after an endless loop the worker is ended; if the network is gone by then, the new
+  // worker can't load Python, and the step must still be able to move on
+  const py = fresh({ runLimitMs: 30 });
+  const p = py.run('while True: pass');
+  FakeWorker.made[0].reply({ ready: true });
+  assert.deepEqual(await p, { out: '', timedOut: true });
+  const q = py.run('print(1)');
+  FakeWorker.made[1].reply({ failed: 'NetworkError' });
+  const r = await q;
+  assert.equal(r.failed, true);
+  assert.equal(r.out, '');
+  assert.match(r.error, /NetworkError/);
+});
+
 test('a worker that dies mid-run ends that run with an error', async () => {
   const py = fresh();
   const p = py.run('import os');

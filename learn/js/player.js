@@ -335,6 +335,11 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
       !r.out && !r.error && !r.timedOut ? h('span', { class: 'muted' }, '(it printed nothing)') : '',
     );
     refreshPrimary();
+    if (r.failed) {
+      // Python was stopped and couldn't load again: don't grade a run that never happened
+      fallBack("Python stopped and couldn't start again on this page, so this step is a question about the same program instead.");
+      return;
+    }
     if (grade && !showingResult) showResult(run.current().step, run.submit(r));
   }
 
