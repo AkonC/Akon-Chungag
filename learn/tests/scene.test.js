@@ -10,6 +10,10 @@ test('niceTicks picks 1-2-5 steps inside the range', () => {
   assert.deepEqual(niceTicks(-0.5, 3.5, 5), [0, 1, 2, 3]);
 });
 
+test('niceTicks uses the finest step that fits, counting only ticks inside the range', () => {
+  assert.deepEqual(niceTicks(-4.5, 4.5, 5), [-4, -2, 0, 2, 4]);
+  assert.deepEqual(niceTicks(-6.75, 6.75, 7), [-6, -4, -2, 0, 2, 4, 6]);
+});
 test('plot breaks the curve where f is undefined', () => {
   const p = plot((x) => (x * x - 1) / (x - 1), 0, 2, { n: 4 }); // x = 0, .5, 1, 1.5, 2
   assert.equal(p.type, 'polyline');

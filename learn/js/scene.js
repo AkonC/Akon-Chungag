@@ -11,15 +11,21 @@ const TONES = new Set(['accent', 'right', 'amber', 'wrong', 'muted', 'ink']);
 const W = 360; // viewBox width
 const FAR = 1e6; // a value this large is off any chart a lesson draws
 
-// Ticks at a 1-2-5 step, at most maxTicks of them, inside [lo, hi].
+// Ticks at the finest 1-2-5 step that puts at most maxTicks of them inside [lo, hi].
 export function niceTicks(lo, hi, maxTicks = 7) {
   const span = hi - lo;
   if (!(span > 0) || maxTicks < 2) return [];
-  const raw = span / (maxTicks - 1);
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw * (1 - 1e-9));
+  const first = (step) => Math.ceil(lo / step - 1e-9);
+  const last = (step) => Math.floor(hi / step + 1e-9);
+  // Start one decade below the step that fits for sure (span / (maxTicks − 1)) and walk up.
+  let mag = 10 ** (Math.floor(Math.log10(span / (maxTicks - 1))) - 1);
+  let step;
+  for (;; mag *= 10) {
+    step = [1, 2, 5].map((m) => m * mag).find((s) => last(s) - first(s) + 1 <= maxTicks);
+    if (step) break;
+  }
   const out = [];
-  for (let k = Math.ceil(lo / step - 1e-9); k * step <= hi + step * 1e-9; k++) out.push(Number((k * step).toFixed(10)));
+  for (let k = first(step); k <= last(step); k++) out.push(Number((k * step).toFixed(10)));
   return out;
 }
 
