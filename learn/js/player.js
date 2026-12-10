@@ -8,6 +8,7 @@ import { solveDC } from './solver.js';
 import { simKind, simState, simControls, startCtrl } from './sim-state.js';
 import { formatValue, isSIUnit } from './answer.js';
 import { h } from './dom.js';
+import { highlight } from './code.js';
 
 // An interactive figure: a live circuit (schematic), a logic circuit or a scene (graph or
 // diagram), with its controls and readouts. Calls onChange({ state, ctrl }) on every change,
@@ -161,7 +162,7 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
       primary.textContent = 'Check';
       primary.disabled = showingResult
         || (step.type === 'choice' && selected === null)
-        || (step.type === 'numeric' && input && input.value.trim() === '');
+        || ((step.type === 'numeric' || step.type === 'text') && input && input.value.trim() === '');
     }
   }
 
@@ -191,9 +192,13 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
     if (showingResult) return;
     let answer;
     if (step.type === 'choice') { if (selected === null) return; answer = selected; }
-    else if (step.type === 'numeric') answer = input.value;
+    else if (step.type === 'numeric' || step.type === 'text') answer = input.value;
     else answer = task.state;
     const r = run.submit(answer);
+    if (r.status === 'unparseable' && step.type === 'text') {
+      showBanner('unparseable', [h('p', {}, 'Type your answer first.')]);
+      return;
+    }
     if (r.status === 'unparseable') {
       const example = isSIUnit(step.unit ?? '') ? '4.7k or 0.002' : '2.5, -3 or 8/3';
       showBanner('unparseable', [h('p', {}, `Couldn't read that number. Try something like ${example}`)]);
@@ -242,6 +247,8 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
     setProgress(run.index / run.total);
 
     body.append(h('div', { class: 'step-text', html: resolve(step.text, vals) }));
+    const listing = resolve(step.listing, vals);
+    if (listing) body.append(h('pre', { class: `listing lang-${listing.lang}`, tabindex: '0' }, h('code', { html: highlight(listing.src, listing.lang) })));
     hintBtn.hidden = !graded;
     hintBtn.disabled = false;
     hintText.hidden = true;
@@ -262,23 +269,25 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
       sims.push(task);
     } else if (step.type === 'choice') {
       const opts = resolve(step.options, vals);
+      const literal = step.asks === 'output'; // program output: shown as typed, in monospace
       body.append(h('div', { class: 'options' }, opts.map((text, k) => h('button', {
-        class: 'option', type: 'button', html: text,
+        class: literal ? 'option option-output' : 'option', type: 'button', ...(literal ? {} : { html: text }),
         onclick: (e) => {
           if (showingResult || !settled()) return;
           selected = k;
           body.querySelectorAll('.option').forEach((b) => b.classList.toggle('selected', b === e.currentTarget));
           refreshPrimary();
         },
-      }))));
-    } else if (step.type === 'numeric') {
+      }, literal ? h('code', {}, text) : null))));
+    } else if (step.type === 'numeric' || step.type === 'text') {
       input = h('input', {
         type: 'text', class: 'answer-input', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off',
         spellcheck: 'false', placeholder: 'Your answer', 'aria-label': 'Your answer',
         oninput: () => { if (banner.classList.contains('unparseable')) hideBanner(); refreshPrimary(); },
         onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); onPrimary(); } },
       });
-      body.append(h('div', { class: 'answer-row' }, input, h('span', { class: 'unit' }, step.unit)));
+      if (step.type === 'text') input.classList.add('answer-text');
+      body.append(h('div', { class: 'answer-row' }, input, step.unit ? h('span', { class: 'unit' }, step.unit) : null));
     }
     refreshPrimary();
     arm();

@@ -130,3 +130,18 @@ export function formatValue(value, unit = '') {
 export function near(a, b, relTol = 0.01) {
   return within(Math.abs(a - b), Math.max(relTol * Math.abs(b), 1e-12));
 }
+
+// A typed word or snippet, made comparable: trimmed, runs of spaces as one, no spaces next to
+// symbols (so `i+=1` matches `i += 1`, while `return0` stays different from `return 0`),
+// and lower case unless the step says case matters.
+function textKey(s, caseSensitive) {
+  const k = s.trim().replace(/\s+/g, ' ').replace(/ ?([^\w ]) ?/g, '$1');
+  return caseSensitive ? k : k.toLowerCase();
+}
+
+// Fill-in-the-blank answers: 'correct' if the input matches any accepted answer.
+export function checkText(input, accept, { caseSensitive = false } = {}) {
+  if (typeof input !== 'string' || input.trim() === '') return 'unparseable';
+  const key = textKey(input, caseSensitive);
+  return accept.some((a) => textKey(a, caseSensitive) === key) ? 'correct' : 'wrong';
+}

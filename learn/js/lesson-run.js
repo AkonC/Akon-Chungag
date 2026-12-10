@@ -1,12 +1,13 @@
 // The lesson state machine: which step we're on, grading, XP. No DOM here.
-import { checkNumeric, checkComplex, formatSI, formatValue } from './answer.js';
+import { checkNumeric, checkComplex, checkText, formatSI, formatValue } from './answer.js';
+import { escapeHtml } from './code.js';
 import { Complex } from './complex.js';
 import { XP } from './progress.js';
 import { shuffle } from './random.js';
 
 export const resolve = (field, vals) => (typeof field === 'function' ? field(vals) : field);
 
-const GRADED = new Set(['choice', 'numeric', 'sim-task']);
+const GRADED = new Set(['choice', 'numeric', 'text', 'sim-task']);
 export const isGraded = (step) => GRADED.has(step.type);
 
 export function buildPractice(unit, rng, n = 8) {
@@ -45,6 +46,10 @@ export function createRun(steps, { rng }) {
         ? checkComplex(answer, expected, step.tol)
         : checkNumeric(answer, expected, { ...step.tol, unit: step.unit ?? '' });
       return { status, correctAnswer: formatAnswer(expected, step.unit) };
+    }
+    if (step.type === 'text') {
+      const accept = resolve(step.accept, vals);
+      return { status: checkText(answer, accept, { caseSensitive: step.caseSensitive }), correctAnswer: escapeHtml(accept[0]) };
     }
     // sim-task
     return { status: step.goal.check(answer.state, answer.ctrl, vals) ? 'correct' : 'wrong' };

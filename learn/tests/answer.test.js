@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Complex } from '../js/complex.js';
-import { parseNumber, parseComplex, checkNumeric, checkComplex, formatSI, formatValue, near } from '../js/answer.js';
+import { parseNumber, parseComplex, checkNumeric, checkComplex, formatSI, formatValue, near, checkText } from '../js/answer.js';
+import { escapeHtml, highlight } from '../js/code.js';
 
 test('parseNumber basics and prefixes', () => {
   assert.equal(parseNumber('4.7k'), 4700);
@@ -157,4 +158,40 @@ test('parseNumber reads Unicode minus, ^2/2 unit spellings and a fraction with a
   assert.equal(parseNumber('8/3 km', 'm'), null); // no prefix on a fraction
   assert.equal(parseNumber('12 m2', 'm²'), 12);
   assert.equal(parseNumber('3 m^3', 'm³'), 3);
+});
+
+test('checkText: spacing that does not change the meaning is ignored', () => {
+  assert.equal(checkText('i+=1', ['i += 1']), 'correct');
+  assert.equal(checkText('  cout   <<  x ', ['cout << x']), 'correct');
+  assert.equal(checkText('iostream', ['iostream']), 'correct');
+  assert.equal(checkText('return0', ['return 0']), 'wrong'); // spaces between two words are kept
+  assert.equal(checkText('x', ['y', 'x']), 'correct');
+});
+
+test('checkText: case matters only when the step says so', () => {
+  assert.equal(checkText('INT', ['int']), 'correct');
+  assert.equal(checkText('INT', ['int'], { caseSensitive: true }), 'wrong');
+  assert.equal(checkText('int', ['int'], { caseSensitive: true }), 'correct');
+});
+
+test('checkText: an empty answer is not an attempt', () => {
+  assert.equal(checkText('  ', ['x']), 'unparseable');
+  assert.equal(checkText(undefined, ['x']), 'unparseable');
+});
+
+test('escapeHtml and highlight show code literally', () => {
+  assert.equal(escapeHtml(`a < b && "c" > 'd'`), 'a &lt; b &amp;&amp; &quot;c&quot; &gt; &#39;d&#39;');
+  const cpp = highlight('#include <iostream>\nint main() { std::cout << "Hi <b>"; return 0; } // done', 'cpp');
+  assert.ok(cpp.includes('&lt;iostream&gt;') && !cpp.includes('<iostream>'));
+  assert.ok(!cpp.includes('<b>'));
+  assert.match(cpp, /<span class="tok-kw">int<\/span>/);
+  assert.match(cpp, /<span class="tok-str">&quot;Hi &lt;b&gt;&quot;<\/span>/);
+  assert.match(cpp, /<span class="tok-com">\/\/ done<\/span>/);
+  const py = highlight('for i in range(3):\n    print("i", i)  # loop', 'python');
+  assert.match(py, /<span class="tok-kw">for<\/span>/);
+  assert.match(py, /<span class="tok-num">3<\/span>/);
+  assert.match(py, /<span class="tok-com"># loop<\/span>/);
+  // turning the markup back into text gives the source exactly
+  const text = (html) => html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  assert.equal(text(py), 'for i in range(3):\n    print("i", i)  # loop');
 });

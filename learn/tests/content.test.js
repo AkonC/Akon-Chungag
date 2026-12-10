@@ -5,13 +5,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS, subjects, findSubject, findUnit, findLesson } from '../subjects/index.js';
 import { resolve } from '../js/lesson-run.js';
-import { checkNumeric, formatValue } from '../js/answer.js';
+import { checkNumeric, checkText, formatValue } from '../js/answer.js';
 import { makeRng } from '../js/random.js';
 import { simKind, simState, simControls, controlGrid, startCtrl, layoutProblems } from '../js/sim-state.js';
 import { validateScene } from '../js/scene.js';
 import { validateLogic } from '../js/logic.js';
 
-const STEP_TYPES = new Set(['explain', 'sim', 'choice', 'numeric', 'sim-task']);
+const STEP_TYPES = new Set(['explain', 'sim', 'choice', 'numeric', 'text', 'sim-task']);
 
 // Every combination of control values when there are at most 5000 of them (so goals that
 // need two controls set together are found); otherwise sweep the first control only.
@@ -114,6 +114,13 @@ for (const unit of units) for (const lesson of unit.lessons) {
         assert.ok(resolve(step.solution, vals).length >= 1);
         assert.ok(resolve(step.hint, vals).length > 0);
       }
+      if (step.type === 'text') {
+        const accept = resolve(step.accept, vals);
+        assert.ok(Array.isArray(accept) && accept.length >= 1 && accept.every((a) => typeof a === 'string' && a.trim()), 'accept');
+        assert.equal(checkText(accept[0], accept, { caseSensitive: step.caseSensitive }), 'correct');
+        assert.ok(resolve(step.hint, vals).length > 0);
+      }
+      if (step.asks === 'output') assert.ok(resolve(step.listing, vals), 'an output question needs a listing');
       if (step.type === 'sim-task') {
         assert.ok(resolve(step.solution, vals).length >= 1);
         assert.ok(resolve(step.hint, vals).length > 0);

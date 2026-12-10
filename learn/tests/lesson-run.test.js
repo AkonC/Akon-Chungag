@@ -140,3 +140,17 @@ test('a numeric step in metres reads "5 m" as 5 metres and shows its answer with
   assert.equal(w.correctAnswer, '5 m');
   assert.equal(run.submit('5 m').status, 'correct');
 });
+
+const textStep = { type: 'text', text: 'Fill in', accept: ['<<', 'operator<<'], hint: 'h', caseSensitive: true };
+
+test('a text step: right, wrong (with the answer shown as text), and empty', () => {
+  assert.equal(isGraded(textStep), true);
+  let run = createRun([textStep], { rng: makeRng(1) });
+  assert.equal(run.submit('   ').status, 'unparseable');
+  const wrong = run.submit('>>');
+  assert.equal(wrong.status, 'wrong');
+  assert.equal(wrong.correctAnswer, '&lt;&lt;');
+  assert.equal(run.submit(' << ').status, 'correct');
+  run = createRun([textStep], { rng: makeRng(1) });
+  assert.deepEqual(run.submit('<<'), { status: 'correct', xp: 10 });
+});
