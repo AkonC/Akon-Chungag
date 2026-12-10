@@ -12,11 +12,11 @@ const choiceStep = { type: 'choice', text: 'Q', options: ['a', 'b'], answer: 1, 
 const explainStep = { type: 'explain', text: 'hi' };
 const goalStep = {
   type: 'sim', text: 's', sim: { layout: {}, build: () => ({ elements: [] }) },
-  goal: { check: (sol, ctrl) => ctrl.R === 5 },
+  goal: { check: (state, ctrl) => ctrl.R === 5 },
 };
 const taskStep = {
   type: 'sim-task', text: 't', sim: { layout: {}, build: () => ({ elements: [] }) },
-  goal: { check: (sol, ctrl) => ctrl.V === 4 }, hint: 'h', solution: ['V = IR = 4 V'],
+  goal: { check: (state, ctrl) => state === 'solved' && ctrl.V === 4 }, hint: 'h', solution: ['V = IR = 4 V'],
 };
 
 test('resolve and isGraded', () => {
@@ -90,10 +90,10 @@ test('choice grading and why', () => {
 
 test('sim-task graded by its goal', () => {
   const run = createRun([taskStep], { rng: makeRng(1) });
-  const w = run.submit({ sol: null, ctrl: { V: 3 } });
+  const w = run.submit({ state: 'solved', ctrl: { V: 3 } });
   assert.equal(w.status, 'wrong');
   assert.deepEqual(w.solution, ['V = IR = 4 V']);
-  assert.equal(run.submit({ sol: null, ctrl: { V: 4 } }).xp, 5);
+  assert.equal(run.submit({ state: 'solved', ctrl: { V: 4 } }).xp, 5);
 });
 
 test('explain advances freely; goal gates sim', () => {

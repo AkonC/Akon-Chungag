@@ -47,7 +47,7 @@ export function createRun(steps, { rng }) {
       return { status, correctAnswer: formatAnswer(expected, step.unit) };
     }
     // sim-task
-    return { status: step.goal.check(answer.sol, answer.ctrl, vals) ? 'correct' : 'wrong' };
+    return { status: step.goal.check(answer.state, answer.ctrl, vals) ? 'correct' : 'wrong' };
   };
 
   return {
@@ -79,11 +79,11 @@ export function createRun(steps, { rng }) {
       return result;
     },
 
-    goalMet(sol, ctrl) {
+    goalMet(state, ctrl) {
       const goal = cur.step.goal;
       if (!goal) return true;
       let met = false;
-      try { met = Boolean(goal.check(sol, ctrl, cur.vals)); } catch { met = false; }
+      try { met = Boolean(goal.check(state, ctrl, cur.vals)); } catch { met = false; }
       if (met) cur.goalMet = true;
       return met;
     },

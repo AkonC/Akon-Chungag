@@ -2,32 +2,62 @@
 // this file only draws steps and forwards what the student does.
 import { resolve } from './lesson-run.js';
 import { createSchematic } from './schematic.js';
+import { createScene } from './scene.js';
 import { solveDC } from './solver.js';
-import { formatSI, isSIUnit } from './answer.js';
+import { simKind, simState, startCtrl } from './sim-state.js';
+import { formatValue, isSIUnit } from './answer.js';
 import { h } from './dom.js';
 
-// A live circuit: schematic, sliders, readouts. Calls onChange({ sol, ctrl }) on every change.
+// An interactive figure: a live circuit (schematic) or a scene (graph or diagram), with its
+// controls and readouts. Calls onChange({ state, ctrl }) on every change, where state is the
+// circuit's solution or the scene's compute() result.
 function mountSim(parent, sim, vals, onChange = () => {}) {
   const wrap = h('div', { class: 'sim' });
   const fig = h('div', { class: 'sim-figure' });
   wrap.append(fig);
-  const schem = createSchematic(fig, resolve(sim.layout, vals), { dotScale: sim.dotScale, maxBulbW: sim.maxBulbW });
+  const kind = simKind(sim);
+  const view = kind === 'circuit'
+    ? createSchematic(fig, resolve(sim.layout, vals), { dotScale: sim.dotScale, maxBulbW: sim.maxBulbW })
+    : createScene(fig);
   const controls = resolve(sim.controls, vals) ?? [];
-  const ctrl = Object.fromEntries(controls.map((c) => [c.id, c.value]));
-  let state = { sol: null, ctrl };
+  const ctrl = startCtrl(controls);
+  let current = { state: null, ctrl: { ...ctrl } };
 
   if (controls.length) {
     const box = h('div', { class: 'controls' });
-    for (const c of controls) {
-      const out = h('output', {}, formatSI(c.value, c.unit));
-      const input = h('input', {
-        type: 'range', min: c.min, max: c.max, step: c.step, value: c.value, 'aria-label': c.label,
-        'data-control': c.id,
-        oninput: () => { ctrl[c.id] = Number(input.value); out.textContent = formatSI(ctrl[c.id], c.unit); recompute(); },
-      });
-      box.append(h('label', { class: 'control' }, h('span', { class: 'control-head' }, h('span', {}, c.label), out), input));
-    }
+    for (const c of controls) box.append(controlNode(c));
     wrap.append(box);
+  }
+
+  function controlNode(c) {
+    if (c.type === 'toggle') {
+      const btn = h('button', {
+        class: 'toggle', type: 'button', 'aria-pressed': String(ctrl[c.id]), 'data-control': c.id,
+        onclick: () => { ctrl[c.id] = !ctrl[c.id]; btn.setAttribute('aria-pressed', String(ctrl[c.id])); recompute(); },
+      }, h('span', { class: 'toggle-track', 'aria-hidden': 'true' }), h('span', {}, c.label));
+      return h('div', { class: 'control control-toggle' }, btn);
+    }
+    if (c.type === 'step') {
+      const count = h('output', {}, String(ctrl[c.id]));
+      const sync = () => { count.textContent = String(ctrl[c.id]); add.disabled = ctrl[c.id] >= c.max; reset.disabled = ctrl[c.id] === c.value; };
+      const add = h('button', {
+        class: 'btn btn-ghost step-add', type: 'button', 'data-control': c.id,
+        onclick: () => { if (ctrl[c.id] < c.max) { ctrl[c.id] += 1; sync(); recompute(); } },
+      }, `＋ ${c.label}`);
+      const reset = h('button', {
+        class: 'btn btn-ghost step-reset', type: 'button',
+        onclick: () => { ctrl[c.id] = c.value; sync(); recompute(); },
+      }, 'Reset');
+      sync();
+      return h('div', { class: 'control control-step' }, h('span', { class: 'control-head' }, h('span', {}, c.label), count), h('div', { class: 'step-buttons' }, add, reset));
+    }
+    const out = h('output', {}, formatValue(c.value, c.unit ?? ''));
+    const input = h('input', {
+      type: 'range', min: c.min, max: c.max, step: c.step, value: c.value, 'aria-label': c.label,
+      'data-control': c.id,
+      oninput: () => { ctrl[c.id] = Number(input.value); out.textContent = formatValue(ctrl[c.id], c.unit ?? ''); recompute(); },
+    });
+    return h('label', { class: 'control' }, h('span', { class: 'control-head' }, h('span', {}, c.label), out), input);
   }
 
   const readouts = (sim.readouts ?? []).map((r) => {
@@ -37,21 +67,33 @@ function mountSim(parent, sim, vals, onChange = () => {}) {
   if (readouts.length) wrap.append(h('div', { class: 'readouts' }, readouts.map((x) => x.node)));
 
   function recompute() {
-    let circuit = null, sol = null;
-    try { circuit = sim.build({ ...ctrl }, vals); sol = solveDC(circuit); } catch { sol = null; }
-    if (circuit) schem.update(circuit, sol);
+    const now = { ...ctrl };
+    let state = null;
+    if (kind === 'circuit') {
+      let circuit = null;
+      try { circuit = sim.build(now, vals); state = solveDC(circuit); } catch { state = null; }
+      if (circuit) view.update(circuit, state);
+    } else {
+      try { state = simState(sim, now, vals); } catch { state = null; }
+      try { view.update(sim.draw(now, vals, state)); } catch { /* keep the last good picture */ }
+    }
     for (const { r, value } of readouts) {
       let text = '—';
-      if (sol) { try { text = formatSI(r.get(sol, ctrl), r.unit); } catch { text = '—'; } }
+      if (state) {
+        try {
+          const v = r.get(state, now);
+          text = Number.isFinite(v) ? formatValue(v, r.unit ?? '') : 'undefined';
+        } catch { text = '—'; }
+      }
       value.textContent = text;
     }
-    state = { sol, ctrl: { ...ctrl } };
-    onChange(state);
+    current = { state, ctrl: now };
+    onChange(current);
   }
 
   parent.append(wrap);
   recompute();
-  return { get state() { return state; }, destroy: () => schem.destroy() };
+  return { get state() { return current; }, destroy: () => view.destroy() };
 }
 
 export function mountRun(container, { run, title, mode = 'lesson', onXp = () => {}, onFinish = () => {}, onExit = () => {} }) {
@@ -192,8 +234,8 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
 
     if (step.type === 'sim') {
       const doneMsg = h('p', { class: 'goal-done', hidden: true, html: step.goal?.done ?? 'Nice!' });
-      sims.push(mountSim(body, step.sim, vals, ({ sol, ctrl }) => {
-        if (step.goal && run.goalMet(sol, ctrl)) doneMsg.hidden = false;
+      sims.push(mountSim(body, step.sim, vals, ({ state, ctrl }) => {
+        if (step.goal && run.goalMet(state, ctrl)) doneMsg.hidden = false;
         refreshPrimary();
       }));
       if (step.goal) body.append(doneMsg);

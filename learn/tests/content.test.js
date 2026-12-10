@@ -5,23 +5,40 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS, subjects, findSubject, findUnit, findLesson } from '../subjects/index.js';
 import { resolve } from '../js/lesson-run.js';
-import { solveDC } from '../js/solver.js';
-import { checkNumeric, formatSI } from '../js/answer.js';
+import { checkNumeric, formatValue } from '../js/answer.js';
 import { makeRng } from '../js/random.js';
+import { simKind, simState, controlGrid, startCtrl } from '../js/sim-state.js';
+import { validateScene } from '../js/scene.js';
 
 const STEP_TYPES = new Set(['explain', 'sim', 'choice', 'numeric', 'sim-task']);
 
-// Sweep the first control across its slider grid (others at their start value).
+// Every combination of control values when there are at most 5000 of them (so goals that
+// need two controls set together are found); otherwise sweep the first control only.
+function* controlSettings(controls) {
+  const grids = controls.map(controlGrid);
+  const size = grids.reduce((n, g) => n * g.length, 1);
+  if (size <= 5000) {
+    const idx = grids.map(() => 0);
+    for (let k = 0; k < size; k++) {
+      yield Object.fromEntries(controls.map((c, j) => [c.id, grids[j][idx[j]]]));
+      for (let j = 0; j < idx.length && ++idx[j] === grids[j].length; j++) idx[j] = 0;
+    }
+    return;
+  }
+  const start = startCtrl(controls);
+  for (const v of grids[0]) yield { ...start, [controls[0].id]: v };
+}
+
 function goalReachable(step, controls, vals) {
-  const [first, ...rest] = controls;
-  const base = Object.fromEntries(rest.map((c) => [c.id, c.value]));
-  const n = Math.round((first.max - first.min) / first.step);
-  for (let k = 0; k <= n; k++) {
-    const ctrl = { ...base, [first.id]: Number((first.min + k * first.step).toFixed(10)) };
-    if (step.goal.check(solveDC(step.sim.build(ctrl, vals)), ctrl, vals)) return true;
+  for (const ctrl of controlSettings(controls)) {
+    if (step.goal.check(simState(step.sim, ctrl, vals), ctrl, vals)) return true;
   }
   return false;
 }
+
+// The three settings every sim must handle: all controls at their low end, at the start, at the high end.
+const LOW = (c) => (c.type === 'toggle' ? false : c.type === 'step' ? c.value : c.min);
+const HIGH = (c) => (c.type === 'toggle' ? true : c.type === 'step' ? c.max : c.max);
 
 const ORDER = ['el', 'emb', 'semi', 'phys', 'logic', 'arch', 'pcb', 'robo', 'rf',
   'ca', 'analog', 'power', 'calc1', 'calc2', 'calc3', 'ai', 'py', 'cpp'];
@@ -74,7 +91,7 @@ for (const unit of units) for (const lesson of unit.lessons) {
 
   test(`${lesson.id} structure`, () => {
     assert.ok(lesson.steps.length >= 5 && lesson.steps.length <= 9, `${lesson.steps.length} steps`);
-    assert.ok(lesson.steps.some((s) => s.type === 'sim' || s.type === 'sim-task'), 'needs a live circuit');
+    assert.ok(lesson.steps.some((s) => s.type === 'sim' || s.type === 'sim-task'), 'needs an interactive step');
     assert.ok(lesson.steps.every((s) => STEP_TYPES.has(s.type)));
   });
 
@@ -92,7 +109,7 @@ for (const unit of units) for (const lesson of unit.lessons) {
       if (step.type === 'numeric') {
         const e = resolve(step.answer, vals);
         assert.ok(Number.isFinite(e) && e !== 0, 'answer must be a finite non-zero number');
-        assert.equal(checkNumeric(formatSI(e, step.unit), e).status, 'correct');
+        assert.equal(checkNumeric(formatValue(e, step.unit), e, { unit: step.unit }).status, 'correct');
         assert.ok(resolve(step.solution, vals).length >= 1);
         assert.ok(resolve(step.hint, vals).length > 0);
       }
@@ -100,26 +117,27 @@ for (const unit of units) for (const lesson of unit.lessons) {
         assert.ok(resolve(step.solution, vals).length >= 1);
         assert.ok(resolve(step.hint, vals).length > 0);
       }
-      const sim = step.sim ?? step.figure;
-      if (sim) {
+      for (const sim of [step.figure, step.sim].filter(Boolean)) {
+        assert.ok(['circuit', 'scene'].includes(simKind(sim)), `unknown sim kind ${sim.kind}`);
         const controls = resolve(sim.controls, vals) ?? [];
-        for (const c of controls) {
+        for (const c of controls.filter((c) => !c.type)) {
           // a phone slider is ~260 px wide: more than 40 steps makes each step too small for a finger
           const steps = Math.round((c.max - c.min) / c.step);
           assert.ok(steps <= 40, `slider ${c.id} has ${steps} steps (max 40)`);
         }
-        for (const which of ['min', 'value', 'max']) {
-          const ctrl = Object.fromEntries(controls.map((c) => [c.id, c[which]]));
-          const sol = solveDC(sim.build(ctrl, vals)); // must not throw at any slider extreme
-          for (const r of sim.readouts ?? []) assert.ok(Number.isFinite(r.get(sol, ctrl)), `readout ${r.label}`);
+        for (const pick of [LOW, (c) => c.value, HIGH]) {
+          const ctrl = Object.fromEntries(controls.map((c) => [c.id, pick(c)]));
+          const state = simState(sim, ctrl, vals); // must not throw at any control extreme
+          for (const r of sim.readouts ?? []) assert.ok(Number.isFinite(r.get(state, ctrl)), `readout ${r.label}`);
+          if (simKind(sim) === 'scene') assert.deepEqual(validateScene(sim.draw(ctrl, vals, state)), [], 'scene');
         }
       }
       if (step.type === 'sim-task' || (step.type === 'sim' && step.goal)) {
         const controls = resolve(step.sim.controls, vals);
         assert.ok(goalReachable(step, controls, vals), 'goal not reachable');
         // and not already met at the start, or there's nothing to do
-        const start = Object.fromEntries(controls.map((c) => [c.id, c.value]));
-        assert.equal(step.goal.check(solveDC(step.sim.build(start, vals)), start, vals), false, 'goal met at start');
+        const start = startCtrl(controls);
+        assert.equal(step.goal.check(simState(step.sim, start, vals), start, vals), false, 'goal met at start');
       }
     }
   }));
