@@ -10,7 +10,8 @@ import { makeRng } from '../js/random.js';
 import { simKind, simState, simControls, controlGrid, startCtrl, layoutProblems } from '../js/sim-state.js';
 import { validateScene } from '../js/scene.js';
 import { validateLogic } from '../js/logic.js';
-import { checkPrograms } from './program-checks.js';
+import { checkPrograms, checkProgramSim } from './program-checks.js';
+import { validateProgram } from '../js/program.js';
 import { HAVE_PY, skipNotice, runPythonMany, outputMatches } from './programs.js';
 
 const STEP_TYPES = new Set(['explain', 'sim', 'choice', 'numeric', 'text', 'sim-task']);
@@ -111,7 +112,7 @@ function checkStep(step, vals) {
     assert.ok(resolve(step.hint, vals).length > 0);
   }
   for (const sim of [step.figure, step.sim].filter(Boolean)) {
-    assert.ok(['circuit', 'scene', 'logic'].includes(simKind(sim)), `unknown sim kind ${sim.kind}`);
+    assert.ok(['circuit', 'scene', 'logic', 'program'].includes(simKind(sim)), `unknown sim kind ${sim.kind}`);
     if (simKind(sim) === 'logic') assert.deepEqual(validateLogic(resolve(sim.circuit, vals)), [], 'logic circuit');
     assert.deepEqual(layoutProblems(sim, vals), [], 'layout names elements its circuit lacks');
     const controls = simControls(sim, vals);
@@ -127,7 +128,9 @@ function checkStep(step, vals) {
       const state = simState(sim, ctrl, vals); // must not throw at any control extreme
       for (const r of sim.readouts ?? []) assert.ok(Number.isFinite(r.get(state, ctrl)), `readout ${r.label}`);
       if (simKind(sim) === 'scene') assert.deepEqual(validateScene(sim.draw(ctrl, vals, state)), [], 'scene');
+      if (simKind(sim) === 'program') assert.deepEqual(validateProgram(state), [], 'program view');
     }
+    if (simKind(sim) === 'program') checkProgramSim(sim, vals, sim.frames ? [] : [...controlSettings(controls)]);
   }
   if (step.type === 'sim-task' && simKind(step.sim) === 'logic' && step.sim.table) {
     // a truth table with the outputs showing would give the answer away

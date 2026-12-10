@@ -10,6 +10,7 @@ import { formatValue, isSIUnit } from './answer.js';
 import { h } from './dom.js';
 import { highlight } from './code.js';
 import { sharedPython } from './python.js';
+import { createProgram } from './program.js';
 
 // An interactive figure: a live circuit (schematic), a logic circuit or a scene (graph or
 // diagram), with its controls and readouts. Calls onChange({ state, ctrl }) on every change,
@@ -26,6 +27,7 @@ function mountSim(parent, sim, vals, onChange = () => {}) {
   if (kind === 'circuit') view = createSchematic(fig, resolve(sim.layout, vals), { dotScale: sim.dotScale, maxBulbW: sim.maxBulbW, ledFull: sim.ledFull });
   // a logic circuit's inputs are its pads: tapping one flips that input
   else if (kind === 'logic') view = createLogic(fig, { onFlip: (id) => { ctrl[id] = !ctrl[id]; recompute(); } });
+  else if (kind === 'program') view = createProgram(fig);
   else view = createScene(fig);
   let current = { state: null, ctrl: { ...ctrl } };
 
@@ -93,6 +95,9 @@ function mountSim(parent, sim, vals, onChange = () => {}) {
         view.update(logic, state);
         if (table) table.innerHTML = truthTableHTML(tableData, tableRow(logic, state), { hide: sim.table.hide ?? [] });
       }
+    } else if (kind === 'program') {
+      try { state = simState(sim, now, vals); } catch { state = null; }
+      view.update(state);
     } else {
       try { state = simState(sim, now, vals); } catch { state = null; }
       try { view.update(sim.draw(now, vals, state)); } catch { /* keep the last good picture */ }

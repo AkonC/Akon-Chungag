@@ -2,7 +2,8 @@
 // meant to), and every answer that depends on its output matches the real output.
 import assert from 'node:assert/strict';
 import { resolve } from '../js/lesson-run.js';
-import { HAVE_PY, HAVE_CXX, skipNotice, runPython, runCpp, outputMatches } from './programs.js';
+import { HAVE_PY, HAVE_CXX, skipNotice, runPython, runPythonMany, tracePython, runCpp, outputMatches } from './programs.js';
+import { simState } from '../js/sim-state.js';
 
 // The real result of a listing, or null when its language's tool isn't installed.
 export function runListing(listing) {
@@ -65,5 +66,46 @@ export function checkPrograms(step, vals) {
   } else if (step.type === 'text') {
     const key = resolve(step.accept, vals)[0];
     assert.ok(outputMatches(r.out, key), `the program prints ${JSON.stringify(r.out)}, but the key says ${JSON.stringify(key)}`);
+  }
+}
+
+// A program sim. A recorded trace must match the real run: for Python, frame for frame
+// (re-derived with sys.settrace); for C++, the output so far in every frame must lead to
+// what the program really prints. A program the controls change must print what it shows
+// at every setting given (all of them for Python; a spread of up to 8 for C++, which compiles).
+export function checkProgramSim(sim, vals, settings) {
+  if (sim.frames) {
+    if (sim.lang === 'python') {
+      if (!HAVE_PY) { skipNotice('python3'); return; }
+      assert.deepEqual(sim.frames, tracePython(sim.src), 'the trace differs from what CPython does');
+      return;
+    }
+    if (!HAVE_CXX) { skipNotice('g++'); return; }
+    const r = runCpp(sim.src);
+    assertClean(sim, r, 'the traced program');
+    sim.frames.forEach((f, k) => assert.ok(r.out.startsWith(f.out), `frame ${k}'s output is not the start of what the program prints`));
+    assert.equal(sim.frames.at(-1).out, r.out, 'the last frame must show everything the program prints');
+    return;
+  }
+  const states = settings.map((ctrl) => ({ ctrl, st: simState(sim, ctrl, vals) }));
+  if (!states.length) return;
+  const lang = states[0].st.lang;
+  const where = ({ st }) => st.src.split('\n').slice(0, 3).join(' / ');
+  if (lang === 'python') {
+    if (!HAVE_PY) { skipNotice('python3'); return; }
+    const real = runPythonMany(states.map(({ st }) => st.src));
+    states.forEach((s, k) => {
+      assertClean(s.st, real[k], `the program at ${where(s)}`);
+      assert.ok(outputMatches(real[k].out, s.st.out), `at ${where(s)} it prints ${JSON.stringify(real[k].out)}, but the view shows ${JSON.stringify(s.st.out)}`);
+    });
+    return;
+  }
+  if (!HAVE_CXX) { skipNotice('g++'); return; }
+  const n = states.length;
+  const picks = [...new Set([0, n - 1, ...Array.from({ length: 6 }, (_, k) => Math.round(((k + 1) * (n - 1)) / 7))])];
+  for (const k of picks) {
+    const s = states[k], r = runCpp(s.st.src);
+    assertClean(s.st, r, `the program at ${where(s)}`);
+    assert.ok(outputMatches(r.out, s.st.out), `at ${where(s)} it prints ${JSON.stringify(r.out)}, but the view shows ${JSON.stringify(s.st.out)}`);
   }
 }

@@ -66,3 +66,36 @@ test('checkPrograms: every accepted answer in the blank gives the expected outpu
   assert.throws(() => checkPrograms({ type: 'explain', listing: { lang: 'python', src: 'print(x)' } }, {}), /NameError/);
   assert.doesNotThrow(() => checkPrograms({ type: 'choice', listing: { lang: 'python', src: 'print(x)', raises: 'NameError' } }, {}));
 });
+
+import { checkProgramSim } from './program-checks.js';
+import { traceSim } from '../js/program.js';
+
+test('checkProgramSim: a Python trace must be exactly what CPython does', { skip: !HAVE_PY && 'python3 not found' }, () => {
+  const src = 'x = 1\ny = x + 1\nprint(y)';
+  const good = [
+    { line: 1, vars: {}, out: '' }, { line: 2, vars: { x: '1' }, out: '' },
+    { line: 3, vars: { x: '1', y: '2' }, out: '' }, { line: null, vars: { x: '1', y: '2' }, out: '2\n' },
+  ];
+  assert.doesNotThrow(() => checkProgramSim(traceSim({ lang: 'python', src, frames: good }), {}, []));
+  const bad = good.map((f, k) => (k === 2 ? { ...f, vars: { x: '1', y: '3' } } : f));
+  assert.throws(() => checkProgramSim(traceSim({ lang: 'python', src, frames: bad }), {}, []), /trace/);
+});
+
+test('checkProgramSim: a C++ trace must end with what the program really prints', { skip: !HAVE_CXX && 'g++ not found' }, () => {
+  const src = '#include <iostream>\nusing namespace std;\n\nint main() {\n  cout << "a" << endl;\n  cout << "b" << endl;\n  return 0;\n}\n';
+  const frames = [{ line: 5, vars: {}, out: '' }, { line: 6, vars: {}, out: 'a\n' }, { line: null, vars: {}, out: 'a\nb\n' }];
+  assert.doesNotThrow(() => checkProgramSim(traceSim({ lang: 'cpp', src, frames }), {}, []));
+  assert.throws(() => checkProgramSim(traceSim({ lang: 'cpp', src, frames: [frames[0], { line: null, vars: {}, out: 'b\na\n' }] }), {}, []));
+  assert.throws(() => checkProgramSim(traceSim({ lang: 'cpp', src, frames: [frames[0], { line: 6, vars: {}, out: 'b\n' }, frames[2]] }), {}, []), /prefix|start/);
+});
+
+test('checkProgramSim: a slider program must print what it shows, at every setting', { skip: !HAVE_PY && 'python3 not found' }, () => {
+  const sim = (fmt) => ({
+    kind: 'program',
+    controls: [{ id: 'n', label: 'n', min: 1, max: 4, step: 1, value: 1 }],
+    compute: (c) => ({ lang: 'python', src: `n = ${c.n}\nprint(n / 2)`, out: `${fmt(c.n / 2)}\n` }),
+  });
+  const settings = [1, 2, 3, 4].map((n) => ({ n }));
+  assert.doesNotThrow(() => checkProgramSim(sim((x) => (Number.isInteger(x) ? x.toFixed(1) : String(x))), {}, settings));
+  assert.throws(() => checkProgramSim(sim((x) => String(x)), {}, settings), /n = 2/); // Python prints 1.0, not 1
+});

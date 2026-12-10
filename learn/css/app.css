@@ -270,6 +270,18 @@ table.truth tr.now td { background: color-mix(in srgb, var(--accent) 22%, transp
 .expected-output { margin: 4px 0; padding: 8px 10px; background: rgba(0, 0, 0, 0.3); border-radius: 8px; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .reference summary { cursor: pointer; font-weight: 700; margin: 6px 0; }
 
+/* The program view: listing with the current line marked, variables, output */
+.program { display: grid; gap: 10px; }
+.program-code { margin: 0; }
+.code-line { display: inline-block; min-width: 100%; padding: 0 6px; margin: 0 -6px; border-radius: 4px; }
+.code-line.current { background: color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.program-side { display: grid; gap: 10px; }
+@media (min-width: 560px) { .program-side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.program-vars-wrap { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.program-vars { width: 100%; border-collapse: collapse; font: 0.95rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.program-vars th { text-align: left; font: 700 0.8rem system-ui, sans-serif; color: var(--muted); padding: 4px 12px; }
+.program-vars td { padding: 4px 12px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+
 .answer-row { display: flex; align-items: center; gap: 10px; }
 .answer-input {
   flex: 1; min-width: 0; min-height: 52px; padding: 10px 14px; font: inherit; font-size: 1.2rem; color: var(--text);
