@@ -38,7 +38,7 @@ const l1 = {
   id: 'py-u1-l1',
   title: 'print and variables',
   sources: [
-    { title: TP, where: 'ch. 1, §1.3 “The first program”', url: tp('002') },
+    { title: TP, where: 'ch. 1, §1.1 “What is a program?” and §1.3 “The first program”', url: tp('002') },
     { title: TP, where: 'ch. 2, §2.1 “Assignment statements” and §2.2 “Variable names”', url: tp('003') },
     { title: TP, where: 'ch. 7, §7.1 “Reassignment”', url: tp('008') },
   ],

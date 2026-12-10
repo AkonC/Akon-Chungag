@@ -35,7 +35,7 @@ const l1 = {
   id: 'cpp-u1-l1',
   title: 'Anatomy of a program',
   sources: [
-    { title: TC, where: 'ch. 1, §1.5 “The first program”', url: URL },
+    { title: TC, where: 'ch. 1, §1.1 “What is a programming language?” and §1.5 “The first program”', url: URL },
     { title: TC, where: 'ch. 2, §2.1 “More output”', url: URL },
   ],
   steps: [
@@ -223,7 +223,7 @@ const l3 = {
   title: 'Loops and functions',
   sources: [
     { title: TC, where: 'ch. 6, §6.3 “The while statement”', url: URL },
-    { title: TC, where: 'ch. 10, §10.3 “for loops”', url: URL },
+    { title: TC, where: 'ch. 10, §10.3 “for loops”, and ch. 7, §7.10 “Increment and decrement operators”', url: URL },
     { title: TC, where: 'ch. 5, §5.1 “Return values”', url: URL },
   ],
   steps: [
