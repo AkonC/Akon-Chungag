@@ -42,11 +42,13 @@ const settle = (page) => page.waitForFunction(() => {
   return !p || p.dataset.armed === 'true';
 });
 const storedXp = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('circuitpath.v1') ?? '{"xp":0}').xp);
-const setSlider = (page, value) => page.evaluate((v) => {
-  const el = document.querySelector('.step input[type=range]');
+// A target is a value for the first slider, or { i, v } for slider i.
+const setSlider = (page, target) => page.evaluate((t) => {
+  const { i, v } = typeof t === 'object' ? t : { i: 0, v: t };
+  const el = document.querySelectorAll('.step input[type=range]')[i];
   el.value = String(v);
   el.dispatchEvent(new Event('input', { bubbles: true }));
-}, value);
+}, target);
 
 // Plays the current step. Stops before a numeric step when stopAtNumeric is set.
 async function playStep(page, { sliderTargets = [], stopAtNumeric = false, shots = '' } = {}) {
@@ -68,6 +70,7 @@ async function playStep(page, { sliderTargets = [], stopAtNumeric = false, shots
   if (await page.locator('.answer-input').count()) {
     if (stopAtNumeric) return 'numeric';
     await page.fill('.answer-input', '999');
+    await settle(page);
     await primary(page).click();
     const answer = await page.locator('.correct-answer b').innerText();
     await settle(page);
@@ -112,7 +115,7 @@ async function playStep(page, { sliderTargets = [], stopAtNumeric = false, shots
   }
   if (await page.locator('.step input[type=range]').count()) {
     if (shots) await shot(page, `${shots}-sim`);
-    const max = await page.locator('.step input[type=range]').getAttribute('max');
+    const max = await page.locator('.step input[type=range]').first().getAttribute('max');
     for (const v of [...sliderTargets, max]) {
       if (await primary(page).isEnabled()) break;
       await setSlider(page, v);
@@ -138,17 +141,17 @@ try {
   await waitForServer();
   browser = await chromium.launch();
 
-  // 1. Fresh picker: four levels, 18 tiles; seven subjects have lessons so far
+  // 1. Fresh picker: four levels, 18 tiles; twelve subjects have lessons so far
   const page = await newPage(375, 800);
   await page.goto(BASE);
   await page.locator('.tile').first().waitFor();
   assert.equal(await page.locator('.home-header h1').innerText(), 'Circuit Path');
   assert.equal(await page.locator('.level-title').count(), 4);
   assert.equal(await page.locator('.tile').count(), 18);
-  assert.equal(await page.locator('.tile .soon').count(), 11);
+  assert.equal(await page.locator('.tile .soon').count(), 6);
   const caTile = page.locator('a.tile[href="#subject-ca"]');
   assert.equal(await caTile.locator('.tile-count').innerText(), '0/3');
-  for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch']) {
+  for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power']) {
     assert.equal(await page.locator(`a.tile[href="#subject-${id}"] .tile-count`).innerText(), '0/3', `${id} tile`);
   }
   assert.equal(await page.locator('a.continue').count(), 0, 'no Continue row before playing');
@@ -273,6 +276,40 @@ try {
     assert.equal(await playLesson(page, id, { shots: `${id}-375` }), 'end', `${id} plays to the end`);
   }
   assert.match(await page.locator('.end-sources a').first().getAttribute('href'), /^https:\/\/diveintosystems\.org\/book\//);
+
+  // 3g. The LED lights when its switch closes and goes dark when it opens
+  await page.goto(`${BASE}#lesson-el-u1-l1`);
+  await page.locator('.step-text').waitFor();
+  await settle(page);
+  await primary(page).click();
+  const ledGlow = page.locator('.step .sim .glow');
+  await ledGlow.waitFor({ state: 'attached' });
+  const glowLevel = async () => Number(await ledGlow.getAttribute('opacity'));
+  assert.ok((await glowLevel()) < 0.05, 'LED dark with the switch open');
+  await page.locator('.step button.toggle').click();
+  assert.ok((await glowLevel()) > 0.5, 'LED lit with the switch closed');
+  await shot(page, 'led-on-375');
+  await page.locator('.step button.toggle').click();
+  assert.ok((await glowLevel()) < 0.05, 'LED dark again with the switch open');
+  await page.goto(BASE); // leave the lesson, so playing it again starts from its first step
+  await page.locator('.tile').first().waitFor();
+
+  // 3h. The five circuit starters play to the end (slider targets reach each sim's goal)
+  const circuitLessons = {
+    'el-u1-l1': [], 'el-u1-l2': [350], 'el-u1-l3': [],
+    'emb-u1-l1': [1.6], 'emb-u1-l2': [750], 'emb-u1-l3': [],
+    'semi-u1-l1': [0], 'semi-u1-l2': [3], 'semi-u1-l3': [0.7],
+    'analog-u1-l1': [], 'analog-u1-l2': [{ i: 1, v: 4000 }, { i: 1, v: 20000 }], 'analog-u1-l3': [160],
+    'power-u1-l1': [], 'power-u1-l2': [], 'power-u1-l3': [0.25],
+  };
+  for (const [id, sliderTargets] of Object.entries(circuitLessons)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
 
   // 4. Unreadable and wrong answers on ca-u1-l2's first numeric step
   assert.equal(await playLesson(page, 'ca-u1-l2', { sliderTargets: [5000], stopAtNumeric: true }), 'numeric');
@@ -416,6 +453,14 @@ try {
   const box8 = await narrow.locator('.step .controls-wrap').boundingBox();
   assert.ok(box8.height < 200, `bit switches take ${box8.height}px`);
   await shot(narrow, 'bits-320');
+  // the op-amp amplifier fits without sideways scroll
+  await narrow.goto(`${BASE}#lesson-analog-u1-l2`);
+  await narrow.locator('.step-text').waitFor();
+  await settle(narrow);
+  await primary(narrow).click();
+  await narrow.locator('.step .sim svg').first().waitFor();
+  assert.ok(await fits(), 'op-amp step fits at 320px');
+  await shot(narrow, 'opamp-320');
 
   // Tile titles never split a word, from phones to laptops
   const wordsSplit = (p) => p.evaluate(() => [...document.querySelectorAll('.tile-title')].filter((el) => {
