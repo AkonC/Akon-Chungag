@@ -155,3 +155,15 @@ test('two LEDs in parallel paths: the lower forward voltage takes the current', 
   assert.ok(near(s.i.Dr, 0.032));
   assert.equal(s.i.Dg, 0);
 });
+
+test('a part cut off from current reads exactly zero, not round-off', () => {
+  // series bulbs with the second filament broken: bulb 1 and the battery carry nothing
+  const s = solveDC({ elements: [V('V1', 'a', 'gnd', 6), R('B1', 'a', 'm', 100),
+    { id: 'F2', type: 'S', n1: 'm', n2: 'f', closed: false }, R('B2', 'f', 'gnd', 100)] });
+  assert.equal(s.i.B1, 0);
+  assert.equal(s.i.V1, 0);
+  assert.equal(s.p.B1, 0);
+  // and real small currents survive: 10 V across 2e13 Ω is 0.5 pA
+  const big = solveDC({ elements: [V('V1', 'a', 'gnd', 10), R('R1', 'a', 'm', 1e13), R('R2', 'm', 'gnd', 1e13)] });
+  assert.ok(near(big.i.R1, 5e-13));
+});

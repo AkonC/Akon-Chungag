@@ -184,6 +184,16 @@ export function solveDC(circuit) {
   const s = solve(circuit);
   const re = (rec) => Object.fromEntries(Object.entries(rec).map(([k, z]) => [k, z.re]));
   const v = re(s.v), i = re(s.i), vd = re(s.vd);
+  // Round-off: a part that carries nothing can come out as 1e-18 A. A resistor whose voltage
+  // is negligible next to the circuit's voltages carries exactly 0, and any other current
+  // negligible next to the largest a resistor could carry (biggest voltage / smallest R) is 0.
+  const vscale = Math.max(0, ...Object.values(v).map(Math.abs));
+  const rs = circuit.elements.filter((e) => e.type === 'R').map((e) => e.value);
+  const iscale = rs.length ? vscale / Math.min(...rs) : 0;
+  for (const el of circuit.elements) {
+    if (el.type === 'R' && Math.abs(vd[el.id]) <= 1e-12 * vscale) { vd[el.id] = 0; i[el.id] = 0; }
+    else if (el.type !== 'R' && el.type !== 'I' && Math.abs(i[el.id]) <= 1e-12 * iscale) i[el.id] = 0;
+  }
   const p = Object.fromEntries(Object.keys(i).map((k) => [k, vd[k] * i[k]]));
   return { v, i, vd, p, mode: s.mode };
 }
