@@ -57,9 +57,4 @@ export function runCpp(src) {
   }
 }
 
-// Same rule as the player's grading: trailing spaces and trailing blank lines don't count.
-// (A copy until learn/js/python.js exists; then this is imported from there.)
-export function outputMatches(actual, expected) {
-  const norm = (s) => String(s).split('\n').map((l) => l.trimEnd()).join('\n').replace(/\n+$/, '');
-  return norm(actual) === norm(expected);
-}
+export { outputMatches } from '../js/python.js';

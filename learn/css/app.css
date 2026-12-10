@@ -251,6 +251,25 @@ table.truth tr.now td { background: color-mix(in srgb, var(--accent) 22%, transp
 .tok-com { color: #94a3b8; font-style: italic; }
 .tok-pre { color: #f9a8d4; }
 
+.code-editor {
+  display: block; width: 100%; min-height: 8em; padding: 12px 14px; resize: vertical; tab-size: 4;
+  font: 16px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; /* 16px: no zoom on phones */
+  color: var(--text); background: #0b1222; border: 2px solid var(--border); border-radius: 12px; white-space: pre; overflow-x: auto;
+}
+.code-editor:focus { border-color: var(--accent); outline: none; }
+.code-keys { font-size: 0.8rem; margin: 4px 2px 8px; }
+.code-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.code-actions .btn { flex: 1 1 120px; }
+.code-output-wrap { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.code-output-label { display: block; padding: 4px 12px; font-size: 0.8rem; font-weight: 700; color: var(--muted); background: var(--card); }
+.code-output { margin: 0; padding: 10px 12px; min-height: 2.5em; white-space: pre-wrap; overflow-wrap: anywhere; font: 0.95rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.code-error { color: #fca5a5; }
+.py-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--muted); margin: 0 0 10px; }
+.py-status .btn { min-height: 40px; padding: 6px 12px; font-size: 0.9rem; }
+.py-note { background: rgba(245, 158, 11, 0.12); border-left: 4px solid var(--amber); border-radius: 8px; padding: 8px 12px; margin: 0 0 8px; }
+.expected-output { margin: 4px 0; padding: 8px 10px; background: rgba(0, 0, 0, 0.3); border-radius: 8px; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.reference summary { cursor: pointer; font-weight: 700; margin: 6px 0; }
+
 .answer-row { display: flex; align-items: center; gap: 10px; }
 .answer-input {
   flex: 1; min-width: 0; min-height: 52px; padding: 10px 14px; font: inherit; font-size: 1.2rem; color: var(--text);

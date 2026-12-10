@@ -1,17 +1,19 @@
 // The lesson state machine: which step we're on, grading, XP. No DOM here.
 import { checkNumeric, checkComplex, checkText, formatSI, formatValue } from './answer.js';
 import { escapeHtml } from './code.js';
+import { outputMatches } from './python.js';
 import { Complex } from './complex.js';
 import { XP } from './progress.js';
 import { shuffle } from './random.js';
 
 export const resolve = (field, vals) => (typeof field === 'function' ? field(vals) : field);
 
-const GRADED = new Set(['choice', 'numeric', 'text', 'sim-task']);
+const GRADED = new Set(['choice', 'numeric', 'text', 'code', 'sim-task']);
 export const isGraded = (step) => GRADED.has(step.type);
 
 export function buildPractice(unit, rng, n = 8) {
-  const graded = unit.lessons.flatMap((l) => l.steps.filter(isGraded));
+  // code steps need Python running, so Practice leaves them out
+  const graded = unit.lessons.flatMap((l) => l.steps.filter((s) => isGraded(s) && s.type !== 'code'));
   return shuffle(rng, graded).slice(0, n);
 }
 
@@ -47,6 +49,11 @@ export function createRun(steps, { rng }) {
         : checkNumeric(answer, expected, { ...step.tol, unit: step.unit ?? '' });
       return { status, correctAnswer: formatAnswer(expected, step.unit) };
     }
+    if (step.type === 'code') {
+      const expect = resolve(step.expect, vals);
+      const ok = !answer.error && !answer.timedOut && outputMatches(answer.out, expect);
+      return { status: ok ? 'correct' : 'wrong', expected: expect, reference: resolve(step.solution, vals) };
+    }
     if (step.type === 'text') {
       const accept = resolve(step.accept, vals);
       return { status: checkText(answer, accept, { caseSensitive: step.caseSensitive }), correctAnswer: escapeHtml(accept[0]) };
@@ -65,7 +72,7 @@ export function createRun(steps, { rng }) {
 
     submit(answer) {
       if (cur.state === 'correct') return { status: 'correct', xp: 0 };
-      const { status, correctAnswer } = grade(answer);
+      const { status, correctAnswer, expected, reference } = grade(answer);
       if (status === 'unparseable') return { status, xp: 0 };
       const { step, vals } = cur;
       const result = { status, xp: 0 };
@@ -77,11 +84,19 @@ export function createRun(steps, { rng }) {
         cur.state = 'correct';
       } else {
         cur.state = 'wrong';
-        if (step.solution !== undefined) result.solution = resolve(step.solution, vals);
+        if (step.type === 'code') Object.assign(result, { expected, reference });
+        else if (step.solution !== undefined) result.solution = resolve(step.solution, vals);
         if (correctAnswer !== undefined) result.correctAnswer = correctAnswer;
       }
       cur.attempts++;
       return result;
+    },
+
+    // Where Python can't run, a code step becomes its fallback question (same values).
+    useFallback() {
+      if (cur.step.type !== 'code' || !cur.step.fallback || cur.state === 'correct') return false;
+      cur = { ...cur, step: cur.step.fallback, state: 'open', attempts: 0 };
+      return true;
     },
 
     goalMet(state, ctrl) {

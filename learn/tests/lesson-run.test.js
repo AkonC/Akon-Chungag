@@ -154,3 +154,42 @@ test('a text step: right, wrong (with the answer shown as text), and empty', () 
   run = createRun([textStep], { rng: makeRng(1) });
   assert.deepEqual(run.submit('<<'), { status: 'correct', xp: 10 });
 });
+
+const codeStep = {
+  type: 'code', text: 'Print 7 then 5', starter: 'print()', expect: '7 5', solution: 'x = 7\ny = 5\nprint(x, y)', hint: 'h',
+  fallback: { type: 'choice', text: 'What does it print?', options: ['7 5', '5 7'], answer: 0, why: 'w', hint: 'h' },
+};
+
+test('a code step is graded on what the program printed', () => {
+  assert.equal(isGraded(codeStep), true);
+  let run = createRun([codeStep], { rng: makeRng(1) });
+  const wrong = run.submit({ out: '5 7\n' });
+  assert.equal(wrong.status, 'wrong');
+  assert.equal(wrong.expected, '7 5');
+  assert.equal(wrong.reference, codeStep.solution);
+  assert.equal(run.submit({ out: '7 5  \n' }).status, 'correct');
+  run = createRun([codeStep], { rng: makeRng(1) });
+  // an error is wrong even when the output so far matches
+  assert.equal(run.submit({ out: '7 5\n', error: 'Line 4: NameError: oops' }).status, 'wrong');
+});
+
+test('useFallback turns a code step into its question, graded as usual', () => {
+  const run = createRun([codeStep, explainStep], { rng: makeRng(1) });
+  assert.equal(run.useFallback(), true);
+  assert.equal(run.current().step.type, 'choice');
+  assert.equal(run.useFallback(), false); // nothing more to fall back to
+  assert.deepEqual(run.submit(0), { status: 'correct', xp: 10, why: 'w' });
+  assert.equal(run.next(), true);
+  assert.equal(run.summary().graded, 1);
+  const plain = createRun([choiceStep], { rng: makeRng(1) });
+  assert.equal(plain.useFallback(), false);
+});
+
+test('Practice leaves code steps out', () => {
+  const unit = { lessons: [{ steps: [codeStep, choiceStep, textStep] }] };
+  for (let seed = 1; seed <= 10; seed++) {
+    const picked = buildPractice(unit, makeRng(seed), 8);
+    assert.equal(picked.length, 2);
+    assert.ok(picked.every((s) => s.type !== 'code'));
+  }
+});
