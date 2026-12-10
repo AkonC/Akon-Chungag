@@ -240,7 +240,7 @@ Lessons are grounded in free textbooks, not memory.
 | Semiconductors | Fiore, *Semiconductor Devices* | LIEC Vol III; ModEL `semi`, `pn` | CC BY-NC-SA (listing) |
 | Physics | OpenStax, *University Physics* Vol 1–3 | | CC BY-NC-SA ✔ (Vol 1–2 pages) |
 | Digital Logic | LIEC Vol IV (Digital) | ModEL `logicgates`, `boolean` | CC BY ✔ |
-| Computer Architecture | *Dive into Systems* | | to confirm (sources disagree) |
+| Computer Architecture | *Dive into Systems* | LIEC Vol IV (Digital) | CC BY-NC-ND 4.0 ✔ |
 | PCB Design | Kardam, *Intro to PCB Design and Layout using KiCad* | ModEL `pcb` | CC BY (listing) |
 | Robotics | Lynch & Park, *Modern Robotics* | | free preprint, personal use |
 | RF & Wireless | Steer, *Microwave and RF Design* | Ellingson, *Electromagnetics*; ModEL `rfintro` | CC BY-NC / CC BY-SA (listing) |

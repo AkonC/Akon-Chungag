@@ -80,6 +80,27 @@ async function playStep(page, { sliderTargets = [], stopAtNumeric = false, shots
     await page.locator('.banner button', { hasText: 'Continue' }).click();
     return;
   }
+  if ((await page.locator('.step .sim').count()) && (await primary(page).innerText()) === 'Check') {
+    // any sim-task (slider, step button, switches, logic pads): grade as-is (wrong), then move on
+    await primary(page).click();
+    await page.locator('.banner:not([hidden])').waitFor();
+    await settle(page);
+    await page.locator('.banner button', { hasText: 'Continue' }).click();
+    return;
+  }
+  const flips = page.locator('.step .lg-pad, .step button.toggle');
+  if ((await flips.count()) && !(await page.locator('.step input[type=range], .step .step-add').count())) {
+    // a sim of on/off switches (logic pads or toggles): walk every setting in Gray-code order
+    // (one flip per move) until the goal is met
+    if (shots) await shot(page, `${shots}-sim`);
+    const n = await flips.count();
+    for (let k = 1; k < 2 ** n && !(await primary(page).isEnabled()); k++) {
+      await flips.nth(Math.log2(k & -k)).click();
+    }
+    assert.ok(await primary(page).isEnabled(), 'sim goal reached by flipping switches');
+    await primary(page).click();
+    return;
+  }
   const adder = page.locator('.step .step-add');
   if ((await adder.count()) && (await primary(page).innerText()) === 'Continue') {
     // a step-button sim: press it until the goal is met
@@ -90,13 +111,6 @@ async function playStep(page, { sliderTargets = [], stopAtNumeric = false, shots
     return;
   }
   if (await page.locator('.step input[type=range]').count()) {
-    if ((await primary(page).innerText()) === 'Check') {
-      // sim-task: grade as-is (wrong), then move on
-      await primary(page).click();
-      await settle(page);
-      await page.locator('.banner button', { hasText: 'Continue' }).click();
-      return;
-    }
     if (shots) await shot(page, `${shots}-sim`);
     const max = await page.locator('.step input[type=range]').getAttribute('max');
     for (const v of [...sliderTargets, max]) {
@@ -113,6 +127,7 @@ async function playLesson(page, id, opts = {}) {
   await page.locator('.step-text').waitFor();
   for (let guard = 0; guard < 20; guard++) {
     if (await page.locator('.end').count()) return 'end';
+    if (opts.until && (await opts.until(page))) return 'until';
     const r = await playStep(page, opts);
     if (r === 'numeric') return r;
   }
@@ -123,17 +138,17 @@ try {
   await waitForServer();
   browser = await chromium.launch();
 
-  // 1. Fresh picker: four levels, 18 tiles; five subjects have lessons so far
+  // 1. Fresh picker: four levels, 18 tiles; seven subjects have lessons so far
   const page = await newPage(375, 800);
   await page.goto(BASE);
   await page.locator('.tile').first().waitFor();
   assert.equal(await page.locator('.home-header h1').innerText(), 'Circuit Path');
   assert.equal(await page.locator('.level-title').count(), 4);
   assert.equal(await page.locator('.tile').count(), 18);
-  assert.equal(await page.locator('.tile .soon').count(), 13);
+  assert.equal(await page.locator('.tile .soon').count(), 11);
   const caTile = page.locator('a.tile[href="#subject-ca"]');
   assert.equal(await caTile.locator('.tile-count').innerText(), '0/3');
-  for (const id of ['calc1', 'calc2', 'calc3', 'phys']) {
+  for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch']) {
     assert.equal(await page.locator(`a.tile[href="#subject-${id}"] .tile-count`).innerText(), '0/3', `${id} tile`);
   }
   assert.equal(await page.locator('a.continue').count(), 0, 'no Continue row before playing');
@@ -226,6 +241,36 @@ try {
   assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
   assert.notEqual(await page.locator('.readout-value').first().innerText(), leftSum, 'right sum differs from left sum');
   await shot(page, 'calc2-riemann-375');
+
+  // 3e. Logic pads: tapping lights the lamp and moves the truth table's row; Space flips
+  // a focused pad and focus stays on it
+  await page.goto(`${BASE}#lesson-logic-u1-l1`);
+  await page.locator('.step-text').waitFor();
+  await settle(page);
+  await primary(page).click();
+  const padA = page.locator('.step .lg-pad[data-input="A"]');
+  const padB = page.locator('.step .lg-pad[data-input="B"]');
+  await padA.waitFor();
+  assert.ok(!(await primary(page).isEnabled()), 'AND goal not met at the start');
+  await padA.click();
+  assert.equal(await page.locator('.step .lg-lamp[data-output="Y"].on').count(), 0, 'AND with only A is dark');
+  await padB.click();
+  assert.equal(await page.locator('.step .lg-lamp[data-output="Y"].on').count(), 1, 'AND lamp lights with A and B');
+  assert.equal(await page.locator('.step table.truth tbody tr').last().getAttribute('class'), 'now', 'the 1 1 row is highlighted');
+  assert.ok(await primary(page).isEnabled(), 'AND goal met');
+  await shot(page, 'logic-and-375');
+  await padA.focus();
+  await page.keyboard.press('Space');
+  assert.equal(await padA.getAttribute('aria-pressed'), 'false', 'Space flipped pad A');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.input), 'A', 'focus stays on pad A');
+  await page.keyboard.press('Enter');
+  assert.equal(await padA.getAttribute('aria-pressed'), 'true', 'Enter flipped pad A back');
+
+  // 3f. Every new lesson plays to the end: logic gates, bits and hex, adders, the toy CPU
+  for (const id of ['logic-u1-l1', 'logic-u1-l2', 'logic-u1-l3', 'arch-u1-l1', 'arch-u1-l2', 'arch-u1-l3']) {
+    assert.equal(await playLesson(page, id, { shots: `${id}-375` }), 'end', `${id} plays to the end`);
+  }
+  assert.match(await page.locator('.end-sources a').first().getAttribute('href'), /^https:\/\/diveintosystems\.org\/book\//);
 
   // 4. Unreadable and wrong answers on ca-u1-l2's first numeric step
   assert.equal(await playLesson(page, 'ca-u1-l2', { sliderTargets: [5000], stopAtNumeric: true }), 'numeric');
@@ -356,6 +401,19 @@ try {
   await narrow.locator('.step svg.scene').waitFor();
   assert.ok(await fits(), 'graph step fits at 320px');
   await shot(narrow, 'calc2-riemann-320');
+  // the full adder is the widest circuit: it scales down instead of scrolling the page
+  const fullAdder = (p) => p.locator('.step .lg-pad[data-input="Cin"]').count();
+  assert.equal(await playLesson(narrow, 'arch-u1-l2', { until: fullAdder }), 'until');
+  assert.ok(await fits(), 'full adder fits at 320px');
+  const pad = await narrow.locator('.step .lg-pad[data-input="Cin"]').boundingBox();
+  assert.ok(pad.width >= 24 && pad.height >= 22, `pad tap area ${pad.width}×${pad.height}`);
+  await shot(narrow, 'full-adder-320');
+  // eight bit switches wrap onto a few rows instead of one tall column
+  assert.equal(await playLesson(narrow, 'arch-u1-l1', { until: (p) => p.locator('.step .controls-wrap').count() }), 'until');
+  assert.ok(await fits(), 'bit switches fit at 320px');
+  const box8 = await narrow.locator('.step .controls-wrap').boundingBox();
+  assert.ok(box8.height < 200, `bit switches take ${box8.height}px`);
+  await shot(narrow, 'bits-320');
 
   // Tile titles never split a word, from phones to laptops
   const wordsSplit = (p) => p.evaluate(() => [...document.querySelectorAll('.tile-title')].filter((el) => {
@@ -399,6 +457,8 @@ try {
     await shot(wide, 'end-1280');
     await playLesson(wide, 'phys-u1-l2', { sliderTargets: [45], shots: 'phys-l2-1280' });
     await playLesson(wide, 'calc1-u1-l1', { sliderTargets: [0.95], shots: 'calc1-l1-1280' });
+    await playLesson(wide, 'logic-u1-l3', { shots: 'logic-l3-1280' });
+    await playLesson(wide, 'arch-u1-l3', { shots: 'arch-l3-1280' });
   }
 
   // 8. No console errors on any served page
