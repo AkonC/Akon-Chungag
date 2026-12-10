@@ -51,9 +51,11 @@ const bitsBytesHex = {
   id: 'arch-u1-l1',
   title: 'Bits, bytes and hex',
   sources: [
-    { title: DIS, where: '§4 Binary and Data Representation (intro); §4.1 Number Bases and Unsigned Integers', url: `${DIS_URL}C4-Binary/bases.html` },
+    { title: DIS, where: '§4 Binary and Data Representation (intro)', url: `${DIS_URL}C4-Binary/index.html` },
+    { title: DIS, where: '§4.1 Number Bases and Unsigned Integers', url: `${DIS_URL}C4-Binary/bases.html` },
     { title: DIS, where: '§4.2 Converting Between Bases', url: `${DIS_URL}C4-Binary/conversion.html` },
     { title: LIEC, where: 'ch. 1, “Decimal versus binary numeration”, “Octal and hexadecimal numeration”', url: `${LIEC_URL}DIGI_1.html` },
+    { title: LIEC, where: 'ch. 2, “Bit groupings”', url: `${LIEC_URL}DIGI_2.html` },
   ],
   steps: [
     {
@@ -316,7 +318,7 @@ const fetchDecodeExecute = {
   steps: [
     {
       type: 'explain',
-      text: 'A program is a list of <b>instructions</b> kept in memory, along with the data it works on. The <b>CPU</b> runs it one instruction at a time, and each instruction goes through four stages: <b>Fetch</b> it from memory, <b>Decode</b> what it asks for, <b>Execute</b> it in the ALU (arithmetic logic unit), and <b>WriteBack</b> the result into a register. Two special registers keep track: the <b>PC</b> (program counter) holds the address of the next instruction, and the <b>IR</b> (instruction register) holds the one being run.',
+      text: 'A program is a list of <b>instructions</b> kept in memory, along with the data it works on. A simple <b>CPU</b> like this one runs it one instruction at a time, and each instruction goes through four stages: <b>Fetch</b> it from memory, <b>Decode</b> what it asks for, <b>Execute</b> it in the ALU (arithmetic logic unit), and <b>WriteBack</b> the result into a register. Two special registers keep track: the <b>PC</b> (program counter) holds the address of the next instruction, and the <b>IR</b> (instruction register) holds the one being run.',
       figure: { kind: 'scene', draw: () => cpuScene(cpuAt(0)) },
     },
     {
