@@ -130,6 +130,21 @@ function checkStep(step, vals) {
       if (simKind(sim) === 'scene') assert.deepEqual(validateScene(sim.draw(ctrl, vals, state)), [], 'scene');
       if (simKind(sim) === 'program') assert.deepEqual(validateProgram(state), [], 'program view');
     }
+    // and in between: every setting (or a sweep of the first control for huge grids), where
+    // an arm angle or a runaway iteration could make a NaN the ends never show
+    if (simKind(sim) !== 'program') {
+      for (const ctrl of controlSettings(controls)) {
+        const at = JSON.stringify(ctrl);
+        const state = simState(sim, ctrl, vals);
+        // NaN is allowed here: the player shows it as "undefined", which some lessons mean
+        // (f(1) of a function with a hole, an input in the undefined band); ±Infinity is not
+        for (const r of sim.readouts ?? []) {
+          const v = r.get(state, ctrl);
+          assert.ok(typeof v === 'number' && (Number.isFinite(v) || Number.isNaN(v)), `readout ${r.label} at ${at} is ${v}`);
+        }
+        if (simKind(sim) === 'scene') assert.deepEqual(validateScene(sim.draw(ctrl, vals, state)), [], `scene at ${at}`);
+      }
+    }
     if (simKind(sim) === 'program') checkProgramSim(sim, vals, sim.frames ? [] : [...controlSettings(controls)]);
   }
   if (step.type === 'sim-task' && simKind(step.sim) === 'logic' && step.sim.table) {

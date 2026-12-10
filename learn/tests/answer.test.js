@@ -195,3 +195,11 @@ test('escapeHtml and highlight show code literally', () => {
   const text = (html) => html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
   assert.equal(text(py), 'for i in range(3):\n    print("i", i)  # loop');
 });
+
+test('a length answer in metres also reads cm and mm, and centi is only for metres', () => {
+  assert.equal(checkNumeric('12.5 cm', 0.125, { unit: 'm' }).status, 'correct');
+  assert.equal(checkNumeric('125 mm', 0.125, { unit: 'm' }).status, 'correct');
+  assert.equal(checkNumeric('0.125 m', 0.125, { unit: 'm' }).status, 'correct');
+  assert.equal(parseNumber('5 cV', 'V'), null);
+  assert.equal(parseNumber('5 cm'), null); // no unit asked: centi isn't guessed
+});

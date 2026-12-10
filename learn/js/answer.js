@@ -44,6 +44,7 @@ export function parseNumber(str, unit = '') {
   if (unit) {
     const u = unitKey(unit);
     if (unitKey(rest) === u) return value;
+    if (u === 'm' && rest === 'cm') return value / 100; // lengths: centimetres too
     const p = PREFIX[rest[0]];
     if (p !== undefined && unitKey(rest.slice(1).trim()) === u) return scale(value, p);
   }
