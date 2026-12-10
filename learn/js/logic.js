@@ -140,6 +140,56 @@ const BODY = {
 BODY.nand = BODY.and; BODY.nor = BODY.or; BODY.xor = BODY.or;
 const outX = (g) => X(g.at[0]) + (BUBBLE.has(g.type) ? 30 : 24);
 
+// Every wire as a polyline in viewBox units: right from its source, vertical at the bend,
+// then right into its pin (or one straight segment when source and pin share a row).
+export function wireRoutes(c) {
+  const gates = new Map(c.gates.map((g) => [g.id, g]));
+  const inputs = new Map(c.inputs.map((i) => [i.id, i]));
+  const source = (sig) => (inputs.has(sig)
+    ? [X(inputs.get(sig).at[0]) + 18, Y(inputs.get(sig).at[1])]
+    : [outX(gates.get(sig)), Y(gates.get(sig).at[1])]);
+  const ends = [];
+  for (const g of c.gates) {
+    const offs = PIN_OFFSETS[g.in.length];
+    g.in.forEach((sig, k) => ends.push({ sig, to: [X(g.at[0]) - 28, Y(g.at[1]) + offs[k]], k, bend: g.bend?.[k] }));
+  }
+  for (const o of c.outputs) ends.push({ sig: o.from, to: [X(o.at[0]) - 13, Y(o.at[1])], k: 0, bend: o.bend });
+  return ends.map(({ sig, to: [dx, dy], k, bend }) => {
+    const [sx, sy] = source(sig);
+    if (Math.abs(dy - sy) < 0.5) return { sig, points: [[sx, sy], [dx, sy]] };
+    const mx = Math.max(Number.isFinite(bend) ? X(bend) : dx - 10 - 8 * k, sx + 6);
+    return { sig, points: [[sx, sy], [mx, sy], [mx, dy], [dx, dy]] };
+  });
+}
+
+// Where one signal's wires split three or more ways: the points that get a junction dot.
+// Wires of different signals that cross get none.
+export function junctions(routes) {
+  const dots = [], seen = new Set();
+  const bySig = new Map();
+  for (const r of routes) {
+    if (!bySig.has(r.sig)) bySig.set(r.sig, []);
+    for (let k = 1; k < r.points.length; k++) bySig.get(r.sig).push([r.points[k - 1], r.points[k]]);
+  }
+  for (const r of routes) {
+    for (const [px, py] of r.points.slice(1, -1)) {
+      const dirs = new Set();
+      for (const [[x1, y1], [x2, y2]] of bySig.get(r.sig)) {
+        if (Math.abs(y1 - y2) < 0.5 && Math.abs(py - y1) < 0.5 && Math.min(x1, x2) - 0.5 <= px && px <= Math.max(x1, x2) + 0.5) {
+          if (Math.max(x1, x2) > px + 0.5) dirs.add('R');
+          if (Math.min(x1, x2) < px - 0.5) dirs.add('L');
+        } else if (Math.abs(x1 - x2) < 0.5 && Math.abs(px - x1) < 0.5 && Math.min(y1, y2) - 0.5 <= py && py <= Math.max(y1, y2) + 0.5) {
+          if (Math.max(y1, y2) > py + 0.5) dirs.add('D');
+          if (Math.min(y1, y2) < py - 0.5) dirs.add('U');
+        }
+      }
+      const key = `${r.sig}@${px.toFixed(1)},${py.toFixed(1)}`;
+      if (dirs.size >= 3 && !seen.has(key)) { seen.add(key); dots.push({ sig: r.sig, at: [px, py] }); }
+    }
+  }
+  return dots;
+}
+
 function el(tag, attrs, parent) {
   const node = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) node.setAttribute(k, v);
@@ -159,34 +209,13 @@ export function createLogic(parent, { onFlip = () => {} } = {}) {
     const W = Math.max(360, X(Math.max(...items.map((i) => i.at[0]))) + 60);
     const H = Y(Math.max(...items.map((i) => i.at[1]))) + 34;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    const gates = new Map(c.gates.map((g) => [g.id, g]));
-    const inputs = new Map(c.inputs.map((i) => [i.id, i]));
-    const source = (sig) => (inputs.has(sig)
-      ? [X(inputs.get(sig).at[0]) + 18, Y(inputs.get(sig).at[1])]
-      : [outX(gates.get(sig)), Y(gates.get(sig).at[1])]);
-
-    // Wires first, so gate bodies and pads sit on top of them.
-    const wireLayer = el('g', {}, svg);
-    const wires = [];
-    for (const g of c.gates) {
-      const offs = PIN_OFFSETS[g.in.length];
-      g.in.forEach((sig, k) => wires.push({ sig, to: [X(g.at[0]) - 28, Y(g.at[1]) + offs[k]], k, bend: g.bend?.[k] }));
-    }
-    for (const o of c.outputs) wires.push({ sig: o.from, to: [X(o.at[0]) - 13, Y(o.at[1])], k: 0, bend: o.bend });
-    for (const w of wires) {
-      const [sx, sy] = source(w.sig);
-      const [dx, dy] = w.to;
-      w.from = [sx, sy];
-      w.mx = Math.max(Number.isFinite(w.bend) ? X(w.bend) : dx - 10 - 8 * w.k, sx + 6);
-      w.end = dy === sy ? dx : w.mx; // how far it runs along the source's row
-      const d = dy === sy ? `M${sx} ${sy} H${dx}` : `M${sx} ${sy} H${w.mx} V${dy} H${dx}`;
+    const wireLayer = el('g', {}, svg); // wires first, so gate bodies and pads sit on top
+    for (const w of wireRoutes(c)) {
+      const d = w.points.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
       parts.push({ sig: w.sig, kind: 'wire', node: el('path', { class: 'lg-wire', d }, wireLayer) });
     }
-    // A dot where one signal branches off another's wire.
-    for (const w of wires) {
-      if (w.to[1] === w.from[1]) continue;
-      const branches = wires.some((o) => o !== w && o.sig === w.sig && o.end > w.mx + 0.5);
-      if (branches) parts.push({ sig: w.sig, kind: 'wire', node: el('circle', { class: 'lg-dot', cx: w.mx, cy: w.from[1], r: 3.5 }, wireLayer) });
+    for (const j of junctions(wireRoutes(c))) {
+      parts.push({ sig: j.sig, kind: 'wire', node: el('circle', { class: 'lg-dot', cx: j.at[0], cy: j.at[1], r: 3.5 }, wireLayer) });
     }
 
     for (const g of c.gates) {
@@ -208,7 +237,8 @@ export function createLogic(parent, { onFlip = () => {} } = {}) {
     for (const i of c.inputs) {
       const ix = X(i.at[0]), iy = Y(i.at[1]);
       const pad = el('g', { class: 'lg-pad', role: 'button', tabindex: '0', 'data-input': i.id, transform: `translate(${ix} ${iy})` }, svg);
-      el('rect', { x: -18, y: -16, width: 36, height: 32, rx: 7 }, pad);
+      el('rect', { class: 'lg-hit', x: -26, y: -22, width: 52, height: 44 }, pad); // a bigger target for fingers
+      el('rect', { class: 'lg-face', x: -18, y: -16, width: 36, height: 32, rx: 7 }, pad);
       const txt = el('text', { class: 'lg-pad-val', x: 0, y: 6, 'text-anchor': 'middle' }, pad);
       el('text', { class: 'lg-label', x: -24, y: 5, 'text-anchor': 'end' }, pad).textContent = i.label ?? i.id;
       pad.addEventListener('click', () => onFlip(i.id));

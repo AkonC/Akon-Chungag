@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GATES, evaluate, validateLogic, logicControls, truthTable, truthTableHTML, tableRow } from '../js/logic.js';
+import { GATES, evaluate, validateLogic, logicControls, truthTable, truthTableHTML, tableRow, wireRoutes, junctions } from '../js/logic.js';
 import { simControls, simState } from '../js/sim-state.js';
 
 const oneGate = (type) => ({
@@ -118,4 +118,29 @@ test('simControls and simState read a logic sim', () => {
   const scene = { kind: 'scene', controls: [{ id: 'k', min: 0, max: 1, step: 1, value: 0 }], draw: () => ({}) };
   assert.deepEqual(simControls(scene, {}).map((c) => c.id), ['k']);
   assert.deepEqual(simControls({ kind: 'scene', draw: () => ({}) }, {}), []);
+});
+
+test('wireRoutes: one wire per gate input and output, straight when the rows line up', () => {
+  const routes = wireRoutes(halfAdder());
+  assert.equal(routes.length, 6); // 2 pins on each gate + 2 outputs
+  const c = oneGate('not');
+  c.gates[0].at = [1.5, 0];
+  assert.equal(wireRoutes(c).find((w) => w.sig === 'A').points.length, 2, 'A feeds the NOT on its own row');
+  // a pin a hair off the source's row is still drawn straight
+  c.gates[0].at = [1.5, 0.0001];
+  assert.equal(wireRoutes(c).find((w) => w.sig === 'A').points.length, 2);
+});
+
+test('junctions: a dot wherever one signal splits, never where two signals cross', () => {
+  assert.deepEqual(junctions(wireRoutes(oneGate('and'))), []);
+  // the half adder splits A and B in two (each turns up and down from the same point)
+  assert.deepEqual(junctions(wireRoutes(halfAdder())).map((j) => j.sig).sort(), ['A', 'B']);
+  // A runs straight into a NOT and branches down to an AND
+  const c = {
+    inputs: [{ id: 'A', at: [0, 0] }, { id: 'B', at: [0, 1] }],
+    gates: [{ id: 'n', type: 'not', in: ['A'], at: [1, 0] }, { id: 'g', type: 'and', in: ['A', 'B'], at: [2, 1.2], bend: [0.5, null] }],
+    outputs: [{ id: 'Y', from: 'g', at: [3, 1.2] }, { id: 'Z', from: 'n', at: [3, 0] }],
+  };
+  const dots = junctions(wireRoutes(c));
+  assert.deepEqual(dots.map((j) => j.sig), ['A']);
 });
