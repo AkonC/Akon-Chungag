@@ -34,3 +34,13 @@ export function controlGrid(c) {
 }
 
 export const startCtrl = (controls) => Object.fromEntries(controls.map((c) => [c.id, c.value]));
+
+// Layout parts and wire flows that name an element the circuit (at its start controls)
+// does not have: such a part would never update and its dots would never move.
+export function layoutProblems(sim, vals) {
+  if (simKind(sim) !== 'circuit' || !sim.layout) return [];
+  const layout = resolve(sim.layout, vals);
+  const have = new Set(sim.build(startCtrl(simControls(sim, vals)), vals).elements.map((e) => e.id));
+  const named = [...layout.parts.map((p) => p.el), ...layout.wires.flatMap((w) => (w.flow ?? []).map((f) => f.el))];
+  return [...new Set(named.filter((id) => !have.has(id)))];
+}

@@ -18,3 +18,27 @@ export function seriesLoop({ source = 'V1', load = 'R1', loadDraw = 'resistor' }
     ],
   };
 }
+
+// A battery, switch, resistor and LED in one loop: battery on the left (+ at the top), the
+// switch along the top, the resistor down the right side, and the LED along the bottom
+// pointing left (anode on the right). Conventional current runs clockwise.
+export function ledLoop({ withSwitch = true } = {}) {
+  const L = 85, R = 215, T = 40, B = 160, S0 = 110, S1 = 190; // side labels need ~70 units outside the loop
+  const flow = [{ el: 'D1', sign: 1 }];
+  const parts = [
+    { el: 'V1', draw: 'battery', a: [L, T + 15], b: [L, B - 15], label: 1 },
+    { el: 'R1', draw: 'resistor', a: [R, T + 15], b: [R, B - 15], label: -1 },
+    { el: 'D1', draw: 'led', a: [S1, B], b: [S0, B], label: 1, text: 'LED' },
+  ];
+  const wires = [
+    { pts: [[R, B - 15], [R, B], [S1, B]], flow },
+    { pts: [[S0, B], [L, B], [L, B - 15]], flow },
+  ];
+  if (withSwitch) {
+    parts.push({ el: 'S1', draw: 'switch', a: [S0, T], b: [S1, T], label: 1, text: 'switch' });
+    wires.push({ pts: [[L, T + 15], [L, T], [S0, T]], flow }, { pts: [[S1, T], [R, T], [R, T + 15]], flow });
+  } else {
+    wires.push({ pts: [[L, T + 15], [L, T], [R, T], [R, T + 15]], flow });
+  }
+  return { w: 300, h: 195, parts, wires };
+}

@@ -65,7 +65,32 @@ function drawSymbol(g, draw, len) {
     } else {
       el('path', { d: `M${mid - r},0 L${mid - 7},0 q3.5,-12 7,0 q3.5,-12 7,0 L${mid + r},0`, ...wire }, g);
     }
+  } else if (draw === 'switch') {
+    lead(0, s0); lead(s1, len);
+    el('circle', { cx: s0, cy: 0, r: 3.5, ...wire, fill: 'var(--wire, #94a3b8)' }, g);
+    el('circle', { cx: s1, cy: 0, r: 3.5, ...wire }, g);
+    // the lever pivots at the left contact: flat when closed, raised when open
+    return el('line', { x1: s0, y1: 0, x2: s1, y2: 0, ...wire, class: 'sch-lever' }, g);
+  } else if (draw === 'led') {
+    const t0 = s0 + 8, t1 = s1 - 8; // triangle from t0 to t1, pointing from a to b
+    lead(0, t0); lead(t1, len);
+    el('polygon', { points: `${t0},-11 ${t0},11 ${t1},0`, ...wire, 'stroke-linejoin': 'round' }, g);
+    el('line', { x1: t1, y1: -11, x2: t1, y2: 11, ...wire }, g);
+    for (const dx of [-2, 6]) { // two little arrows for the light it gives off
+      const x = (t0 + t1) / 2 + dx;
+      el('polyline', { points: `${x},-14 ${x + 7},-23`, ...wire, 'stroke-width': 1.6 }, g);
+      el('polyline', { points: `${x + 2},-23 ${x + 7},-23 ${x + 7},-18`, ...wire, 'stroke-width': 1.6 }, g);
+    }
   }
+  return null;
+}
+
+// An op amp's pins, from its centre: inverting (−) input top left, non-inverting (+) bottom
+// left (swapped when flip is set), output on the right.
+export function opampPins(part) {
+  const [x, y] = part.at;
+  const top = [x - 36, y - 14], bottom = [x - 36, y + 14];
+  return { minus: part.flip ? bottom : top, plus: part.flip ? top : bottom, out: [x + 36, y] };
 }
 
 function prefersReducedMotion() {
@@ -74,16 +99,19 @@ function prefersReducedMotion() {
 
 const UNIT = { R: 'Ω', V: 'V', I: 'A' };
 
-export function createSchematic(container, layout, { dotScale = 8000, maxBulbW = 1 } = {}) {
+export function createSchematic(container, layout, { dotScale = 8000, maxBulbW = 1, ledFull = 0.02 } = {}) {
   const svg = el('svg', {
     viewBox: `0 0 ${layout.w} ${layout.h}`, width: '100%', role: 'img', 'aria-label': 'Circuit diagram',
     class: 'schematic',
   });
-  const glows = {}, labels = {};
+  const glows = {}, labels = {}, levers = {};
   const gradId = `glow-${Math.random().toString(36).slice(2, 9)}`;
-  const grad = el('radialGradient', { id: gradId }, el('defs', {}, svg));
-  el('stop', { offset: '0%', 'stop-color': '#fde047', 'stop-opacity': 0.95 }, grad);
-  el('stop', { offset: '100%', 'stop-color': '#fde047', 'stop-opacity': 0 }, grad);
+  const defs = el('defs', {}, svg);
+  for (const [id, colour] of [[gradId, '#fde047'], [`${gradId}-led`, '#f87171']]) { // bulbs yellow, LEDs red
+    const grad = el('radialGradient', { id }, defs);
+    el('stop', { offset: '0%', 'stop-color': colour, 'stop-opacity': 0.95 }, grad);
+    el('stop', { offset: '100%', 'stop-color': colour, 'stop-opacity': 0 }, grad);
+  }
   const glowLayer = el('g', {}, svg);
   const partLayer = el('g', {}, svg);
   const dotLayer = el('g', {}, svg);
@@ -96,16 +124,35 @@ export function createSchematic(container, layout, { dotScale = 8000, maxBulbW =
     }, partLayer);
   }
 
+  const textAt = (x, y, text, anchor = 'middle') => {
+    const t = el('text', { x, y, 'text-anchor': anchor, class: 'sch-label', fill: 'var(--text, #f8fafc)', 'font-size': 14 }, textLayer);
+    t.textContent = text;
+    return t;
+  };
+
   for (const p of layout.parts) {
+    if (p.draw === 'opamp') {
+      const [x, y] = p.at, pins = opampPins(p);
+      const wire = { stroke: 'var(--wire, #94a3b8)', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+      el('polygon', { points: `${x - 24},${y - 28} ${x - 24},${y + 28} ${x + 26},${y}`, ...wire, fill: 'var(--card, #1e293b)' }, partLayer);
+      for (const pin of [pins.minus, pins.plus]) el('line', { x1: pin[0], y1: pin[1], x2: x - 24, y2: pin[1], ...wire }, partLayer);
+      el('line', { x1: x + 26, y1: y, x2: pins.out[0], y2: y, ...wire }, partLayer);
+      textAt(x - 15, pins.minus[1] + 5, '−');
+      textAt(x - 15, pins.plus[1] + 5, '+');
+      if (p.label !== false) labels[p.el] = textAt(x, y + 46, p.text ?? p.el);
+      continue;
+    }
     const [ax, ay] = p.a, [bx, by] = p.b;
     const len = Math.hypot(bx - ax, by - ay);
     const ang = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
     const g = el('g', { transform: `translate(${ax},${ay}) rotate(${ang})` }, partLayer);
-    drawSymbol(g, p.draw, len);
+    const lever = drawSymbol(g, p.draw, len);
+    if (lever) levers[p.el] = { node: lever, pivot: (len - SYMBOL) / 2 };
     const ux = (bx - ax) / len, uy = (by - ay) / len;
     const mx = (ax + bx) / 2, my = (ay + by) / 2;
-    if (p.draw === 'bulb') {
-      glows[p.el] = el('circle', { cx: mx, cy: my, r: 36, fill: `url(#${gradId})`, opacity: 0, class: 'glow' }, glowLayer);
+    if (p.draw === 'bulb' || p.draw === 'led') {
+      const led = p.draw === 'led';
+      glows[p.el] = { led, node: el('circle', { cx: mx, cy: my, r: led ? 28 : 36, fill: `url(#${gradId}${led ? '-led' : ''})`, opacity: 0, class: 'glow' }, glowLayer) };
     }
     if (p.draw === 'battery') {
       // '+' beside the long plate, on the side away from the label
@@ -123,8 +170,17 @@ export function createSchematic(container, layout, { dotScale = 8000, maxBulbW =
         x: mx + px * 26, y: my + py * 26 + 5, 'text-anchor': anchor, class: 'sch-label', fill: 'var(--text, #f8fafc)',
         'font-size': 14,
       }, textLayer);
+      if (['switch', 'led'].includes(p.draw)) labels[p.el].textContent = p.text ?? p.el;
     }
   }
+
+  for (const [x, y] of layout.grounds ?? []) {
+    const wire = { stroke: 'var(--wire, #94a3b8)', 'stroke-width': 2.5, 'stroke-linecap': 'round' };
+    el('line', { x1: x, y1: y, x2: x, y2: y + 8, ...wire }, partLayer);
+    for (const [dy, half] of [[8, 10], [13, 6], [18, 2]]) el('line', { x1: x - half, y1: y + dy, x2: x + half, y2: y + dy, ...wire }, partLayer);
+  }
+
+  for (const [x, y] of layout.junctions ?? []) el('circle', { cx: x, cy: y, r: 4, fill: 'var(--wire, #94a3b8)' }, partLayer);
 
   for (const t of layout.terminals ?? []) {
     el('circle', { cx: t.at[0], cy: t.at[1], r: 4, fill: 'var(--wire, #94a3b8)' }, partLayer);
@@ -135,7 +191,7 @@ export function createSchematic(container, layout, { dotScale = 8000, maxBulbW =
   // Each piece of conductor that carries dots: wires, then the parts themselves.
   const pieces = [
     ...layout.wires.map((w) => ({ pts: w.pts, flow: w.flow })),
-    ...layout.parts.map((p) => {
+    ...layout.parts.filter((p) => p.draw !== 'opamp').map((p) => {
       // no dots drawn on top of the symbol itself, only along its leads
       const len = polylineLength([p.a, p.b]);
       return { pts: [p.a, p.b], flow: [{ el: p.el, sign: 1 }], hide: [(len - SYMBOL) / 2 - 3, (len + SYMBOL) / 2 + 3] };
@@ -178,7 +234,8 @@ export function createSchematic(container, layout, { dotScale = 8000, maxBulbW =
     svg,
     update(circuit, solution) {
       for (const e of circuit.elements) {
-        if (labels[e.id]) labels[e.id].textContent = formatSI(e.value, UNIT[e.type] ?? '');
+        if (labels[e.id] && UNIT[e.type]) labels[e.id].textContent = formatSI(e.value, UNIT[e.type]);
+        if (levers[e.id]) levers[e.id].node.setAttribute('transform', e.closed ? '' : `rotate(-28 ${levers[e.id].pivot} 0)`);
       }
       for (const piece of pieces) {
         if (!solution) { piece.velocity = 0; continue; }
@@ -186,8 +243,9 @@ export function createSchematic(container, layout, { dotScale = 8000, maxBulbW =
         piece.velocity = Math.sign(amps) * dotSpeed(amps, dotScale);
       }
       for (const [id, glow] of Object.entries(glows)) {
-        const p = solution ? solution.p[id] ?? 0 : 0;
-        glow.setAttribute('opacity', Math.min(1, Math.max(0, p / maxBulbW)).toFixed(3));
+        // a bulb glows with its power; an LED with its current
+        const level = !solution ? 0 : glow.led ? (solution.i[id] ?? 0) / ledFull : (solution.p[id] ?? 0) / maxBulbW;
+        glow.node.setAttribute('opacity', Math.min(1, Math.max(0, level)).toFixed(3));
       }
     },
     destroy() {

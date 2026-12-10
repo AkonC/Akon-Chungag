@@ -21,7 +21,7 @@ function mountSim(parent, sim, vals, onChange = () => {}) {
   const controls = simControls(sim, vals);
   const ctrl = startCtrl(controls);
   let view;
-  if (kind === 'circuit') view = createSchematic(fig, resolve(sim.layout, vals), { dotScale: sim.dotScale, maxBulbW: sim.maxBulbW });
+  if (kind === 'circuit') view = createSchematic(fig, resolve(sim.layout, vals), { dotScale: sim.dotScale, maxBulbW: sim.maxBulbW, ledFull: sim.ledFull });
   // a logic circuit's inputs are its pads: tapping one flips that input
   else if (kind === 'logic') view = createLogic(fig, { onFlip: (id) => { ctrl[id] = !ctrl[id]; recompute(); } });
   else view = createScene(fig);

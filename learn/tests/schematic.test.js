@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { polylineLength, pointAt, dotSpeed } from '../js/schematic.js';
-import { seriesLoop } from '../js/layouts.js';
+import { polylineLength, pointAt, dotSpeed, opampPins } from '../js/schematic.js';
+import { seriesLoop, ledLoop } from '../js/layouts.js';
+import { layoutProblems } from '../js/sim-state.js';
 
 test('polyline helpers', () => {
   const pts = [[0, 0], [30, 0], [30, 40]];
@@ -38,4 +39,38 @@ test('seriesLoop: + terminal and load n1 at the top, wires ordered with the flow
   // current: source + → top wire → load a ... load b → bottom wire → source −
   assert.ok(starts.includes(src.a.join(',')) && ends.includes(load.a.join(',')));
   assert.ok(starts.includes(load.b.join(',')) && ends.includes(src.b.join(',')));
+});
+
+test('ledLoop layout references its elements, wires in loop order', () => {
+  const L = ledLoop();
+  assert.deepEqual(L.parts.map((p) => p.el).sort(), ['D1', 'R1', 'S1', 'V1']);
+  const draw = Object.fromEntries(L.parts.map((p) => [p.el, p.draw]));
+  assert.deepEqual(draw, { V1: 'battery', S1: 'switch', R1: 'resistor', D1: 'led' });
+  // the loop closes: each wire ends where the next part starts, in the order + → S1 → R1 → D1 → −
+  const part = (id) => L.parts.find((p) => p.el === id);
+  const key = (pt) => pt.join(',');
+  const order = [['V1', 'a', 'S1', 'a'], ['S1', 'b', 'R1', 'a'], ['R1', 'b', 'D1', 'a'], ['D1', 'b', 'V1', 'b']];
+  for (const [from, fe, to, te] of order) {
+    assert.ok(L.wires.some((w) => key(w.pts[0]) === key(part(from)[fe]) && key(w.pts.at(-1)) === key(part(to)[te])), `${from} → ${to}`);
+  }
+  const plain = ledLoop({ withSwitch: false });
+  assert.deepEqual(plain.parts.map((p) => p.el).sort(), ['D1', 'R1', 'V1']);
+});
+
+test('opampPins: minus on top unless flipped, output on the right', () => {
+  assert.deepEqual(opampPins({ at: [100, 80] }), { minus: [64, 66], plus: [64, 94], out: [136, 80] });
+  assert.deepEqual(opampPins({ at: [100, 80], flip: true }), { minus: [64, 94], plus: [64, 66], out: [136, 80] });
+});
+
+test('layoutProblems names layout parts and flows the circuit does not have', () => {
+  const sim = {
+    layout: seriesLoop(),
+    controls: [{ id: 'V', label: 'V', min: 1, max: 2, step: 1, value: 1, unit: 'V' }],
+    build: (c) => ({ elements: [
+      { id: 'V1', type: 'V', n1: 'a', n2: 'gnd', value: c.V },
+      { id: 'R1', type: 'R', n1: 'a', n2: 'gnd', value: 100 }] }),
+  };
+  assert.deepEqual(layoutProblems(sim, {}), []);
+  const typo = { ...sim, build: (c) => ({ elements: [sim.build(c).elements[0], { ...sim.build(c).elements[1], id: 'R2' }] }) };
+  assert.deepEqual(layoutProblems(typo, {}), ['R1']);
 });

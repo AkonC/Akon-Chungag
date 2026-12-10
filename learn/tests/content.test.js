@@ -7,7 +7,7 @@ import { LEVELS, subjects, findSubject, findUnit, findLesson } from '../subjects
 import { resolve } from '../js/lesson-run.js';
 import { checkNumeric, formatValue } from '../js/answer.js';
 import { makeRng } from '../js/random.js';
-import { simKind, simState, simControls, controlGrid, startCtrl } from '../js/sim-state.js';
+import { simKind, simState, simControls, controlGrid, startCtrl, layoutProblems } from '../js/sim-state.js';
 import { validateScene } from '../js/scene.js';
 import { validateLogic } from '../js/logic.js';
 
@@ -121,6 +121,7 @@ for (const unit of units) for (const lesson of unit.lessons) {
       for (const sim of [step.figure, step.sim].filter(Boolean)) {
         assert.ok(['circuit', 'scene', 'logic'].includes(simKind(sim)), `unknown sim kind ${sim.kind}`);
         if (simKind(sim) === 'logic') assert.deepEqual(validateLogic(resolve(sim.circuit, vals)), [], 'logic circuit');
+        assert.deepEqual(layoutProblems(sim, vals), [], 'layout names elements its circuit lacks');
         const controls = simControls(sim, vals);
         for (const c of controls.filter((c) => !c.type)) {
           // a phone slider is ~260 px wide: more than 40 steps makes each step too small for a finger
