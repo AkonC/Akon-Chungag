@@ -12,7 +12,10 @@ const NUM = '(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?';
 const NUM_THEN_REST = new RegExp(`^([+-]?${NUM})\\s*(.*)$`, 'i');
 const PLAIN_NUM = new RegExp(`^[+-]?${NUM}$`, 'i');
 
-const FRACTION = new RegExp(`^([+-]?${NUM})\\s*/\\s*(${NUM})$`, 'i');
+const FRACTION = new RegExp(`^([+-]?${NUM})\\s*/\\s*(${NUM})\\s*(.*)$`, 'i');
+
+// A unit as typed, made comparable: lower case, and m/s^2, m/s2 and m/s² all alike.
+const unitKey = (s) => s.toLowerCase().replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/([a-z])2$/, '$1²').replace(/([a-z])3$/, '$1³');
 
 const isUnit = (s) => s === '' || UNITS.has(s.toLowerCase());
 // Electrical units get SI prefixes (4.7 kΩ, 2.20 mA); maths and mechanics values don't.
@@ -25,10 +28,12 @@ const within = (diff, limit) => diff <= limit * (1 + 1e-9);
 // 5 metres (not 5 milli-), and "5 km" means 5000 m.
 export function parseNumber(str, unit = '') {
   if (typeof str !== 'string' || str.includes(',')) return null;
-  const s = str.trim();
+  const s = str.trim().replace(/\u2212/g, '-'); // a typographic minus sign reads as '-'
   const f = s.match(FRACTION);
   if (f) {
     const q = Number(f[1]) / Number(f[2]);
+    const rest = f[3].trim();
+    if (rest !== '' && !(unit && unitKey(rest) === unitKey(unit))) return null;
     return Number.isFinite(q) ? q : null;
   }
   const m = s.match(NUM_THEN_REST);
@@ -37,10 +42,10 @@ export function parseNumber(str, unit = '') {
   const rest = m[2].trim();
   if (rest === '') return value;
   if (unit) {
-    const u = unit.toLowerCase();
-    if (rest.toLowerCase() === u) return value;
+    const u = unitKey(unit);
+    if (unitKey(rest) === u) return value;
     const p = PREFIX[rest[0]];
-    if (p !== undefined && rest.slice(1).trim().toLowerCase() === u) return scale(value, p);
+    if (p !== undefined && unitKey(rest.slice(1).trim()) === u) return scale(value, p);
   }
   const p = PREFIX[rest[0]];
   if (p !== undefined && isUnit(rest.slice(1).trim())) return scale(value, p);

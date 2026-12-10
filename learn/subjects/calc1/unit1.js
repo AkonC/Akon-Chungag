@@ -47,7 +47,7 @@ const limits = {
       },
       goal: {
         check: (s, c) => Math.abs(c.x - 1) > 1e-9 && Math.abs(c.x - 1) <= 0.1 + 1e-9,
-        done: 'From the left and from the right, f(x) closes in on 2, even though f(1) is undefined.',
+        done: 'As x closes in on 1, f(x) closes in on 2, even though f(1) is undefined.',
       },
     },
     {

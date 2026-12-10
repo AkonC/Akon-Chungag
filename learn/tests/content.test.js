@@ -124,6 +124,8 @@ for (const unit of units) for (const lesson of unit.lessons) {
           // a phone slider is ~260 px wide: more than 40 steps makes each step too small for a finger
           const steps = Math.round((c.max - c.min) / c.step);
           assert.ok(steps <= 40, `slider ${c.id} has ${steps} steps (max 40)`);
+          const k = (c.value - c.min) / c.step;
+          assert.ok(c.min <= c.value && c.value <= c.max && Math.abs(k - Math.round(k)) < 1e-6, `slider ${c.id} starts off its grid`);
         }
         for (const pick of [LOW, (c) => c.value, HIGH]) {
           const ctrl = Object.fromEntries(controls.map((c) => [c.id, pick(c)]));

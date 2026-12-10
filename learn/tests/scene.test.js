@@ -46,3 +46,9 @@ test('controlGrid, startCtrl and simState', () => {
   const loop = { build: () => ({ elements: [{ id: 'V1', type: 'V', n1: 'a', n2: 'gnd', value: 10 }, { id: 'R1', type: 'R', n1: 'a', n2: 'gnd', value: 5000 }] }) };
   assert.ok(Math.abs(simState(loop, {}, {}).i.R1 - 0.002) < 1e-12); // circuits are the default kind
 });
+
+test('niceTicks gives no ticks for a non-finite range', { timeout: 2000 }, () => {
+  assert.deepEqual(niceTicks(0, Infinity), []);
+  assert.deepEqual(niceTicks(NaN, 1), []);
+  assert.deepEqual(niceTicks(-Infinity, 0), []);
+});

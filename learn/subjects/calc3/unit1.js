@@ -142,7 +142,7 @@ const levelCurves = {
         kind: 'scene',
         draw: () => ({
           ...square(3.5),
-          shapes: [1, 2, 3].flatMap((r) => [ring(r), { type: 'text', at: [0, r], text: `c = ${r * r}`, dx: 5, dy: -5 }]),
+          shapes: [1, 2, 3].flatMap((r) => [ring(r), { type: 'text', at: [0.71 * r, -0.71 * r], text: `c = ${r * r}`, dx: 4, dy: 14 }]),
         }),
       },
     },

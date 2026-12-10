@@ -14,7 +14,7 @@ const FAR = 1e6; // a value this large is off any chart a lesson draws
 // Ticks at the finest 1-2-5 step that puts at most maxTicks of them inside [lo, hi].
 export function niceTicks(lo, hi, maxTicks = 7) {
   const span = hi - lo;
-  if (!(span > 0) || maxTicks < 2) return [];
+  if (!(span > 0) || !Number.isFinite(span) || maxTicks < 2) return [];
   const first = (step) => Math.ceil(lo / step - 1e-9);
   const last = (step) => Math.floor(hi / step + 1e-9);
   // Start one decade below the step that fits for sure (span / (maxTicks − 1)) and walk up.

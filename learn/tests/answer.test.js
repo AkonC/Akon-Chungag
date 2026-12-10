@@ -146,3 +146,15 @@ test('formatValue: SI prefixes only for electrical units', () => {
     assert.equal(checkNumeric(formatValue(v, u), v, { unit: u }).status, 'correct', `${v} ${u}`);
   }
 });
+
+test('parseNumber reads Unicode minus, ^2/2 unit spellings and a fraction with a unit', () => {
+  assert.equal(parseNumber('−3'), -3);
+  assert.equal(parseNumber('−2.5 m', 'm'), -2.5);
+  assert.equal(parseNumber('9.8 m/s^2', 'm/s²'), 9.8);
+  assert.equal(parseNumber('9.8 m/s2', 'm/s²'), 9.8);
+  assert.equal(parseNumber('9.8 m/s²', 'm/s²'), 9.8);
+  assert.equal(parseNumber('8/3 m', 'm'), 8 / 3);
+  assert.equal(parseNumber('8/3 km', 'm'), null); // no prefix on a fraction
+  assert.equal(parseNumber('12 m2', 'm²'), 12);
+  assert.equal(parseNumber('3 m^3', 'm³'), 3);
+});
