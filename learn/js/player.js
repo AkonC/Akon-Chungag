@@ -43,7 +43,7 @@ function mountSim(parent, sim, vals, onChange = () => {}) {
       const add = h('button', {
         class: 'btn btn-ghost step-add', type: 'button', 'data-control': c.id,
         onclick: () => { if (ctrl[c.id] < c.max) { ctrl[c.id] += 1; sync(); recompute(); } },
-      }, `＋ ${c.label}`);
+      }, c.button ?? `＋ ${c.label}`);
       const reset = h('button', {
         class: 'btn btn-ghost step-reset', type: 'button',
         onclick: () => { ctrl[c.id] = c.value; sync(); recompute(); },
