@@ -35,6 +35,7 @@ const riemannSums = {
   title: 'Riemann sums',
   sources: [
     { title: BOOK, where: '§1.1 Approximating Areas', url: `${URL}1-1-approximating-areas` },
+    { title: BOOK, where: '§1.2 The Definite Integral', url: `${URL}1-2-the-definite-integral` },
   ],
   steps: [
     {

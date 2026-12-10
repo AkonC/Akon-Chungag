@@ -238,7 +238,7 @@ Lessons are grounded in free textbooks, not memory.
 | Electronics | Kuphaldt, *Lessons In Electric Circuits* (LIEC) Vol I | Kuphaldt ModEL modules | CC BY ✔ |
 | Embedded Systems | Valvano & Yerraballi, *Introduction to Embedded Systems* | Kuphaldt ModEL `mcu_430` | CC BY-NC-ND (listing) |
 | Semiconductors | Fiore, *Semiconductor Devices* | LIEC Vol III; ModEL `semi`, `pn` | CC BY-NC-SA (listing) |
-| Physics | OpenStax, *University Physics* Vol 1–3 | | CC BY-NC-SA ✔ (Vol 2 pages) |
+| Physics | OpenStax, *University Physics* Vol 1–3 | | CC BY-NC-SA ✔ (Vol 1–2 pages) |
 | Digital Logic | LIEC Vol IV (Digital) | ModEL `logicgates`, `boolean` | CC BY ✔ |
 | Computer Architecture | *Dive into Systems* | | to confirm (sources disagree) |
 | PCB Design | Kardam, *Intro to PCB Design and Layout using KiCad* | ModEL `pcb` | CC BY (listing) |
@@ -247,7 +247,7 @@ Lessons are grounded in free textbooks, not memory.
 | Circuit Analysis | LIEC Vol I–II; ModEL modules; OpenStax *University Physics* Vol 2 | Ulaby et al., *Circuit Analysis and Design* 3e | CC BY ✔ / CC BY-NC-SA ✔ |
 | Analog Electronics | Fiore, *Operational Amplifiers & Linear ICs* 3e | ModEL `opamp`, `filters` | CC BY-NC-SA (listing) |
 | Power Electronics | ModEL `dc2dc` (no full open textbook found) | | CC BY ✔ |
-| Calculus I–III | OpenStax, *Calculus* Vol 1–3 | | CC BY-NC-SA (listing) |
+| Calculus I–III | OpenStax, *Calculus* Vol 1–3 | | CC BY-NC-SA ✔ |
 | AI & ML | *Dive into Deep Learning* | *An Introduction to Statistical Learning* | CC BY-SA (listing) / not stated |
 | Python | Downey, *Think Python* | ModEL `python` | CC BY-NC (listing) |
 | C++ | Downey, *Think C++* | Ghunaim, *Introduction to C++* Vol I | CC BY-NC-SA / CC BY (listing) |
