@@ -12,18 +12,36 @@ const NUM = '(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?';
 const NUM_THEN_REST = new RegExp(`^([+-]?${NUM})\\s*(.*)$`, 'i');
 const PLAIN_NUM = new RegExp(`^[+-]?${NUM}$`, 'i');
 
+const FRACTION = new RegExp(`^([+-]?${NUM})\\s*/\\s*(${NUM})$`, 'i');
+
 const isUnit = (s) => s === '' || UNITS.has(s.toLowerCase());
+// Electrical units get SI prefixes (4.7 kΩ, 2.20 mA); maths and mechanics values don't.
+export const isSIUnit = (unit) => unit !== '' && UNITS.has(unit.toLowerCase());
 // Tolerance comparisons get a hair of slack so an answer exactly at the limit isn't
 // rejected by floating-point error (3.3k vs 3333.33 is exactly 1%).
 const within = (diff, limit) => diff <= limit * (1 + 1e-9);
 
-export function parseNumber(str) {
+// `unit` is the unit the question asks for. When given, "5 m" with unit 'm' means
+// 5 metres (not 5 milli-), and "5 km" means 5000 m.
+export function parseNumber(str, unit = '') {
   if (typeof str !== 'string' || str.includes(',')) return null;
-  const m = str.trim().match(NUM_THEN_REST);
+  const s = str.trim();
+  const f = s.match(FRACTION);
+  if (f) {
+    const q = Number(f[1]) / Number(f[2]);
+    return Number.isFinite(q) ? q : null;
+  }
+  const m = s.match(NUM_THEN_REST);
   if (!m) return null;
   const value = Number(m[1]);
   const rest = m[2].trim();
   if (rest === '') return value;
+  if (unit) {
+    const u = unit.toLowerCase();
+    if (rest.toLowerCase() === u) return value;
+    const p = PREFIX[rest[0]];
+    if (p !== undefined && rest.slice(1).trim().toLowerCase() === u) return scale(value, p);
+  }
   const p = PREFIX[rest[0]];
   if (p !== undefined && isUnit(rest.slice(1).trim())) return scale(value, p);
   if (isUnit(rest)) return value;
@@ -61,8 +79,8 @@ export function parseComplex(str) {
   return null;
 }
 
-export function checkNumeric(input, expected, { relTol = 0.01, absTol = 1e-9 } = {}) {
-  const value = parseNumber(input);
+export function checkNumeric(input, expected, { relTol = 0.01, absTol = 1e-9, unit = '' } = {}) {
+  const value = parseNumber(input, unit);
   if (value === null) return { status: 'unparseable', value: null };
   const ok = within(Math.abs(value - expected), Math.max(relTol * Math.abs(expected), absTol));
   return { status: ok ? 'correct' : 'wrong', value };
@@ -93,6 +111,15 @@ export function formatSI(value, unit = '', digits = 3) {
   if (Number(scale(abs, -exp).toPrecision(digits)) >= 1000 && exp < 9) exp += 3;
   const mantissa = scale(abs, -exp).toPrecision(digits);
   return `${value < 0 ? '-' : ''}${mantissa}${tail(PREFIX_FOR_EXP[exp])}`;
+}
+
+// How every readout, slider value and shown answer is written: SI prefixes for electrical
+// units, otherwise 3 significant figures with the unit after it ("2.5", "1230 m", "45°").
+export function formatValue(value, unit = '') {
+  if (isSIUnit(unit)) return formatSI(value, unit);
+  const n = Number.isFinite(value) ? String(Number(value.toPrecision(3))) : String(value);
+  if (!unit) return n;
+  return unit === '°' ? `${n}°` : `${n} ${unit}`;
 }
 
 export function near(a, b, relTol = 0.01) {

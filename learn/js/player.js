@@ -3,7 +3,7 @@
 import { resolve } from './lesson-run.js';
 import { createSchematic } from './schematic.js';
 import { solveDC } from './solver.js';
-import { formatSI } from './answer.js';
+import { formatSI, isSIUnit } from './answer.js';
 import { h } from './dom.js';
 
 // A live circuit: schematic, sliders, readouts. Calls onChange({ sol, ctrl }) on every change.
@@ -135,7 +135,8 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
     else answer = task.state;
     const r = run.submit(answer);
     if (r.status === 'unparseable') {
-      showBanner('unparseable', [h('p', {}, "Couldn't read that number. Try something like 4.7k or 0.002")]);
+      const example = isSIUnit(step.unit ?? '') ? '4.7k or 0.002' : '2.5, -3 or 8/3';
+      showBanner('unparseable', [h('p', {}, `Couldn't read that number. Try something like ${example}`)]);
       return;
     }
     if (r.status === 'correct') {

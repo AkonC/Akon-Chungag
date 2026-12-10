@@ -1,5 +1,5 @@
 // The lesson state machine: which step we're on, grading, XP. No DOM here.
-import { checkNumeric, checkComplex, formatSI } from './answer.js';
+import { checkNumeric, checkComplex, formatSI, formatValue } from './answer.js';
 import { Complex } from './complex.js';
 import { XP } from './progress.js';
 import { shuffle } from './random.js';
@@ -17,7 +17,7 @@ export function buildPractice(unit, rng, n = 8) {
 const formatAnswer = (expected, unit) =>
   expected instanceof Complex
     ? `${formatSI(expected.abs(), unit)}∠${expected.argDeg().toFixed(1)}°`
-    : formatSI(expected, unit);
+    : formatValue(expected, unit);
 
 export function createRun(steps, { rng }) {
   let index = 0;
@@ -43,7 +43,7 @@ export function createRun(steps, { rng }) {
       const expected = resolve(step.answer, vals);
       const { status } = expected instanceof Complex
         ? checkComplex(answer, expected, step.tol)
-        : checkNumeric(answer, expected, step.tol);
+        : checkNumeric(answer, expected, { ...step.tol, unit: step.unit ?? '' });
       return { status, correctAnswer: formatAnswer(expected, step.unit) };
     }
     // sim-task

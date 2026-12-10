@@ -131,3 +131,12 @@ test('buildPractice picks only graded steps, at most n', () => {
   assert.ok(p.every(isGraded));
   assert.equal(buildPractice(unit, makeRng(2), 99).length, 4);
 });
+
+test('a numeric step in metres reads "5 m" as 5 metres and shows its answer without a prefix', () => {
+  const step = { type: 'numeric', text: 'How far?', answer: 5, unit: 'm', hint: 'h' };
+  const run = createRun([step], { rng: makeRng(1) });
+  const w = run.submit('4 m');
+  assert.equal(w.status, 'wrong');
+  assert.equal(w.correctAnswer, '5 m');
+  assert.equal(run.submit('5 m').status, 'correct');
+});

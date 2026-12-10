@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Complex } from '../js/complex.js';
-import { parseNumber, parseComplex, checkNumeric, checkComplex, formatSI, near } from '../js/answer.js';
+import { parseNumber, parseComplex, checkNumeric, checkComplex, formatSI, formatValue, near } from '../js/answer.js';
 
 test('parseNumber basics and prefixes', () => {
   assert.equal(parseNumber('4.7k'), 4700);
@@ -111,4 +111,38 @@ test('capital K is read as kilo', () => {
   assert.equal(parseNumber('4.7K'), 4700);
   assert.equal(parseNumber('10 KΩ'), 10000);
   assert.equal(parseNumber('6K'), 6000);
+});
+
+test('fractions are accepted as plain numbers', () => {
+  assert.equal(parseNumber('8/3'), 8 / 3);
+  assert.equal(parseNumber('-1/2'), -0.5);
+  assert.equal(parseNumber(' 3 / 4 '), 0.75);
+  assert.equal(parseNumber('1/0'), null);
+  assert.equal(parseNumber('1/2/3'), null);
+});
+
+test('the step unit is read as a unit, not a prefix', () => {
+  assert.equal(parseNumber('5 m', 'm'), 5);
+  assert.equal(parseNumber('5 km', 'm'), 5000);
+  assert.equal(parseNumber('12 m/s', 'm/s'), 12);
+  assert.equal(parseNumber('9.8 m/s²', 'm/s²'), 9.8);
+  assert.equal(parseNumber('12 N', 'N'), 12);
+  assert.equal(parseNumber('5 m'), 0.005); // no step unit: old meaning kept
+  assert.equal(parseNumber('2.2 mA', 'A'), 0.0022); // electrical units unchanged
+  assert.equal(checkNumeric('5 m', 5, { unit: 'm' }).status, 'correct');
+});
+
+test('formatValue: SI prefixes only for electrical units', () => {
+  assert.equal(formatValue(0.0022, 'A'), '2.20 mA');
+  assert.equal(formatValue(0.5, 's'), '500 ms');
+  assert.equal(formatValue(2.5, ''), '2.5');
+  assert.equal(formatValue(1 / 3, ''), '0.333');
+  assert.equal(formatValue(1234, 'm'), '1230 m');
+  assert.equal(formatValue(12, 'm/s'), '12 m/s');
+  assert.equal(formatValue(45, '°'), '45°');
+  assert.equal(formatValue(-0.5, 'm/s²'), '-0.5 m/s²');
+  assert.equal(formatValue(0, ''), '0');
+  for (const [v, u] of [[1 / 3, ''], [8 / 3, ''], [20.41, 'm'], [0.0022, 'A'], [7.5, 'm/s²']]) {
+    assert.equal(checkNumeric(formatValue(v, u), v, { unit: u }).status, 'correct', `${v} ${u}`);
+  }
 });
