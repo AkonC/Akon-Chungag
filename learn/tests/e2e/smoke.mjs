@@ -53,6 +53,25 @@ const setSlider = (page, target) => page.evaluate((t) => {
 // Plays the current step. Stops before a numeric step when stopAtNumeric is set.
 async function playStep(page, { sliderTargets = [], stopAtNumeric = false, shots = '' } = {}) {
   await settle(page);
+  if (await page.locator('.code-editor').count()) {
+    // a Python code step: wait for Python (or for the step to turn into its question)
+    await page.waitForFunction(() => document.querySelector('.py-note')
+      || (document.querySelector('.code-editor') && !document.querySelector('.footer .btn-primary').disabled), null, { timeout: 120000 });
+    if (await page.locator('.py-note').count()) return playStep(page, { sliderTargets, stopAtNumeric, shots });
+    if (shots) await shot(page, `${shots}-code`);
+    await primary(page).click(); // the starter code doesn't pass
+    await page.locator('.banner.wrong').waitFor({ timeout: 30000 });
+    const reference = await page.locator('.banner .reference pre').textContent();
+    await settle(page);
+    await page.locator('.banner button', { hasText: 'Try again' }).click();
+    await settle(page);
+    await page.fill('.code-editor', reference);
+    await primary(page).click();
+    await page.locator('.banner.correct').waitFor({ timeout: 30000 });
+    await settle(page);
+    await page.locator('.banner button', { hasText: 'Continue' }).click();
+    return;
+  }
   if (await page.locator('.options').count()) {
     const n = await page.locator('.option').count();
     for (let k = 0; k < n; k++) {
@@ -72,6 +91,13 @@ async function playStep(page, { sliderTargets = [], stopAtNumeric = false, shots
     await page.fill('.answer-input', '999');
     await settle(page);
     await primary(page).click();
+    await page.locator('.banner:not([hidden])').waitFor();
+    await settle(page);
+    if (await page.locator('.banner.correct').count()) {
+      // some generated values make 999 right (e.g. a 1 kΩ answer within 1%)
+      await page.locator('.banner button', { hasText: 'Continue' }).click();
+      return;
+    }
     const answer = await page.locator('.correct-answer b').innerText();
     await settle(page);
     await page.locator('.banner button', { hasText: 'Try again' }).click();
@@ -141,17 +167,17 @@ try {
   await waitForServer();
   browser = await chromium.launch();
 
-  // 1. Fresh picker: four levels, 18 tiles; twelve subjects have lessons so far
+  // 1. Fresh picker: four levels, 18 tiles; fourteen subjects have lessons so far
   const page = await newPage(375, 800);
   await page.goto(BASE);
   await page.locator('.tile').first().waitFor();
   assert.equal(await page.locator('.home-header h1').innerText(), 'Circuit Path');
   assert.equal(await page.locator('.level-title').count(), 4);
   assert.equal(await page.locator('.tile').count(), 18);
-  assert.equal(await page.locator('.tile .soon').count(), 6);
+  assert.equal(await page.locator('.tile .soon').count(), 4);
   const caTile = page.locator('a.tile[href="#subject-ca"]');
   assert.equal(await caTile.locator('.tile-count').innerText(), '0/3');
-  for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power']) {
+  for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp']) {
     assert.equal(await page.locator(`a.tile[href="#subject-${id}"] .tile-count`).innerText(), '0/3', `${id} tile`);
   }
   assert.equal(await page.locator('a.continue').count(), 0, 'no Continue row before playing');
@@ -311,6 +337,62 @@ try {
     }
   }
 
+  // 3i. Python and C++ play to the end; Python code steps run real Python (Pyodide from the CDN)
+  const programLessons = {
+    'py-u1-l1': [], 'py-u1-l2': [{ i: 0, v: 9 }, { i: 1, v: 450 }], 'py-u1-l3': [20],
+    'cpp-u1-l1': [], 'cpp-u1-l2': [{ i: 0, v: 1 }], 'cpp-u1-l3': [],
+  };
+  for (const [id, sliderTargets] of Object.entries(programLessons)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
+
+  // 3j. A program that never ends is stopped, and the next run still works
+  await page.goto(`${BASE}#lesson-py-u1-l1`);
+  await page.locator('.step-text').waitFor();
+  await settle(page);
+  await primary(page).click(); // past the explain step
+  await page.locator('.code-editor').waitFor();
+  await page.waitForFunction(() => !document.querySelector('.code-run').disabled, null, { timeout: 120000 });
+  await page.fill('.code-editor', 'while True:\n    pass');
+  await page.locator('.code-run').click();
+  await page.locator('.code-output .code-error', { hasText: 'Stopped' }).waitFor({ timeout: 20000 });
+  await page.fill('.code-editor', "print('Circuit Path')");
+  await page.waitForFunction(() => !document.querySelector('.code-run').disabled, null, { timeout: 120000 });
+  await settle(page);
+  await primary(page).click();
+  await page.locator('.banner.correct').waitFor({ timeout: 120000 });
+  assert.match(await page.locator('.code-output').innerText(), /^Circuit Path\s*$/);
+  await page.goto(BASE);
+  await page.locator('.tile').first().waitFor();
+
+  // 3k. Where Python can't be downloaded, code steps become their questions and the lesson ends
+  {
+    const blocked = await newPage(375, 800);
+    await blocked.route('https://cdn.jsdelivr.net/**', (r) => r.abort());
+    await blocked.goto(`${BASE}#lesson-py-u1-l1`);
+    await blocked.locator('.step-text').waitFor();
+    await settle(blocked);
+    await primary(blocked).click();
+    await blocked.locator('.py-note').waitFor({ timeout: 20000 });
+    assert.equal(await blocked.locator('.code-editor').count(), 0);
+    assert.equal(await blocked.locator('.answer-input').count(), 1, 'the fill-in question replaced the editor');
+    await shot(blocked, 'py-fallback-375');
+    assert.equal(await playLesson(blocked, 'py-u1-l1'), 'end', 'py-u1-l1 plays to the end without Python');
+    await blocked.context().close();
+  }
+
+  // 3l. Code with < and > shows literally
+  await page.goto(`${BASE}#lesson-cpp-u1-l1`);
+  await page.locator('.step .listing').waitFor();
+  assert.match(await page.locator('.step .listing').innerText(), /#include <iostream>/);
+  await page.goto(BASE);
+  await page.locator('.tile').first().waitFor();
+
   // 4. Unreadable and wrong answers on ca-u1-l2's first numeric step
   assert.equal(await playLesson(page, 'ca-u1-l2', { sliderTargets: [5000], stopAtNumeric: true }), 'numeric');
   await settle(page);
@@ -381,9 +463,9 @@ try {
   await legacy.goto(`${BASE}#subject-xyz`);
   await legacy.waitForFunction(() => location.hash === '#home', null, { timeout: 3000 });
   assert.equal(await legacy.locator('.tile').count(), 18, 'unknown subject shows the picker');
-  await legacy.goto(`${BASE}#practice-py-u1`);
-  await legacy.waitForFunction(() => location.hash === '#subject-py', null, { timeout: 3000 });
-  await titleIs(legacy, 'Python');
+  await legacy.goto(`${BASE}#practice-robo-u1`); // a unit with no lessons yet
+  await legacy.waitForFunction(() => location.hash === '#subject-robo', null, { timeout: 3000 });
+  await titleIs(legacy, 'Robotics');
 
   // A real double-click (or double-tap) must not skip feedback or a step: the second
   // click lands on whatever button replaced the first one.
@@ -461,6 +543,22 @@ try {
   await narrow.locator('.step .sim svg').first().waitFor();
   assert.ok(await fits(), 'op-amp step fits at 320px');
   await shot(narrow, 'opamp-320');
+
+  // a Python code step and a program view fit too
+  await narrow.goto(`${BASE}#lesson-py-u1-l1`);
+  await narrow.locator('.step-text').waitFor();
+  await settle(narrow);
+  await primary(narrow).click();
+  await narrow.locator('.code-editor').waitFor();
+  assert.ok(await fits(), 'code step fits at 320px');
+  await shot(narrow, 'py-code-320');
+  await narrow.goto(`${BASE}#lesson-cpp-u1-l3`);
+  await narrow.locator('.step-text').waitFor();
+  await settle(narrow);
+  await primary(narrow).click();
+  await narrow.locator('.program').waitFor();
+  assert.ok(await fits(), 'program view fits at 320px');
+  await shot(narrow, 'cpp-trace-320');
 
   // Tile titles never split a word, from phones to laptops
   const wordsSplit = (p) => p.evaluate(() => [...document.querySelectorAll('.tile-title')].filter((el) => {
