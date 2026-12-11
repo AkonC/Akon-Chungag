@@ -15,7 +15,8 @@ const PLAIN_NUM = new RegExp(`^[+-]?${NUM}$`, 'i');
 const FRACTION = new RegExp(`^([+-]?${NUM})\\s*/\\s*(${NUM})\\s*(.*)$`, 'i');
 
 // A unit as typed, made comparable: lower case, and m/s^2, m/s2 and m/s² all alike.
-const unitKey = (s) => s.toLowerCase().replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/([a-z])2$/, '$1²').replace(/([a-z])3$/, '$1³');
+// Joiners and spaces drop out, so N·m, Nm, N m and N*m all read the same.
+const unitKey = (s) => s.toLowerCase().replace(/[\s·⋅*]/g, '').replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/([a-z])2$/, '$1²').replace(/([a-z])3$/, '$1³');
 
 const isUnit = (s) => s === '' || UNITS.has(s.toLowerCase());
 // Electrical units get SI prefixes (4.7 kΩ, 2.20 mA); maths and mechanics values don't.

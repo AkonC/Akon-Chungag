@@ -203,3 +203,9 @@ test('a length answer in metres also reads cm and mm, and centi is only for metr
   assert.equal(parseNumber('5 cV', 'V'), null);
   assert.equal(parseNumber('5 cm'), null); // no unit asked: centi isn't guessed
 });
+
+test('a product unit like N·m reads with any joiner or none', () => {
+  for (const s of ['1.6 N·m', '1.6 Nm', '1.6 N m', '1.6 N*m', '1.6 N⋅m', '1.6 n·m']) assert.equal(parseNumber(s, 'N·m'), 1.6, s);
+  assert.equal(parseNumber('3 rad / s', 'rad/s'), 3);
+  assert.equal(parseNumber('5 kV', 'V'), 5000);
+});
