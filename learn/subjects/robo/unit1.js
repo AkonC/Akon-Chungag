@@ -57,7 +57,7 @@ const sensorsActuators = {
   title: 'Sensors and actuators',
   sources: [
     { title: BOOK, where: 'ch. 1 Preview (actuators, transmissions and sensors)', url: URL },
-    { title: BOOK, where: '§8.9.1 DC Motors and Gearing', url: URL },
+    { title: BOOK, where: '§8.9 Actuation, Gearing, and Friction (Fig. 8.10); §8.9.1 DC Motors and Gearing', url: URL },
   ],
   steps: [
     {
@@ -164,6 +164,7 @@ const forwardKinematics = {
   title: 'A two-link arm',
   sources: [
     { title: BOOK, where: 'ch. 4 Forward Kinematics, opening example (eqs. 4.1–4.3, a planar arm)', url: URL },
+    { title: BOOK, where: 'ch. 1 Preview (its outline of ch. 6, Inverse Kinematics)', url: URL },
   ],
   steps: [
     {
