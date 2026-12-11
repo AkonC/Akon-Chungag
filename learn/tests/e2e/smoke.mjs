@@ -132,8 +132,9 @@ async function playStep(page, { sliderTargets = [], stopAtNumeric = false, shots
   }
   const adder = page.locator('.step .step-add');
   if ((await adder.count()) && (await primary(page).innerText()) === 'Continue') {
-    // a step-button sim: press it until the goal is met
+    // a step-button sim: set any slider targets, then press it until the goal is met
     if (shots) await shot(page, `${shots}-sim`);
+    for (const v of sliderTargets) await setSlider(page, v);
     while (!(await primary(page).isEnabled()) && (await adder.first().isEnabled())) await adder.first().click();
     assert.ok(await primary(page).isEnabled(), 'sim goal reached with the step button');
     await primary(page).click();
@@ -167,17 +168,17 @@ try {
   await waitForServer();
   browser = await chromium.launch();
 
-  // 1. Fresh picker: four levels, 18 tiles; fourteen subjects have lessons so far
+  // 1. Fresh picker: four levels, 18 tiles, and every subject has lessons
   const page = await newPage(375, 800);
   await page.goto(BASE);
   await page.locator('.tile').first().waitFor();
   assert.equal(await page.locator('.home-header h1').innerText(), 'Circuit Path');
   assert.equal(await page.locator('.level-title').count(), 4);
   assert.equal(await page.locator('.tile').count(), 18);
-  assert.equal(await page.locator('.tile .soon').count(), 4);
+  assert.equal(await page.locator('.tile .soon').count(), 0);
   const caTile = page.locator('a.tile[href="#subject-ca"]');
   assert.equal(await caTile.locator('.tile-count').innerText(), '0/3');
-  for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp']) {
+  for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
     assert.equal(await page.locator(`a.tile[href="#subject-${id}"] .tile-count`).innerText(), '0/3', `${id} tile`);
   }
   assert.equal(await page.locator('a.continue').count(), 0, 'no Continue row before playing');
@@ -351,6 +352,24 @@ try {
     }
   }
 
+  // 3i2. The last four starters play to the end
+  const lastFour = {
+    'robo-u1-l1': [100], 'robo-u1-l2': [{ i: 0, v: 0 }, { i: 1, v: 90 }], 'robo-u1-l3': [],
+    'rf-u1-l1': [600], 'rf-u1-l2': [20], 'rf-u1-l3': [0.5],
+    'ai-u1-l1': [{ i: 0, v: 2 }, { i: 1, v: 1 }], 'ai-u1-l2': [0.5], 'ai-u1-l3': [{ i: 1, v: 1 }, { i: 2, v: -1.5 }],
+    'pcb-u1-l1': [], 'pcb-u1-l2': [{ i: 1, v: 1 }], 'pcb-u1-l3': [],
+  };
+  for (const [id, sliderTargets] of Object.entries(lastFour)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
+  await page.goto(BASE);
+  await page.locator('.tile').first().waitFor();
+
   // 3j. A program that never ends is stopped, and the next run still works
   await page.goto(`${BASE}#lesson-py-u1-l1`);
   await page.locator('.step-text').waitFor();
@@ -483,7 +502,7 @@ try {
   await legacy.goto(`${BASE}#subject-xyz`);
   await legacy.waitForFunction(() => location.hash === '#home', null, { timeout: 3000 });
   assert.equal(await legacy.locator('.tile').count(), 18, 'unknown subject shows the picker');
-  await legacy.goto(`${BASE}#practice-robo-u1`); // a unit with no lessons yet
+  await legacy.goto(`${BASE}#practice-robo-u2`); // a unit with no lessons yet
   await legacy.waitForFunction(() => location.hash === '#subject-robo', null, { timeout: 3000 });
   await titleIs(legacy, 'Robotics');
 
@@ -579,6 +598,16 @@ try {
   await narrow.locator('.program').waitFor();
   assert.ok(await fits(), 'program view fits at 320px');
   await shot(narrow, 'cpp-trace-320');
+  // the robot arm and the classifier (square plots with axes) fit too
+  for (const [id, name] of [['robo-u1-l2', 'arm'], ['ai-u1-l3', 'classifier']]) {
+    await narrow.goto(`${BASE}#lesson-${id}`);
+    await narrow.locator('.step-text').waitFor();
+    await settle(narrow);
+    await primary(narrow).click();
+    await narrow.locator('.step input[type=range]').first().waitFor();
+    assert.ok(await fits(), `${name} sim fits at 320px`);
+    await shot(narrow, `${name}-320`);
+  }
 
   // Tile titles never split a word, from phones to laptops
   const wordsSplit = (p) => p.evaluate(() => [...document.querySelectorAll('.tile-title')].filter((el) => {
