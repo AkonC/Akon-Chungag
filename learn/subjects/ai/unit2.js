@@ -155,7 +155,8 @@ const lossSim = {
 
 const LOSS_PS = [0.5, 0.25, 0.8];
 const LOSS_SCORES = [[2, 0, 0], [1, 1, 0], [0, 2, 0]];
-const LOSS_TASKS = [{ p: 0.5 }, { p: 0.1 }, { p: 0.8 }];
+// not p = 0.1: −ln 0.1 ≈ 2.30 is d2l's own worked example
+const LOSS_TASKS = [{ p: 0.5 }, { p: 0.2 }, { p: 0.8 }];
 
 const crossEntropyLesson = {
   id: 'ai-u2-l2',

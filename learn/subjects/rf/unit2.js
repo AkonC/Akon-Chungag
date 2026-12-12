@@ -175,7 +175,8 @@ const patternSim = (task = false) => ({
 
 const FACTORS = [4, 50, 200];
 const DBIS = [20, 30];
-const D_TASKS = [16, 24, 40];
+// not 40: 16 dBi is the answer to Steer's Example 4.5.2
+const D_TASKS = [16, 24, 36];
 
 const gain = {
   id: 'rf-u2-l2',
@@ -277,12 +278,13 @@ const eirp = {
   id: 'rf-u2-l3',
   title: 'EIRP and polarization',
   sources: [
-    { title: STEER, where: '§4.5 Antenna Parameters (EIRP; polarization)', url: `${STEER_URL}4.05%3A_Antenna_Parameters` },
+    { title: STEER, where: '§4.5 Antenna Parameters (EIRP; matched polarization)', url: `${STEER_URL}4.05%3A_Antenna_Parameters` },
+    { title: RFINTRO, where: '§3.8 Near-field testing (probe polarization); §4.4 Near-field versus far-field regions', url: RFINTRO_URL },
   ],
   steps: [
     {
       type: 'explain',
-      text: 'In its main beam, a high-gain antenna looks like an isotropic antenna fed with much more power. That imagined power is the <b>EIRP</b> (effective isotropic radiated power). In decibels it is a sum: <b>EIRP (dBm) = P (dBm) + G (dBi)</b>, for a feed with no loss. Regulators limit the EIRP, not just the transmitter\'s power. An antenna also has a <b>polarization</b>, the direction of its electric field. For a simple wire antenna it lies along the wire. The receiving antenna has to match it, and travelling through the air hardly changes it.',
+      text: 'In its main beam, a high-gain antenna looks like an isotropic antenna fed with much more power. That imagined power is the <b>EIRP</b> (effective isotropic radiated power). In decibels it is a sum: <b>EIRP (dBm) = P (dBm) + G (dBi)</b>, for a feed with no loss. Regulators limit the EIRP, not just the transmitter\'s power. An antenna also has a <b>polarization</b>, the direction of its electric field. For a simple wire antenna it lies along the wire. Two antennas pass energy well only when their polarizations line up, so a receiving wire works best parallel to the transmitting one.',
     },
     {
       type: 'sim',
@@ -306,15 +308,16 @@ const eirp = {
       answer: (v) => v.p * 10 ** (v.g / 10),
       unit: 'W',
       hint: 'Turn the gain into a factor, G = 10<sup>dBi/10</sup>, and multiply.',
-      solution: (v) => [`G = 10<sup>${v.g}/10</sup> = ${num(10 ** (v.g / 10))}`, `EIRP = ${num(v.p, 'W')} × ${num(10 ** (v.g / 10))} = <b>${num(v.p * 10 ** (v.g / 10), 'W')}</b>`],
+      // four figures for the factor, so 10^0.3 shows as 1.995 and the product reads right
+      solution: (v) => [`G = 10<sup>${v.g}/10</sup> = ${Number((10 ** (v.g / 10)).toPrecision(4))}`, `EIRP = ${num(v.p, 'W')} × ${Number((10 ** (v.g / 10)).toPrecision(4))} = <b>${num(v.p * 10 ** (v.g / 10), 'W')}</b>`],
     },
     {
       type: 'choice',
       text: 'A transmitter uses a vertical wire antenna. The receiver\'s wire antenna is mounted horizontally. What happens?',
-      options: ['Very little signal is received: the polarizations are crossed', 'Nothing changes; polarization doesn\'t matter', 'The signal is twice as strong', 'The air rotates the wave to match, so it works the same'],
+      options: ['Very little signal is received: the polarizations are crossed', 'Nothing changes; polarization doesn\'t matter', 'The signal is twice as strong', 'The same signal arrives, because the distance hasn\'t changed'],
       answer: 0,
       hint: 'A wire antenna responds to the electric field along the wire.',
-      why: 'The transmitted electric field is vertical, and a horizontal wire hardly responds to it. Ideally crossed linear antennas receive nothing. The air barely rotates polarization, so it won\'t fix the mismatch.',
+      why: 'The transmitted electric field is vertical, and a horizontal wire hardly responds to it. Wire antennas pass energy well only when they are lined up, so turn the receiving wire vertical too.',
     },
     {
       type: 'choice',

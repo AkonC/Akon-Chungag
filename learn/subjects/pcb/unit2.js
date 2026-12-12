@@ -18,7 +18,7 @@ const solder = (points) => ({ type: 'area', points, tone: 'ink' });
 const caption = (text) => ({ type: 'text', at: [5, 4.3], text, anchor: 'middle' });
 
 const THT_HOLES = [3, 7];
-const THT_STAGES = ['Plated holes, ringed by pads', 'Leads pushed through the holes', 'Over the wave of molten solder', 'Solder wicks up: joints made'];
+const THT_STAGES = ['Plated holes, ringed by pads', 'Leads pushed through the holes', 'Underside dipped in molten solder', 'Solder wicks up: joints made'];
 const SMD_STAGES = ['Flat pads, no holes', 'Paste printed through a stencil', 'Part placed on the paste', 'Reflowed: pulled into line'];
 
 function thtShapes(n) {
@@ -85,7 +85,7 @@ const assemblySim = {
 };
 
 const ASSEMBLY_TASKS = [
-  { smd: false, n: 2, text: 'a through-hole board <b>passing over the solder wave</b>', solution: 'Surface-mount off, then two steps: leads in, then the wave.' },
+  { smd: false, n: 2, text: 'a through-hole board <b>with its underside in the molten solder</b>', solution: 'Surface-mount off, then two steps: leads in, then the molten solder.' },
   { smd: true, n: 1, text: 'a surface-mount board <b>just after the paste is printed</b>', solution: 'Surface-mount on, then one step: the stencil puts paste on the pads.' },
   { smd: true, n: 2, text: 'a surface-mount part <b>placed but not yet reflowed</b>', solution: 'Surface-mount on, then two steps: paste, then placing the part.' },
 ];
@@ -95,12 +95,12 @@ const thtSmd = {
   title: 'Through-hole and surface-mount',
   sources: [
     { title: PCB, where: '§3.1 Introduction to PCBs (through-hole and surface-mount parts, wave and reflow soldering)', url: PCB_URL },
-    { title: PCB, where: '§1 Introduction (vias versus through-hole pads)', url: PCB_URL },
+    { title: PCB, where: '§1.2 Challenging concepts (vias versus through-hole pads)', url: PCB_URL },
   ],
   steps: [
     {
       type: 'explain',
-      text: 'Parts reach a board in two styles. <b>Through-hole</b> (THT) parts have wire leads that go through drilled holes; each hole is plated and ringed by a copper pad. A factory solders them by <b>wave soldering</b>: the board rides over a wave of molten solder, which wicks up through the holes and joins each lead to its pad. <b>Surface-mount</b> devices (SMDs) have metal terminals that sit on pads with no holes. They are <b>reflow soldered</b>: solder paste (powdered solder mixed with flux) is spread onto the pads through a metal <b>stencil</b>, the parts are placed on the paste, and the board goes through an oven that melts it. As the solder melts, its surface tension tends to pull each part into line with its pads.',
+      text: 'Parts reach a board in two styles. <b>Through-hole</b> (THT) parts have wire leads that go through drilled holes; each hole is plated and ringed by a copper pad. A factory solders them by <b>wave soldering</b>: a conveyor carries the board so its underside just dips into molten solder, which wicks up through the holes and joins each lead to its pad. <b>Surface-mount</b> devices (SMDs) have metal terminals that sit on pads with no holes. They are <b>reflow soldered</b>: solder paste (powdered solder mixed with flux) is spread onto the pads through a metal <b>stencil</b>, the parts are placed on the paste, and the board goes through an oven that melts it. As the solder melts, its surface tension tends to pull each part into line with its pads.',
     },
     {
       type: 'sim',
@@ -114,7 +114,7 @@ const thtSmd = {
       options: ['wave soldering', 'reflow soldering in an oven', 'printing paste through a stencil', 'no solder: the leads are pressed in'],
       answer: 0,
       hint: 'The solder has to get into the holes from underneath.',
-      why: 'In wave soldering the underside skims a wave of molten solder, which wicks up the plated holes around each lead. Reflow, with paste and a stencil, is the surface-mount process.',
+      why: 'In wave soldering the board\'s underside is dipped just into molten solder, which wicks up the plated holes around each lead. Reflow, with paste and a stencil, is the surface-mount process.',
     },
     {
       type: 'choice',
@@ -190,7 +190,7 @@ const footprints = {
   title: 'Footprints',
   sources: [
     { title: PCB, where: '§4.4.3 Installing new schematic symbols and layout footprints', url: PCB_URL },
-    { title: PCB, where: '§3.9 KiCad design example (assigning footprints); §1 Introduction (specifying dimensions and units)', url: PCB_URL },
+    { title: PCB, where: '§3.9 KiCad design example (assigning footprints); §3.5 Basic layout elements (specifying dimensions and units)', url: PCB_URL },
   ],
   steps: [
     {
@@ -320,13 +320,13 @@ const maskSilkRelief = {
   id: 'pcb-u2-l3',
   title: 'Soldermask, silkscreen and thermal reliefs',
   sources: [
-    { title: PCB, where: '§3.2 PCB construction (soldermask, silkscreen); §1 Introduction (vias versus pads)', url: PCB_URL },
+    { title: PCB, where: '§3.2 PCB construction (soldermask, silkscreen); §1.2 Challenging concepts (vias versus pads)', url: PCB_URL },
     { title: PCB, where: '§3.5 Basic layout elements (copper fills, the heat-sink effect, thermal reliefs; designators R1, D1, J1)', url: PCB_URL },
   ],
   steps: [
     {
       type: 'explain',
-      text: 'Two layers go over the copper. <b>Soldermask</b> is an epoxy coating over everything except the pads, so solder can\'t bridge between traces; it also covers the vias, since nothing is soldered to them. <b>Silkscreen</b> is ink printed on top: part outlines and <b>designators</b>, a letter for the kind of part plus a number, like R1 for a resistor, C1 for a capacitor and D1 for a diode or LED. Boards often also have a <b>copper fill</b>, a large area of copper usually tied to ground. A pad joined solidly to a fill is hard to solder by hand: the fill acts as a heat sink and draws the iron\'s heat away. A <b>thermal relief</b> joins the pad to the fill with a few thin spokes across a small gap, so the pad can get hot enough.',
+      text: 'Two layers go over the copper. <b>Soldermask</b> is an epoxy coating over everything except the pads, so solder can\'t bridge between traces; it also covers the vias, since nothing is soldered to them. <b>Silkscreen</b> is ink printed on top: part outlines and <b>designators</b>, a letter for the kind of part plus a number, like R1 for a resistor, C1 for a capacitor and D1 for a diode or LED. Boards often also have a <b>copper fill</b>, a large area of copper, often used as the ground conductor. A pad joined solidly to a fill is hard to solder by hand: the fill acts as a heat sink and draws the iron\'s heat away. A <b>thermal relief</b> joins the pad to the fill with a few thin spokes across a small gap, so the pad can get hot enough.',
       figure: { kind: 'scene', draw: () => layersScene({ copper: true, mask: true, silk: true }) },
     },
     {
@@ -354,10 +354,10 @@ const maskSilkRelief = {
     {
       type: 'choice',
       text: 'Which designator is an LED on the silkscreen most likely to have?',
-      options: ['D1', 'L1', 'R1', 'J1'],
+      options: ['D1', 'C1', 'R1', 'J1'],
       answer: 0,
       hint: 'LED stands for light-emitting diode.',
-      why: 'An LED is a diode, so it gets D. R is for resistors and J for connectors, as on unit 1\'s board; L is for inductors.',
+      why: 'An LED is a light-emitting diode, so it gets D. R is for resistors, C for capacitors and J for connectors, as on unit 1\'s board.',
     },
     {
       type: 'sim-task',
