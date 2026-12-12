@@ -318,7 +318,7 @@ const l3 = {
     {
       type: 'sim-task',
       gen: (rng) => ({ r: pick(rng, [2000, 1500]) }),
-      text: (v) => `<code>total</code> adds the currents of two resistors in parallel across 6 V. Step through until <code>current</code> has just worked out <code>i</code> for the <b>${v.r} Ω</b> resistor. Then press Check.`,
+      text: (v) => `<code>total</code> adds the currents of two resistors in parallel across 6 V. Step through until <code>current</code> has just worked out <code>i</code> for the <b>${v.r} Ω</b> resistor. Then press Check.`,
       sim: traceSim({ lang: 'python', src: stackSrc, frames: stackFrames }),
       goal: { check: (s, c, v) => s.vars['r (in current)'] === String(v.r) && s.vars['i (in current)'] !== undefined },
       hint: 'current runs twice, once per resistor. Watch r (in current) to see which call is running.',

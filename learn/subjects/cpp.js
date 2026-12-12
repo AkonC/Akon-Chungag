@@ -1,7 +1,8 @@
-// C++: Units 1 (first programs) and 2 (Control flow) are playable;
+// C++: Units 1 (first programs), 2 (Control flow) and 3 (Functions) are playable;
 // later units are "Coming soon".
 import unit1 from './cpp/unit1.js';
 import unit2 from './cpp/unit2.js';
+import unit3 from './cpp/unit3.js';
 export default {
   id: 'cpp',
   title: 'C++',
@@ -10,7 +11,7 @@ export default {
   units: [
     unit1,
     unit2,
-    { id: 'cpp-u3', title: 'Functions', lessons: [] },
+    unit3,
     { id: 'cpp-u4', title: 'Arrays & vectors', lessons: [] },
     { id: 'cpp-u5', title: 'Pointers & references', lessons: [] },
     { id: 'cpp-u6', title: 'Classes', lessons: [] },
