@@ -6,6 +6,9 @@ const MAX_SPEED = 160; // viewBox units per second
 const DOT_GAP = 20;
 const SYMBOL = 40; // length of the symbol in the middle of a part
 
+// Every part symbol the schematic can draw; layoutProblems reports any other name.
+export const SYMBOLS = new Set(['resistor', 'battery', 'isource', 'bulb', 'switch', 'led', 'diode', 'zener', 'opamp']);
+
 export function polylineLength(pts) {
   let len = 0;
   for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
@@ -71,11 +74,16 @@ function drawSymbol(g, draw, len) {
     el('circle', { cx: s1, cy: 0, r: 3.5, ...wire }, g);
     // the lever pivots at the left contact: flat when closed, raised when open
     return el('line', { x1: s0, y1: 0, x2: s1, y2: 0, ...wire, class: 'sch-lever' }, g);
-  } else if (draw === 'led') {
-    const t0 = s0 + 8, t1 = s1 - 8; // triangle from t0 to t1, pointing from a to b
+  } else if (draw === 'led' || draw === 'diode' || draw === 'zener') {
+    const t0 = s0 + 8, t1 = s1 - 8; // triangle from t0 to t1, pointing from a (anode) to b (cathode)
     lead(0, t0); lead(t1, len);
     el('polygon', { points: `${t0},-11 ${t0},11 ${t1},0`, ...wire, 'stroke-linejoin': 'round' }, g);
+    if (draw === 'zener') { // the cathode bar with its ends bent, one each way
+      el('polyline', { points: `${t1 - 5},-15 ${t1},-11 ${t1},11 ${t1 + 5},15`, ...wire, 'stroke-linejoin': 'round' }, g);
+      return null;
+    }
     el('line', { x1: t1, y1: -11, x2: t1, y2: 11, ...wire }, g);
+    if (draw === 'diode') return null;
     for (const dx of [-2, 6]) { // two little arrows for the light it gives off
       const x = (t0 + t1) / 2 + dx;
       el('polyline', { points: `${x},-14 ${x + 7},-23`, ...wire, 'stroke-width': 1.6 }, g);
@@ -170,7 +178,7 @@ export function createSchematic(container, layout, { dotScale = 8000, maxBulbW =
         x: mx + px * 26, y: my + py * 26 + 5, 'text-anchor': anchor, class: 'sch-label', fill: 'var(--text, #f8fafc)',
         'font-size': 14,
       }, textLayer);
-      if (['switch', 'led'].includes(p.draw)) labels[p.el].textContent = p.text ?? p.el;
+      if (['switch', 'led', 'diode', 'zener'].includes(p.draw)) labels[p.el].textContent = p.text ?? p.el;
     }
   }
 

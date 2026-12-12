@@ -3,6 +3,7 @@
 import { solveDC } from './solver.js';
 import { evaluate, logicControls } from './logic.js';
 import { resolve } from './lesson-run.js';
+import { SYMBOLS } from './schematic.js';
 
 export const simKind = (sim) => sim.kind ?? 'circuit';
 
@@ -42,5 +43,6 @@ export function layoutProblems(sim, vals) {
   const layout = resolve(sim.layout, vals);
   const have = new Set(sim.build(startCtrl(simControls(sim, vals)), vals).elements.map((e) => e.id));
   const named = [...layout.parts.map((p) => p.el), ...layout.wires.flatMap((w) => (w.flow ?? []).map((f) => f.el))];
-  return [...new Set(named.filter((id) => !have.has(id)))];
+  const unknown = layout.parts.filter((p) => !SYMBOLS.has(p.draw)).map((p) => `${p.el}: unknown symbol ${p.draw}`);
+  return [...new Set(named.filter((id) => !have.has(id))), ...unknown];
 }

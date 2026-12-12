@@ -74,3 +74,19 @@ test('layoutProblems names layout parts and flows the circuit does not have', ()
   const typo = { ...sim, build: (c) => ({ elements: [sim.build(c).elements[0], { ...sim.build(c).elements[1], id: 'R2' }] }) };
   assert.deepEqual(layoutProblems(typo, {}), ['R1']);
 });
+
+test('layoutProblems reports a part whose symbol the schematic cannot draw', () => {
+  const withDraw = (draw) => {
+    const L = seriesLoop();
+    return {
+      layout: { ...L, parts: L.parts.map((p) => (p.el === 'R1' ? { ...p, draw } : p)) },
+      controls: [{ id: 'V', label: 'V', min: 1, max: 2, step: 1, value: 1, unit: 'V' }],
+      build: (c) => ({ elements: [
+        { id: 'V1', type: 'V', n1: 'a', n2: 'gnd', value: c.V },
+        { id: 'R1', type: 'R', n1: 'a', n2: 'gnd', value: 100 }] }),
+    };
+  };
+  assert.deepEqual(layoutProblems(withDraw('resistr'), {}), ['R1: unknown symbol resistr']);
+  assert.deepEqual(layoutProblems(withDraw('diode'), {}), []);
+  assert.deepEqual(layoutProblems(withDraw('zener'), {}), []);
+});
