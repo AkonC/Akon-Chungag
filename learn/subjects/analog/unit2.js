@@ -187,7 +187,7 @@ const clippers = {
     {
       type: 'numeric',
       gen: (rng) => ({ a: pick(rng, [3, 5]), b: pick(rng, [2, 4]) }),
-      text: (v) => `A dual clipper uses silicon diodes with a ${fmt(v.a, 'V')} bias on the positive side and ${fmt(v.b, 'V')} on the negative side. A 12 V peak sine goes in. What is the output’s <b>peak-to-peak</b> voltage?`,
+      text: (v) => `A dual clipper uses silicon diodes with a ${fmt(v.a, 'V')} bias on the positive side and ${fmt(v.b, 'V')} on the negative side. A 10 V peak sine goes in. What is the output’s <b>peak-to-peak</b> voltage?`,
       answer: (v) => v.a + KNEE + v.b + KNEE,
       unit: 'V',
       hint: 'Find each clip level, then the distance from the bottom one to the top one.',

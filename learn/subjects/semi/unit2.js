@@ -60,12 +60,12 @@ const depletion = {
   steps: [
     {
       type: 'explain',
-      text: 'Join a piece of <b>P-type</b> silicon (holes are its majority carriers) to <b>N-type</b> (free electrons). Near the junction, free electrons from the N side fall into holes on the P side. That leaves a thin <b>depletion region</b> with no free carriers, only fixed charged atoms (− on the P side, + on the N side).',
+      text: 'Make one crystal of silicon that is <b>P-type</b> (holes are its majority carriers) at one end and <b>N-type</b> (free electrons) at the other. Two separate pieces pressed together won’t do: the junction is formed inside a single crystal when the part is made. Near the junction, free electrons from the N side fall into holes on the P side. That leaves a thin <b>depletion region</b> with no free carriers, only fixed charged atoms (− on the P side, + on the N side).',
       figure: { kind: 'scene', draw: () => junctionScene(STEPS) },
     },
     {
       type: 'sim',
-      text: 'The two pieces have just touched. Let carriers cross until the region stops growing. (In a real junction this happens almost at once.)',
+      text: 'The junction has just been formed. Let carriers cross until the region stops growing.',
       sim: crossSim,
       goal: { check: (s, c) => c.n === STEPS, done: 'The charged region now builds a voltage, the <b>barrier potential</b>, that stops any more electrons crossing: about 0.7 V for silicon.' },
     },
@@ -141,11 +141,14 @@ const biasSim = {
 const bias = {
   id: 'semi-u2-l2',
   title: 'Bias and breakdown',
-  sources: [{ title: FIORE, where: '§2.2 The PN Junction', url: FIORE_22 }],
+  sources: [
+    { title: FIORE, where: '§2.2 The PN Junction', url: FIORE_22 },
+    { title: LIEC3, where: 'ch. 3, “Introduction”', url: SEMI3_URL },
+  ],
   steps: [
     {
       type: 'explain',
-      text: '<b>Forward bias</b> (P side more positive) pushes carriers into the depletion region and shrinks it; past the barrier, current rises steeply. <b>Reverse bias</b> pulls carriers away and widens the region, so almost no current flows: ideally an open circuit. Push the reverse voltage far enough, though, and the junction <b>breaks down</b> and conducts. (The region’s width is drawn to show the trend, not to scale.)',
+      text: '<b>Forward bias</b> (P side more positive) pushes carriers toward the junction and makes the depletion region thinner; once the barrier is overcome, it collapses and current rises steeply. <b>Reverse bias</b> pulls carriers away and widens the region, so almost no current flows: ideally an open circuit. Push the reverse voltage far enough, though, and the junction <b>breaks down</b> and conducts. (The region’s width is drawn to show the trend, not to scale.)',
       figure: { kind: 'scene', draw: () => biasScene(0) },
     },
     {

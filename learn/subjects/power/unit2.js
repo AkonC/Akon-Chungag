@@ -66,7 +66,7 @@ const boost = {
   steps: [
     {
       type: 'explain',
-      text: 'A <b>boost converter</b> raises a DC voltage, much as a step-up transformer does for AC. The switch charges an inductor from the input; when it opens, the inductor’s voltage adds to the input’s and pushes current through a diode into the output capacitor. With a light load, <b>V<sub>out</sub> = V<sub>in</sub> / (1 − D)</b>.',
+      text: 'A <b>boost converter</b> raises a DC voltage, much as a step-up transformer does for AC. While the switch is on, the input stores energy in an inductor. When it turns off, the inductor gives that energy up at a higher voltage, through a diode into the output capacitor (the diode also stops the capacitor emptying back through the switch). With a light load, <b>V<sub>out</sub> = V<sub>in</sub> / (1 − D)</b>.',
       figure: { kind: 'scene', draw: () => boostScene(0.5) },
     },
     {
@@ -252,7 +252,7 @@ const inverting = {
       options: ['An inverting buck-boost', 'A buck', 'A boost', 'A linear regulator'],
       answer: 0,
       hint: 'Which one flips the polarity?',
-      why: 'Buck and boost converters keep the input’s polarity. Only the inverting converter can make a negative output from a positive supply.',
+      why: 'Buck and boost converters and linear regulators keep the input’s polarity. Of these four, only the inverting buck-boost makes a negative output from a positive supply. (The Ćuk converter, not covered here, inverts too.)',
     },
     {
       type: 'numeric',
