@@ -139,6 +139,17 @@ function checkStep(step, vals) {
   for (const sim of [step.figure, step.sim].filter(Boolean)) {
     assert.ok(['circuit', 'scene', 'logic', 'program'].includes(simKind(sim)), `unknown sim kind ${sim.kind}`);
     if (simKind(sim) === 'logic') assert.deepEqual(validateLogic(resolve(sim.circuit, vals)), [], 'logic circuit');
+    // a pad's tap area is 52 × 44 (viewBox units, 84 per column, 52 per row): two that
+    // overlap steal each other's taps
+    if (simKind(sim) === 'logic') {
+      const ins = resolve(sim.circuit, vals).inputs;
+      for (const [j, a] of ins.entries()) {
+        for (const b of ins.slice(j + 1)) {
+          const apart = Math.abs(a.at[0] - b.at[0]) * 84 >= 52 || Math.abs(a.at[1] - b.at[1]) * 52 >= 44;
+          assert.ok(apart, `pads ${a.id} and ${b.id} overlap`);
+        }
+      }
+    }
     // a truth table lists outputs by inputs alone, which a circuit with memory doesn't have
     if (isSequential(sim, vals)) assert.equal(sim.table, undefined, 'a sequential circuit has no truth table');
     assert.deepEqual(layoutProblems(sim, vals), [], 'layout names elements its circuit lacks');

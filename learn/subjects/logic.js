@@ -1,7 +1,8 @@
-// Digital Logic: Units 1 (Gates) and 2 (Boolean algebra & K-maps) are playable;
-// later units are "Coming soon".
+// Digital Logic: Units 1 (Gates), 2 (Boolean algebra & K-maps) and 3 (Latches &
+// flip-flops) are playable; later units are "Coming soon".
 import unit1 from './logic/unit1.js';
 import unit2 from './logic/unit2.js';
+import unit3 from './logic/unit3.js';
 
 export default {
   id: 'logic',
@@ -11,7 +12,7 @@ export default {
   units: [
     unit1,
     unit2,
-    { id: 'logic-u3', title: 'Latches & flip-flops', lessons: [] },
+    unit3,
     { id: 'logic-u4', title: 'Counters & state machines', lessons: [] },
   ],
 };
