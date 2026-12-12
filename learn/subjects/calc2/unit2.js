@@ -248,7 +248,7 @@ const numintScene = (mid, n) => {
 const numintSim = {
   kind: 'scene',
   controls: [
-    { type: 'toggle', id: 'mid', label: 'Midpoint rule (off: trapezoid)', value: false },
+    { type: 'toggle', id: 'mid', label: 'Midpoint rule', value: false },
     { id: 'n', label: 'subintervals n', min: 1, max: 12, step: 1, value: 1, unit: '' },
   ],
   compute: (c) => ({ est: estimate(c.mid, c.n), err: ruleError(c.mid, c.n) }),
@@ -279,7 +279,7 @@ const numerical = {
     },
     {
       type: 'sim',
-      text: 'Estimate ∫₁² dx/x, whose exact value is ln 2. Switch rules and add strips until the <b>error is under 0.003</b>.',
+      text: 'Estimate ∫₁² dx/x, whose exact value is ln 2. The switch picks the midpoint rule (off, it uses the trapezoid rule). Switch rules and add strips until the <b>error is under 0.003</b>.',
       sim: numintSim,
       goal: {
         check: (s) => s.err < GOAL_ERR,

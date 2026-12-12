@@ -182,7 +182,7 @@ try {
   assert.equal(await page.locator('.tile .soon').count(), 0);
   const caTile = page.locator('a.tile[href="#subject-ca"]');
   // lessons per subject: two units of 3 where unit 2 is built, else one
-  const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']);
+  const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const total = (id) => (TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
@@ -449,6 +449,30 @@ try {
     await page.locator('.step-text').waitFor();
     assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u2`, `${id}-u2 Practice opens`);
   }
+  // 3i6. The calculus and physics second units play to the end. The numerical-integration
+  // sim switches to the midpoint rule ({ flip: 0 }) before setting n.
+  const stage10Units = {
+    'calc1-u2-l1': [Math.PI], 'calc1-u2-l2': [0.1], 'calc1-u2-l3': [3],
+    'calc2-u2-l1': [1.2], 'calc2-u2-l2': [3.2], 'calc2-u2-l3': [{ flip: 0 }, 4],
+    'calc3-u2-l1': [135], 'calc3-u2-l2': [{ i: 0, v: 0 }, { i: 1, v: 0 }], 'calc3-u2-l3': [{ i: 0, v: 0.2 }, { i: 1, v: 0 }],
+    'phys-u2-l1': [{ i: 1, v: 10 }], 'phys-u2-l2': [5], 'phys-u2-l3': [40],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage10Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
+  for (const id of ['calc1', 'calc2', 'calc3', 'phys']) {
+    await page.goto(`${BASE}#subject-${id}`);
+    await page.locator('.unit-card').first().waitFor();
+    assert.equal(await page.locator('.unit-card').nth(1).locator('a.lesson').count(), 3, `${id} unit 2 is playable`);
+    await page.goto(`${BASE}#practice-${id}-u2`);
+    await page.locator('.step-text').waitFor();
+    assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u2`, `${id}-u2 Practice opens`);
+  }
   await page.goto(BASE);
   await page.locator('.tile').first().waitFor();
 
@@ -706,8 +730,10 @@ try {
   assert.equal(await playLesson(narrow, 'arch-u2-l3', { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
   assert.ok(await fits(), 'ALU sim fits at 320px');
   await shot(narrow, 'alu-320');
-  // the speed–torque chart, the antenna pattern and the classifier threshold fit at 320 px
-  for (const [id, name] of [['robo-u2-l2', 'speed-torque'], ['rf-u2-l2', 'pattern'], ['ai-u2-l3', 'threshold']]) {
+  // the speed–torque chart, the antenna pattern, the classifier threshold, the parts picture,
+  // the trapezoid chart, the gradient map and the energy bars fit at 320 px
+  for (const [id, name] of [['robo-u2-l2', 'speed-torque'], ['rf-u2-l2', 'pattern'], ['ai-u2-l3', 'threshold'],
+    ['calc2-u2-l2', 'parts'], ['calc2-u2-l3', 'trapezoid'], ['calc3-u2-l2', 'gradient'], ['phys-u2-l2', 'energy-bars']]) {
     assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);

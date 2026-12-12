@@ -130,7 +130,7 @@ const dropScene = (y) => {
     shapes: [
       { type: 'line', from: [-0.5, 0], to: [4, 0], tone: 'muted' },
       { type: 'line', from: [0.4, H], to: [3.2, H], tone: 'muted', dash: true, width: 1 },
-      { type: 'text', at: [0.4, H], text: '10 m', dy: -6, tone: 'muted' },
+      { type: 'text', at: [-0.4, H], text: '10 m', dy: -6, tone: 'muted' },
       { type: 'circle', at: [1.8, y + 0.3], tone: 'amber' },
       bar(5.6, s.U, 'accent'),
       bar(8, s.K, 'right'),
