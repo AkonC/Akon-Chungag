@@ -332,3 +332,74 @@ of the first round; this round adds one more unit per subject and nothing else.
 - Each unit's three lesson topics (listed in that stage's plan).
 - Switching Calculus and Physics away from OpenStax for new lessons; their
   unit 1 lessons still cite OpenStax and are not re-checked.
+
+## Round 3: third units, matched to Temple ECE (added 2026-12-12)
+
+Akon asked for third units in every subject, "relevant to ece coursework", using Temple's
+site to check. Same rules as round 2: one more unit per subject, 3 lessons of 5–9 steps,
+a live sim or sim-task in each lesson, our own words and numbers, cited sections, no book
+problems, and the same content tests. A third unit builds on units 1 and 2 and doesn't
+re-teach them.
+
+**Temple pages read** (Undergraduate Bulletin, `bulletin.temple.edu`, added to the
+environment with Akon's approval): the ECE course list (`/courses/ece/`) and the BSECE
+plans for the Electrical and Computer Engineering concentrations. Facts used:
+- Year 2: ECE 2342 Circuits and Electronics I (KVL/KCL, phasors, Thevenin, op amps),
+  ECE 2352 Circuits and Electronics II (diodes, BJTs, FETs, biasing, amplifiers),
+  ECE 2612 Digital Circuit Design (combinational and sequential logic, state machines,
+  Verilog), ECE 1111 Engineering Computation I (loops, subroutines, scope, pointers),
+  ENGR 2011 (linear algebra, complex numbers), MATH 2041 Differential Equations I.
+- Year 3: ECE 3516 Signals and Systems, ECE 3612 Processor Systems (AVR assembly and C,
+  addressing modes, stack, interrupts, timers, PWM, A/D), ECE 3822 (Python, Java).
+- Year 4 and electives: ECE 3712 Electromagnetic Fields and Waves (Coulomb, Gauss,
+  transmission lines), ECE 3614 PCB Design (KiCad, 1- and 2-layer routing), ECE 3432
+  Robotic Control using ROS (motor drive, sensors, autonomous movement), ECE 4527 Machine
+  Learning and Pattern Recognition, ECE 4722 Power Electronics (rectification, converters).
+- Maths and science: MATH 1041/1042 (Calculus I and II), PHYS 1061/1062. Calculus III is
+  not in the BSECE plan, but ECE 3712 uses its integrals.
+
+**Unit 3 per subject** (unit titles are the existing placeholders; lesson topics are planned
+and each stage's plan pins them):
+
+| Subject | Unit 3 | Temple course it serves | Lessons |
+|---|---|---|---|
+| Circuit Analysis | Nodal & mesh | ECE 2342 | node-voltage, mesh-current, superposition |
+| Electronics | Transistors as switches | ECE 1012, 2352 | the transistor switch, sizing the base resistor, flyback diode |
+| Semiconductors | BJTs | ECE 2352, 3312 | inside an npn, collector curves, I_C vs V_BE |
+| Analog | BJT amplifiers | ECE 2352 | voltage-divider bias, small-signal r′e, common-emitter gain |
+| Power | Rectifiers | ECE 1012, 4722 | half-wave, full-wave bridge, filter capacitor and ripple |
+| Digital Logic | Latches & flip-flops | ECE 2612 | SR latch, D latch and flip-flop, toggling and dividing by two |
+| Architecture | Registers & memory | ECE 3612 | registers, memory addresses, the stack |
+| Embedded | Analog input | ECE 3612 | ADC resolution, reading a sensor, sampling rate |
+| Python | Functions | ECE 1111, 3822 | def and return, parameters and defaults, scope |
+| C++ | Functions | ECE 1111 | declaring and calling, value vs reference, scope |
+| Robotics | Kinematics | ECE 3432, 1012 | wheel speed, differential drive, odometry |
+| RF & Wireless | Transmission lines | ECE 3712, 3722 | characteristic impedance, reflection, SWR |
+| AI & ML | Neural networks | ECE 4527 | a neuron, a hidden layer (XOR), backpropagation |
+| PCB Design | Routing & ground planes | ECE 3614 | trace width and current, vias and two layers, ground planes |
+| Calculus I | Using derivatives | MATH 1041 + ECE 2342 | maxima (maximum power), related rates, linear approximation |
+| Calculus II | Using integrals | MATH 1042 + ECE 2342 | charge from current, average value, RMS |
+| Calculus III | Multiple integrals | ECE 3712 | double sums, iterated integrals, polar (charge on a disk) |
+| Physics | Electric fields | PHYS 1062, ECE 3712 | Coulomb's law, field of point charges, uniform field and potential |
+
+- **Build order:** four stages, like round 2: 11 circuits (CA, EL, Semi, Analog, Power);
+  12 digital and code (Logic, Arch, Embedded, Python, C++); 13 advanced (Robotics, RF,
+  AI, PCB); 14 maths and physics.
+- **One engine change in stage 11:** the solver gets an npn BJT (cutoff, forward-active
+  with I_C = β·I_B and V_BE = 0.7 V, saturation with V_CE(sat) = 0.2 V) and the schematic an
+  npn symbol, because three circuit units need a transistor in a live circuit. These are
+  the textbook large-signal approximations (Fiore ch. 4), said out loud in the lessons.
+- **Sources stay free and readable here**, never OpenStax. Stage 11 uses Kuphaldt's LIEC
+  (Vol. I ch. 10, Vol. III ch. 3–4) and Fiore's *Semiconductor Devices* (ch. 3, 4, 5, 7).
+  Each later stage's plan names its own.
+
+### Calls made without Akon's input (round 3)
+
+- Keeping every placeholder unit title; Temple's sequence already matches them.
+- Each unit's three lesson topics above, picked for the Temple course listed.
+- Robotics "Kinematics" covers a wheeled robot (ECE 3432 and the ECE 1012 robot car),
+  not more arm maths, since unit 1 already has a two-link arm.
+- Electronics teaches the BJT switch and the flyback diode, not a MOSFET switch; MOSFETs
+  stay with the later "MOSFETs" units.
+- Calculus III keeps "Multiple integrals" though Temple's BSECE doesn't require Calc III,
+  and points it at ECE 3712 (charge from a density).
