@@ -706,8 +706,8 @@ try {
   assert.equal(await playLesson(narrow, 'arch-u2-l3', { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
   assert.ok(await fits(), 'ALU sim fits at 320px');
   await shot(narrow, 'alu-320');
-  // the antenna pattern and the classifier threshold fit at 320 px
-  for (const [id, name] of [['rf-u2-l2', 'pattern'], ['ai-u2-l3', 'threshold']]) {
+  // the speed–torque chart, the antenna pattern and the classifier threshold fit at 320 px
+  for (const [id, name] of [['robo-u2-l2', 'speed-torque'], ['rf-u2-l2', 'pattern'], ['ai-u2-l3', 'threshold']]) {
     assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);

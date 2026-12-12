@@ -293,7 +293,7 @@ const measuring = {
     {
       type: 'numeric',
       gen: (rng) => ({ c: pick(rng, COUNTS), w: pick(rng, WHICH) }),
-      text: (v) => `A classifier's confusion matrix has TP = ${v.c.tp}, FP = ${v.c.fp}, FN = ${v.c.fn} and TN = ${v.c.tn}. What is its <b>${v.w.k}</b>?`,
+      text: (v) => `A classifier's confusion matrix has TP = ${v.c.tp}, FP = ${v.c.fp}, FN = ${v.c.fn} and TN = ${v.c.tn}. What is its <b>${v.w.k}</b>, as a decimal (like 0.5)?`,
       answer: (v) => metrics(v.c)[v.w.k],
       unit: '',
       hint: 'Accuracy = (TP + TN)/total, recall = TP/(TP + FN), precision = TP/(TP + FP).',

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { softmax, crossEntropy, confusion, metrics } from '../subjects/ai/unit2.js';
+import unit2, { softmax, crossEntropy, confusion, metrics } from '../subjects/ai/unit2.js';
 
 const closeAll = (a, b, tol = 1e-4) => b.forEach((x, k) => assert.ok(Math.abs(a[k] - x) < tol, `${a} ≠ ${b}`));
 
@@ -27,4 +27,10 @@ test('confusion counts a score equal to the threshold as positive', () => {
 
 test('metrics reports 0, not NaN, when nothing is predicted positive', () => {
   assert.deepEqual(metrics({ tp: 0, fp: 0, fn: 3, tn: 7 }), { accuracy: 0.7, precision: 0, recall: 0 });
+});
+
+test('the confusion-matrix question asks for a decimal, since the checker cannot read 85%', () => {
+  const step = unit2.lessons[2].steps.find((s) => s.type === 'numeric');
+  const v = { c: { tp: 40, fp: 10, fn: 5, tn: 45 }, w: { k: 'accuracy', how: () => '' } };
+  assert.match(step.text(v), /as a decimal/);
 });
