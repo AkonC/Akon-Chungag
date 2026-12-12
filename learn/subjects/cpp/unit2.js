@@ -258,6 +258,16 @@ const l3 = {
       why: 'The body runs for i = 0, 2 and 4. Then i becomes 6, i < 5 is false, and the loop ends before printing it.',
     },
     {
+      type: 'choice',
+      asks: 'output',
+      text: 'What does this program print?',
+      listing: cpp(program('int i = 3;\nwhile (i > 5) {\n  cout << i << endl;\n  i = i - 1;\n}\ncout << "done" << endl;')),
+      options: ['done', '3\ndone', '3', '(nothing)'],
+      answer: 0,
+      hint: 'A while loop tests its condition before the first pass, too.',
+      why: 'i starts at 3, so i > 5 is false the very first time it is tested. The body never runs, and only the line after the loop prints “done”.',
+    },
+    {
       type: 'sim',
       text: 'This loop prints the squares from 1 up to n². Move the slider to change <code>n</code>. Make it print <b>1 4 9 16 25 36</b>.',
       sim: {

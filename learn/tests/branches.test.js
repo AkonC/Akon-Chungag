@@ -32,3 +32,10 @@ test('every highlighted line in a C++ program view is the cout that prints', () 
   }
   assert.ok(checked > 0, 'no highlighted program views found');
 });
+
+test('cpp-u2-l3 asks what a while loop prints when its condition is false from the start', () => {
+  const l3 = cppUnit2.lessons.find((l) => l.id === 'cpp-u2-l3');
+  const q = l3.steps.find((s) => s.type === 'choice' && s.asks === 'output' && /while \(i > 5\)/.test(s.listing?.src ?? ""));
+  assert.ok(q, 'an output question with a loop that starts false');
+  assert.equal(q.options[q.answer], 'done', 'only the line after the loop prints');
+});
