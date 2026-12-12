@@ -175,7 +175,10 @@ const GRAD_TASKS = [[2, 8], [-4, 4], [2, -4]];
 const gradient = {
   id: 'calc3-u2-l2',
   title: 'The gradient',
-  sources: [{ title: BOOK, where: '§10.6 Directional Derivatives and the Gradient', url: URL }],
+  sources: [
+    { title: BOOK, where: '§10.6 Directional Derivatives and the Gradient', url: URL },
+    { title: BOOK, where: '§10.7 Optimization (critical points)', url: URL },
+  ],
   steps: [
     {
       type: 'explain',

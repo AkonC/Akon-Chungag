@@ -329,7 +329,7 @@ const workLesson = {
       options: ['None: the force is at right angles to the motion', 'mg times the distance walked', 'It depends on how fast you walk', 'A negative amount'],
       answer: 0,
       hint: 'cos 90° = 0.',
-      why: 'W = F d cos 90° = 0: the bag\'s energy doesn\'t change. Your arms still tire because muscles use energy internally to hold a load.',
+      why: 'W = F d cos 90° = 0. That fits: the bag\'s speed and height don\'t change, so neither does its energy.',
     },
     {
       type: 'sim-task',
