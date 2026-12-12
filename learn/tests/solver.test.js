@@ -167,3 +167,83 @@ test('a part cut off from current reads exactly zero, not round-off', () => {
   const big = solveDC({ elements: [V('V1', 'a', 'gnd', 10), R('R1', 'a', 'm', 1e13), R('R2', 'm', 'gnd', 1e13)] });
   assert.ok(near(big.i.R1, 5e-13));
 });
+
+// ---- npn BJT ----
+// V_CC 9 V → R_C 470 Ω → collector; V_in → R_B 10 kΩ → base; emitter to ground; β = 100.
+const bjtSwitch = (vin, beta = 100) => ({ elements: [
+  { id: 'VCC', type: 'V', n1: 'vcc', n2: 'gnd', value: 9 },
+  { id: 'RC', type: 'R', n1: 'vcc', n2: 'c', value: 470 },
+  { id: 'VIN', type: 'V', n1: 'in', n2: 'gnd', value: vin },
+  { id: 'RB', type: 'R', n1: 'in', n2: 'b', value: 10000 },
+  { id: 'Q1', type: 'Q', c: 'c', b: 'b', e: 'gnd', beta } ] });
+
+test('BJT in cutoff: below 0.7 V of base drive nothing flows', () => {
+  const s = solveDC(bjtSwitch(0.5));
+  assert.equal(s.mode.Q1, 'cutoff');
+  assert.equal(s.i.Q1, 0);
+  assert.equal(s.i['Q1.b'], 0);
+  assert.ok(close(s.vd.Q1, 9));
+});
+
+test('BJT in the active region: I_C = β·I_B', () => {
+  const s = solveDC(bjtSwitch(1.5));
+  assert.equal(s.mode.Q1, 'active');
+  assert.ok(close(s.i['Q1.b'], 0.08e-3));
+  assert.ok(close(s.i.Q1, 8e-3));
+  assert.ok(close(s.vd['Q1.b'], 0.7));
+  assert.ok(close(s.vd.Q1, 9 - 8e-3 * 470));
+  assert.ok(close(s.p.Q1 + s.p['Q1.b'], s.vd.Q1 * 8e-3 + 0.7 * 0.08e-3));
+});
+
+test('BJT in saturation: V_CE = 0.2 V and the load sets I_C', () => {
+  const s = solveDC(bjtSwitch(4));
+  assert.equal(s.mode.Q1, 'saturation');
+  assert.ok(close(s.vd.Q1, 0.2));
+  assert.ok(close(s.i.Q1, 8.8 / 470));
+  assert.ok(close(s.i['Q1.b'], 3.3e-4));
+});
+
+test('BJT never goes below V_CE(sat) or above β·I_B across the base-drive range', () => {
+  for (let k = 0; k <= 40; k++) {
+    const s = solveDC(bjtSwitch(k / 10));
+    assert.ok(s.vd.Q1 >= 0.2 - 1e-9, `V_CE at ${k / 10} V`);
+    assert.ok(s.i.Q1 <= 100 * s.i['Q1.b'] + 1e-12, `I_C at ${k / 10} V`);
+    assert.ok(s.i.Q1 >= 0 && s.i['Q1.b'] >= 0);
+  }
+});
+
+test('BJT voltage-divider bias solves with the base current included', () => {
+  const s = solveDC({ elements: [
+    { id: 'VCC', type: 'V', n1: 'vcc', n2: 'gnd', value: 12 },
+    { id: 'R1', type: 'R', n1: 'vcc', n2: 'b', value: 17000 },
+    { id: 'R2', type: 'R', n1: 'b', n2: 'gnd', value: 4700 },
+    { id: 'RC', type: 'R', n1: 'vcc', n2: 'c', value: 2200 },
+    { id: 'RE', type: 'R', n1: 'e', n2: 'gnd', value: 1000 },
+    { id: 'Q1', type: 'Q', c: 'c', b: 'b', e: 'e', beta: 150 } ] });
+  assert.equal(s.mode.Q1, 'active');
+  assert.ok(Math.abs(s.vd.Q1 - 6.095) < 1e-3, `V_CE ${s.vd.Q1}`);
+  assert.ok(close(s.i.RE, s.i.Q1 + s.i['Q1.b']));
+});
+
+test('BJT in cutoff with its collector fed only through an LED solves to zero', () => {
+  const s = solveDC({ elements: [
+    { id: 'VCC', type: 'V', n1: 'vcc', n2: 'gnd', value: 9 },
+    { id: 'RC', type: 'R', n1: 'vcc', n2: 'k', value: 470 },
+    { id: 'D1', type: 'D', n1: 'k', n2: 'c', vf: 2 },
+    { id: 'Q1', type: 'Q', c: 'c', b: 'b', e: 'gnd', beta: 100 },
+    { id: 'RB', type: 'R', n1: 'b', n2: 'gnd', value: 10000 } ] });
+  assert.equal(s.mode.Q1, 'cutoff');
+  assert.equal(s.i.Q1, 0);
+  assert.equal(s.i.D1, 0);
+});
+
+test('an LED behind an open switch solves: no current, and the gap takes the rest', () => {
+  const s = solveDC({ elements: [
+    { id: 'VCC', type: 'V', n1: 'vcc', n2: 'gnd', value: 9 },
+    { id: 'RC', type: 'R', n1: 'vcc', n2: 'k', value: 470 },
+    { id: 'D1', type: 'D', n1: 'k', n2: 'c', vf: 2 },
+    { id: 'S1', type: 'S', n1: 'c', n2: 'gnd', closed: false } ] });
+  assert.equal(s.i.D1, 0);
+  assert.equal(s.i.RC, 0);
+  assert.ok(close(s.vd.S1, 7));
+});

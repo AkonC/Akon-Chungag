@@ -7,7 +7,7 @@ const DOT_GAP = 20;
 const SYMBOL = 40; // length of the symbol in the middle of a part
 
 // Every part symbol the schematic can draw; layoutProblems reports any other name.
-export const SYMBOLS = new Set(['resistor', 'battery', 'isource', 'bulb', 'switch', 'led', 'diode', 'zener', 'opamp']);
+export const SYMBOLS = new Set(['resistor', 'battery', 'isource', 'bulb', 'switch', 'led', 'diode', 'zener', 'opamp', 'npn']);
 
 export function polylineLength(pts) {
   let len = 0;
@@ -101,6 +101,12 @@ export function opampPins(part) {
   return { minus: part.flip ? bottom : top, plus: part.flip ? top : bottom, out: [x + 36, y] };
 }
 
+// An npn transistor's pins, from its centre: base on the left, collector up, emitter down.
+export function npnPins(part) {
+  const [x, y] = part.at;
+  return { b: [x - 30, y], c: [x + 12, y - 32], e: [x + 12, y + 32] };
+}
+
 function prefersReducedMotion() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -156,6 +162,20 @@ export function createSchematic(container, layout, { dotScale = 8000, maxBulbW =
       if (p.label !== false) labels[p.el] = textAt(x, y + 46, p.text ?? p.el);
       continue;
     }
+    if (p.draw === 'npn') {
+      const [x, y] = p.at, pins = npnPins(p);
+      const wire = { stroke: 'var(--wire, #94a3b8)', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+      el('circle', { cx: x + 2, cy: y, r: 21, ...wire, 'stroke-width': 1.6 }, partLayer);
+      el('line', { x1: pins.b[0], y1: y, x2: x - 6, y2: y, ...wire }, partLayer); // base lead
+      el('line', { x1: x - 6, y1: y - 13, x2: x - 6, y2: y + 13, ...wire, 'stroke-width': 4 }, partLayer); // base bar
+      el('polyline', { points: `${x - 6},${y - 6} ${pins.c[0]},${y - 18} ${pins.c[0]},${pins.c[1]}`, ...wire }, partLayer);
+      el('polyline', { points: `${x - 6},${y + 6} ${pins.e[0]},${y + 18} ${pins.e[0]},${pins.e[1]}`, ...wire }, partLayer);
+      // the emitter arrow points out, the way conventional current leaves
+      const [ax, ay] = [x + 6, y + 14];
+      el('polygon', { points: `${ax + 6},${ay + 4} ${ax - 4},${ay + 3} ${ax + 1},${ay - 5}`, ...wire, fill: 'var(--wire, #94a3b8)' }, partLayer);
+      if (p.label !== false) labels[p.el] = textAt(x + 28, y + 5, p.text ?? p.el, 'start');
+      continue;
+    }
     const [ax, ay] = p.a, [bx, by] = p.b;
     const len = Math.hypot(bx - ax, by - ay);
     const ang = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
@@ -209,7 +229,7 @@ export function createSchematic(container, layout, { dotScale = 8000, maxBulbW =
   // (a Zener drawn anode to cathode carries current the other way).
   const pieces = [
     ...layout.wires.map((w) => ({ pts: w.pts, flow: w.flow })),
-    ...layout.parts.filter((p) => p.draw !== 'opamp').map((p) => {
+    ...layout.parts.filter((p) => p.draw !== 'opamp' && p.draw !== 'npn').map((p) => {
       // no dots drawn on top of the symbol itself, only along its leads
       const len = polylineLength([p.a, p.b]);
       return { pts: [p.a, p.b], flow: [{ el: p.el, sign: p.flowSign ?? 1 }], hide: [(len - SYMBOL) / 2 - 3, (len + SYMBOL) / 2 + 3] };

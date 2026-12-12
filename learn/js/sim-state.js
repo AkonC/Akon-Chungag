@@ -41,7 +41,8 @@ export const startCtrl = (controls) => Object.fromEntries(controls.map((c) => [c
 export function layoutProblems(sim, vals) {
   if (simKind(sim) !== 'circuit' || !sim.layout) return [];
   const layout = resolve(sim.layout, vals);
-  const have = new Set(sim.build(startCtrl(simControls(sim, vals)), vals).elements.map((e) => e.id));
+  // a BJT's base current has its own id, '<id>.b'
+  const have = new Set(sim.build(startCtrl(simControls(sim, vals)), vals).elements.flatMap((e) => (e.type === 'Q' ? [e.id, `${e.id}.b`] : [e.id])));
   const named = [...layout.parts.map((p) => p.el), ...layout.wires.flatMap((w) => (w.flow ?? []).map((f) => f.el))];
   const unknown = layout.parts.filter((p) => !SYMBOLS.has(p.draw)).map((p) => `${p.el}: unknown symbol ${p.draw}`);
   return [...new Set(named.filter((id) => !have.has(id))), ...unknown];

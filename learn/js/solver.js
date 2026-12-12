@@ -9,11 +9,15 @@
 //   { id, type: 'D', n1, n2, vf }             diode/LED, n1 = anode: conducting it drops vf,
 //                                             blocking it carries nothing
 //   { id, type: 'OA', plus, minus, out, lo, hi }  ideal op amp, output to ground, clipped to [lo, hi]
+//   { id, type: 'Q', c, b, e, beta, vbe = 0.7, vsat = 0.2 }  npn BJT, large-signal model:
+//                                             cutoff (nothing flows), active (B–E drops vbe and
+//                                             I_C = beta·I_B), saturation (B–E drops vbe, C–E vsat)
 // For every element, i is the current through it from n1 to n2 and vd = v(n1) - v(n2), so
 // vd * i is the power it absorbs. For an op amp, vd = v(out) and i is the current flowing
-// into its output pin from the circuit.
+// into its output pin from the circuit. For a BJT, i = I_C (c to e) and vd = V_CE, while
+// '<id>.b' holds I_B and V_BE; its emitter carries the sum of the two currents.
 // The result's mode says how each switch, diode and op amp ended up: 'closed' | 'open',
-// 'on' | 'off', 'linear' | 'high' | 'low'.
+// 'on' | 'off', 'linear' | 'high' | 'low', 'cutoff' | 'active' | 'saturation'.
 import { Complex } from './complex.js';
 
 const ZERO = new Complex(0, 0);
@@ -21,7 +25,8 @@ const ONE = new Complex(1, 0);
 const isGround = (n) => n === 'gnd' || n === '0';
 const SINGULAR = 'Circuit cannot be solved (floating node or short circuit)';
 const UNSTABLE = 'Circuit has no stable state';
-const TYPES = new Set(['R', 'V', 'I', 'S', 'D', 'OA']);
+const TYPES = new Set(['R', 'V', 'I', 'S', 'D', 'OA', 'Q']);
+const VBE = 0.7, VSAT = 0.2; // a BJT's defaults
 
 function gaussianSolve(A, b) {
   const n = b.length;
@@ -50,7 +55,7 @@ function gaussianSolve(A, b) {
   return x;
 }
 
-const nodesOf = (el) => (el.type === 'OA' ? [el.plus, el.minus, el.out] : [el.n1, el.n2]);
+const nodesOf = (el) => (el.type === 'OA' ? [el.plus, el.minus, el.out] : el.type === 'Q' ? [el.c, el.b, el.e] : [el.n1, el.n2]);
 
 // Pairs of nodes an element ties together. `all` = as wired (switches closed, diodes on);
 // otherwise as the present mode has them. An op amp ties its output to ground.
@@ -58,6 +63,10 @@ function links(el, mode, all) {
   if (el.type === 'R' || el.type === 'V') return [[el.n1, el.n2]];
   if (el.type === 'S' || el.type === 'D') return all || mode[el.id] === 'closed' || mode[el.id] === 'on' ? [[el.n1, el.n2]] : [];
   if (el.type === 'OA') return [[el.out, 'gnd']];
+  if (el.type === 'Q') {
+    const m = all ? 'saturation' : mode[el.id];
+    return m === 'saturation' ? [[el.b, el.e], [el.c, el.e]] : m === 'active' ? [[el.b, el.e]] : [];
+  }
   return [];
 }
 
@@ -96,7 +105,15 @@ function linearSolve(elements, mode, ties) {
   for (const el of elements) for (const n of nodesOf(el)) if (!isGround(n) && !nodeIndex.has(n)) nodeIndex.set(n, nodeIndex.size);
   const isBranch = (el) => el.type === 'V' || el.type === 'OA'
     || (el.type === 'S' && mode[el.id] === 'closed') || (el.type === 'D' && mode[el.id] === 'on');
-  const branch = new Map(elements.filter(isBranch).map((el, k) => [el.id, nodeIndex.size + k]));
+  // A BJT that conducts has a B–E branch ('<id>.b', carrying I_B); in saturation also a C–E
+  // branch ('<id>', carrying I_C).
+  const keys = [];
+  for (const el of elements) {
+    if (isBranch(el)) keys.push(el.id);
+    if (el.type === 'Q' && mode[el.id] !== 'cutoff') keys.push(`${el.id}.b`);
+    if (el.type === 'Q' && mode[el.id] === 'saturation') keys.push(el.id);
+  }
+  const branch = new Map(keys.map((key, k) => [key, nodeIndex.size + k]));
   const size = nodeIndex.size + branch.size;
   const A = Array.from({ length: size }, () => new Array(size).fill(ZERO));
   const b = new Array(size).fill(ZERO);
@@ -104,8 +121,21 @@ function linearSolve(elements, mode, ties) {
   const addA = (r, c, val) => { if (r >= 0 && c >= 0) A[r][c] = A[r][c].add(Complex.from(val)); };
   const addB = (r, val) => { if (r >= 0) b[r] = b[r].add(Complex.from(val)); };
 
+  const vsource = (k, p, n, value) => { // branch k: v(p) − v(n) = value, its current leaving p into n
+    addA(p, k, 1); addA(n, k, -1); addA(k, p, 1); addA(k, n, -1);
+    b[k] = Complex.from(value);
+  };
   for (const el of elements) {
     const a = idx(el.n1), c = idx(el.n2);
+    if (el.type === 'Q') {
+      const m = mode[el.id];
+      if (m === 'cutoff') continue;
+      const kb = branch.get(`${el.id}.b`);
+      vsource(kb, idx(el.b), idx(el.e), el.vbe ?? VBE);
+      if (m === 'saturation') vsource(branch.get(el.id), idx(el.c), idx(el.e), el.vsat ?? VSAT);
+      else { addA(idx(el.c), kb, el.beta); addA(idx(el.e), kb, -el.beta); } // I_C = β·I_B, c to e
+      continue;
+    }
     if (el.type === 'R') {
       const G = new Complex(1 / el.value, 0);
       addA(a, a, G); addA(c, c, G); addA(a, c, G.neg()); addA(c, a, G.neg());
@@ -130,6 +160,15 @@ function linearSolve(elements, mode, ties) {
 
   const i = {}, vd = {};
   for (const el of elements) {
+    if (el.type === 'Q') {
+      const m = mode[el.id];
+      const ib = m === 'cutoff' ? ZERO : x[branch.get(`${el.id}.b`)];
+      vd[el.id] = v[el.c].sub(v[el.e]);
+      vd[`${el.id}.b`] = v[el.b].sub(v[el.e]);
+      i[`${el.id}.b`] = ib;
+      i[el.id] = m === 'saturation' ? x[branch.get(el.id)] : ib.mul(Complex.from(el.beta));
+      continue;
+    }
     vd[el.id] = el.type === 'OA' ? v[el.out] : v[el.n1].sub(v[el.n2]);
     if (el.type === 'R') i[el.id] = vd[el.id].div(el.value);
     else if (el.type === 'I') i[el.id] = Complex.from(el.value);
@@ -144,8 +183,20 @@ function misfit(el, s, mode) {
   const m = mode[el.id];
   if (el.type === 'D') {
     const i = s.i[el.id].re, over = s.vd[el.id].re - el.vf;
-    if (m === 'on' && i <= 1e-12) return ['off', Infinity]; // conducting backwards: drop it first
+    // conducting backwards: drop it first. Exactly zero is a fit either way (it sits on the
+    // edge between on and off), which settles a diode whose far side is left floating.
+    if (m === 'on' && i < -1e-12) return ['off', Infinity];
     if (m === 'off' && over > 1e-9) return ['on', over];
+    return null;
+  }
+  if (el.type === 'Q') {
+    const ib = s.i[`${el.id}.b`].re, ic = s.i[el.id].re;
+    const vbe = s.vd[`${el.id}.b`].re, vce = s.vd[el.id].re;
+    const vsat = el.vsat ?? VSAT;
+    if (m === 'cutoff') return vbe - (el.vbe ?? VBE) > 1e-9 ? ['active', vbe - (el.vbe ?? VBE)] : null;
+    if (ib <= 1e-12) return ['cutoff', Infinity]; // base current backwards: drop it first
+    if (m === 'active' && vce < vsat - 1e-9) return ['saturation', vsat - vce];
+    if (m === 'saturation' && ic > el.beta * ib + 1e-12) return ['active', ic - el.beta * ib];
     return null;
   }
   const out = s.v[el.out].re, diff = s.v[el.plus].re - s.v[el.minus].re;
@@ -165,8 +216,12 @@ export function solve(circuit) {
     if (el.type === 'S') mode[el.id] = el.closed ? 'closed' : 'open';
     if (el.type === 'D') mode[el.id] = 'off'; // diodes start blocking and turn on one at a time
     if (el.type === 'OA') mode[el.id] = 'linear';
+    if (el.type === 'Q') {
+      if (!(el.beta > 0)) throw new Error(`Transistor ${el.id} needs beta > 0`);
+      mode[el.id] = 'cutoff'; // like diodes, transistors start off
+    }
   }
-  const flipping = elements.filter((el) => el.type === 'D' || el.type === 'OA');
+  const flipping = elements.filter((el) => el.type === 'D' || el.type === 'OA' || el.type === 'Q');
   for (let round = 0; round <= 4 * flipping.length + 4; round++) {
     const s = linearSolve(elements, mode, islandTies(elements, mode));
     let worst = null;
@@ -193,6 +248,7 @@ export function solveDC(circuit) {
   for (const el of circuit.elements) {
     if (el.type === 'R' && Math.abs(vd[el.id]) <= 1e-12 * vscale) { vd[el.id] = 0; i[el.id] = 0; }
     else if (el.type !== 'R' && el.type !== 'I' && Math.abs(i[el.id]) <= 1e-12 * iscale) i[el.id] = 0;
+    if (el.type === 'Q' && Math.abs(i[`${el.id}.b`]) <= 1e-12 * iscale) i[`${el.id}.b`] = 0;
   }
   const p = Object.fromEntries(Object.keys(i).map((k) => [k, vd[k] * i[k]]));
   return { v, i, vd, p, mode: s.mode };

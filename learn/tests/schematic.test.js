@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { polylineLength, pointAt, dotSpeed, opampPins } from '../js/schematic.js';
+import { polylineLength, pointAt, dotSpeed, opampPins, npnPins } from '../js/schematic.js';
 import { seriesLoop, ledLoop } from '../js/layouts.js';
 import { layoutProblems } from '../js/sim-state.js';
 
@@ -89,4 +89,25 @@ test('layoutProblems reports a part whose symbol the schematic cannot draw', () 
   assert.deepEqual(layoutProblems(withDraw('resistr'), {}), ['R1: unknown symbol resistr']);
   assert.deepEqual(layoutProblems(withDraw('diode'), {}), []);
   assert.deepEqual(layoutProblems(withDraw('zener'), {}), []);
+});
+
+test('npnPins: base on the left, collector up, emitter down', () => {
+  assert.deepEqual(npnPins({ at: [100, 100] }), { b: [70, 100], c: [112, 68], e: [112, 132] });
+});
+
+test('layoutProblems knows a BJT, its npn symbol and its base-current id', () => {
+  const sim = (flowId) => ({
+    layout: {
+      w: 200, h: 200,
+      parts: [{ el: 'Q1', draw: 'npn', at: [100, 100] }, { el: 'RB', draw: 'resistor', a: [20, 100], b: [70, 100] }],
+      wires: [{ pts: [[112, 132], [112, 180]], flow: [{ el: 'Q1', sign: 1 }, { el: flowId, sign: 1 }] }],
+    },
+    controls: [{ id: 'V', label: 'V', min: 1, max: 2, step: 1, value: 1, unit: 'V' }],
+    build: (c) => ({ elements: [
+      { id: 'V1', type: 'V', n1: 'a', n2: 'gnd', value: c.V },
+      { id: 'RB', type: 'R', n1: 'a', n2: 'b', value: 1000 },
+      { id: 'Q1', type: 'Q', c: 'a', b: 'b', e: 'gnd', beta: 100 }] }),
+  });
+  assert.deepEqual(layoutProblems(sim('Q1.b'), {}), []);
+  assert.deepEqual(layoutProblems(sim('Q1.x'), {}), ['Q1.x']);
 });
