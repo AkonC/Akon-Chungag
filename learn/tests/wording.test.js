@@ -34,3 +34,16 @@ test('"a" never comes before a number said with a vowel sound (an 8, an 80, an 1
 test('a count of 1 takes the singular ("1 output", not "1 outputs")', () => {
   for (const [id, line] of lines(ALL)) assert.doesNotMatch(line, /(^|[^\d.])1 [a-z]+puts\b/, `${id}: ${line}`);
 });
+
+// A lesson's NB constant is what keeps "3 mA" on one line at phone width: an ordinary space
+// typed in its place lets the number and its unit wrap apart.
+test('every lesson file\'s NB is a no-break space', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const root = new URL('../subjects/', import.meta.url);
+  for (const dir of readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory())) {
+    for (const f of readdirSync(new URL(`${dir.name}/`, root)).filter((n) => n.endsWith('.js'))) {
+      const m = readFileSync(new URL(`${dir.name}/${f}`, root), 'utf8').match(/const NB = '([^']*)'/);
+      if (m) assert.equal(m[1], ' ', `${dir.name}/${f}`);
+    }
+  }
+});
