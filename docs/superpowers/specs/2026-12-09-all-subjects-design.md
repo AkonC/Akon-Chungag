@@ -295,3 +295,40 @@ build. Each plan's last task is the fact-check described under Sources.
 - Sources: Circuit Analysis cites Kuphaldt and OpenStax rather than Ulaby (Ulaby
   could not be read). OpenStax's pages now show CC BY-NC-SA, not the CC BY
   that catalogues list.
+
+## Round 2: second units (added 2026-12-12)
+
+Akon asked for "second units for all subjects". Full-depth courses were a non-goal
+of the first round; this round adds one more unit per subject and nothing else.
+
+- **What:** each subject's first "Coming soon" unit becomes playable, with the
+  title already on its subject page (e.g. Circuit Analysis "KVL & KCL", Python
+  "Lists & loops"). Later units stay "Coming soon".
+- **Same rules as the starters:** 3 lessons of 5–9 steps, at least one live sim
+  or sim-task per lesson, our own words and numbers, every lesson citing the
+  sections it uses, simplifications said out loud, and the same content tests.
+- **Builds on unit 1:** a second unit doesn't re-teach its unit 1 (e.g.
+  Electronics unit 1 already sizes an LED's resistor, so unit 2 moves on to
+  resistor power, colours and several LEDs).
+- **Build order:** four stages, each with its own plan, fact-check, review,
+  push and preview:
+  7. Circuit Analysis, Electronics, Semiconductors, Analog, Power.
+  8. Digital Logic, Computer Architecture, Embedded, Python, C++.
+  9. Robotics, RF & Wireless, AI & ML, PCB Design.
+  10. Calculus I, II, III and Physics.
+- **Sources change for Calculus and Physics.** OpenStax's pages now say its
+  books "may not be used in the training of large language models or otherwise
+  be ingested into large language models or generative AI offerings without
+  OpenStax's prior written permission", so round 2 does not read OpenStax.
+  Calculus second units use Boelkins et al., *Active Calculus* and *Active
+  Calculus Multivariable* (activecalculus.org, CC BY-NC-SA 4.0). Physics uses
+  Crowell, *Light and Matter* on Physics LibreTexts (CC BY-SA). Both hosts were
+  added to the environment with Akon's approval. Licences are confirmed on the
+  books during each stage's fact-check.
+
+### Calls made without Akon's input (round 2)
+
+- The four-stage grouping above.
+- Each unit's three lesson topics (listed in that stage's plan).
+- Switching Calculus and Physics away from OpenStax for new lessons; their
+  unit 1 lessons still cite OpenStax and are not re-checked.
