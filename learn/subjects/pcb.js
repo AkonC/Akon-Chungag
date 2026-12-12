@@ -1,7 +1,8 @@
-// PCB Design: Units 1 (Board basics) and 2 (Footprints & parts) are playable;
+// PCB Design: Units 1 (Board basics), 2 (Footprints & parts) and 3 (Routing & ground planes) are playable;
 // later units are "Coming soon".
 import unit1 from './pcb/unit1.js';
 import unit2 from './pcb/unit2.js';
+import unit3 from './pcb/unit3.js';
 
 export default {
   id: 'pcb',
@@ -11,7 +12,7 @@ export default {
   units: [
     unit1,
     unit2,
-    { id: 'pcb-u3', title: 'Routing & ground planes', lessons: [] },
+    unit3,
     { id: 'pcb-u4', title: 'Design rules', lessons: [] },
     { id: 'pcb-u5', title: 'Manufacturing files', lessons: [] },
   ],
