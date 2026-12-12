@@ -285,7 +285,7 @@ const l3 = {
       tol: EXACT,
       answer: (v) => v.a * v.b,
       hint: 'The inner loop runs all its passes for every pass of the outer one.',
-      solution: (v) => [`The outer loop runs ${v.a} times, and each time the inner loop adds 1 ${v.b} times.`, `${v.a} × ${v.b} = <b>${v.a * v.b}</b>.`],
+      solution: (v) => [`The outer loop runs ${v.a} times, and each pass runs the inner loop ${v.b} times, adding 1 each time.`, `${v.a} × ${v.b} = <b>${v.a * v.b}</b>.`],
     },
     {
       type: 'sim-task',

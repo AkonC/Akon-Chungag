@@ -8,6 +8,7 @@ const LIEC = 'Kuphaldt, Lessons In Electric Circuits, Vol. IV (Digital)';
 const LIEC_URL = 'https://www.ibiblio.org/kuphaldt/electricCircuits/Digital/';
 
 const EXACT = { relTol: 0 }; // whole-number answers
+const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const bin4 = (n) => (n & 15).toString(2).padStart(4, '0');
 const minus = (n) => String(n).replace('-', '−'); // a typographic minus for display
 
@@ -108,7 +109,7 @@ const twosComplement = {
     {
       type: 'numeric',
       gen: (rng) => ({ n: pick(rng, [4, 8, 16]) }),
-      text: (v) => `What is the <b>smallest</b> (most negative) value an ${v.n}-bit two’s complement number can hold?`,
+      text: (v) => `What is the <b>smallest</b> (most negative) value ${v.n === 8 ? 'an' : 'a'} ${v.n}-bit two’s complement number can hold?`,
       unit: '',
       tol: EXACT,
       answer: (v) => -(2 ** (v.n - 1)),
@@ -127,7 +128,7 @@ const twosComplement = {
       tol: EXACT,
       answer: (v) => v.s,
       hint: 'Add the place values −8, 4, 2 and 1 of the bits that are 1.',
-      solution: (v) => [`The 1 bits are worth ${PLACES.filter((p, k) => bitsOf(v.u)[k]).map(minus).join(', ')}.`, `They add up to <b>${minus(v.s)}</b>.`],
+      solution: (v) => [`The 1 bits are worth ${andList(PLACES.filter((p, k) => bitsOf(v.u)[k]).map(minus))}.`, `They add up to <b>${minus(v.s)}</b>.`],
     },
     {
       type: 'sim-task',

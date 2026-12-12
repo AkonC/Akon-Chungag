@@ -191,7 +191,7 @@ const l2 = {
     },
     {
       type: 'explain',
-      text: 'The loop variable is a copy of each element, so assigning to it doesn’t change the list. To change the elements themselves, loop over their <b>indexes</b> with <code>range(len(t))</code>: for a 3-element list that gives 0, 1, 2. Then <code>t[i] = …</code> writes back into the list.',
+      text: 'A for loop is fine for reading a list, but assigning to the loop variable doesn’t change the list: it only gives that name a new value. To change the elements themselves, loop over their <b>indexes</b> with <code>range(len(t))</code>: for a 3-element list that gives 0, 1, 2. Then <code>t[i] = …</code> writes back into the list.',
       listing: py('t = [10, 20, 30]\nfor i in range(len(t)):\n    t[i] = t[i] + 1\nprint(t)'),
     },
     {

@@ -89,7 +89,7 @@ const sysTick = {
     },
     {
       type: 'numeric',
-      gen: (rng) => ({ n: pick(rng, [15999, 79999, 159999]), f: pick(rng, [16, 80]) * MHZ }),
+      gen: (rng) => ({ n: pick(rng, [15999, 39999, 79999]), f: pick(rng, [16, 80]) * MHZ }),
       text: (v) => `SysTick has <b>RELOAD = ${comma(v.n)}</b> and a ${fmt(v.f, 'Hz')} bus clock. How often does COUNT get set?`,
       unit: 's',
       answer: (v) => sysTickSeconds(v.n, v.f),
