@@ -7,12 +7,13 @@ import { SYMBOLS } from './schematic.js';
 
 export const simKind = (sim) => sim.kind ?? 'circuit';
 
-// Circuit: the solver's solution. Logic: every signal's 0/1 value. Scene: whatever the
-// lesson's compute() returns ({} if none).
-export function simState(sim, ctrl, vals) {
+// Circuit: the solver's solution. Logic: every signal's 0/1 value (a sequential circuit
+// settles from prev, the state before this change). Scene: whatever the lesson's compute()
+// returns ({} if none).
+export function simState(sim, ctrl, vals, prev = null) {
   const kind = simKind(sim);
   if (kind === 'circuit') return solveDC(sim.build(ctrl, vals));
-  if (kind === 'logic') return evaluate(resolve(sim.circuit, vals), ctrl);
+  if (kind === 'logic') return evaluate(resolve(sim.circuit, vals), ctrl, prev);
   return sim.compute ? sim.compute(ctrl, vals) : {};
 }
 

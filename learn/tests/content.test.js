@@ -33,7 +33,31 @@ function* controlSettings(controls) {
   for (const v of grids[0]) yield { ...start, [controls[0].id]: v };
 }
 
+// A sequential logic sim (a latch, a flip-flop) remembers, so what it shows depends on the
+// order its inputs were flipped: "reachable" means by single flips, one at a time, from the
+// start. Every state on the way must settle (evaluate throws on one that doesn't).
+const isSequential = (sim, vals) => simKind(sim) === 'logic' && Boolean(resolve(sim.circuit, vals).sequential);
+function sequentialReach(sim, vals, check) {
+  const controls = simControls(sim, vals);
+  const start = startCtrl(controls);
+  const queue = [[start, simState(sim, start, vals)]];
+  const seen = new Set();
+  while (queue.length) {
+    const [ctrl, state] = queue.shift();
+    const key = JSON.stringify([ctrl, state]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (check(state, ctrl)) return true;
+    for (const c of controls) {
+      const next = { ...ctrl, [c.id]: !ctrl[c.id] };
+      queue.push([next, simState(sim, next, vals, state)]);
+    }
+  }
+  return false;
+}
+
 function goalReachable(step, controls, vals) {
+  if (isSequential(step.sim, vals)) return sequentialReach(step.sim, vals, (s, c) => step.goal.check(s, c, vals));
   for (const ctrl of controlSettings(controls)) {
     if (step.goal.check(simState(step.sim, ctrl, vals), ctrl, vals)) return true;
   }
@@ -115,6 +139,8 @@ function checkStep(step, vals) {
   for (const sim of [step.figure, step.sim].filter(Boolean)) {
     assert.ok(['circuit', 'scene', 'logic', 'program'].includes(simKind(sim)), `unknown sim kind ${sim.kind}`);
     if (simKind(sim) === 'logic') assert.deepEqual(validateLogic(resolve(sim.circuit, vals)), [], 'logic circuit');
+    // a truth table lists outputs by inputs alone, which a circuit with memory doesn't have
+    if (isSequential(sim, vals)) assert.equal(sim.table, undefined, 'a sequential circuit has no truth table');
     assert.deepEqual(layoutProblems(sim, vals), [], 'layout names elements its circuit lacks');
     const controls = simControls(sim, vals);
     for (const c of controls.filter((c) => !c.type)) {

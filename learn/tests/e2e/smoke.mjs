@@ -42,7 +42,8 @@ const settle = (page) => page.waitForFunction(() => {
   return !p || p.dataset.armed === 'true';
 });
 const storedXp = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('circuitpath.v1') ?? '{"xp":0}').xp);
-// A target is a value for the first slider, { i, v } for slider i, or { flip: i } to click toggle i.
+// A target is a value for the first slider, { i, v } for slider i, { flip: i } to click toggle i,
+// or { pad: id } to tap a logic pad (used, in order, by sims that have that pad).
 const setSlider = (page, target) => (target?.flip !== undefined
   ? page.locator('.step button.toggle').nth(target.flip).click()
   : setRange(page, target));
@@ -126,6 +127,12 @@ async function playStep(page, { sliderTargets = [], stopAtNumeric = false, shots
     // a sim of on/off switches (logic pads or toggles): walk every setting in Gray-code order
     // (one flip per move) until the goal is met
     if (shots) await shot(page, `${shots}-sim`);
+    // a latch or flip-flop remembers, so its goal can need taps in a set order: those first
+    for (const t of sliderTargets.filter((x) => x?.pad !== undefined)) {
+      if (await primary(page).isEnabled()) break;
+      const pad = page.locator(`.step .lg-pad[data-input="${t.pad}"]`);
+      if (await pad.count()) await pad.click();
+    }
     const n = await flips.count();
     for (let k = 1; k < 2 ** n && !(await primary(page).isEnabled()); k++) {
       await flips.nth(Math.log2(k & -k)).click();

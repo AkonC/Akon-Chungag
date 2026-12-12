@@ -90,7 +90,8 @@ function mountSim(parent, sim, vals, onChange = () => {}) {
       try { circuit = sim.build(now, vals); state = solveDC(circuit); } catch { state = null; }
       if (circuit) view.update(circuit, state);
     } else if (kind === 'logic') {
-      try { state = simState(sim, now, vals); } catch { state = null; }
+      // a latch or flip-flop remembers: it settles from the state before this tap
+      try { state = simState(sim, now, vals, current.state); } catch { state = null; }
       if (state) {
         view.update(logic, state);
         if (table) table.innerHTML = truthTableHTML(tableData, tableRow(logic, state), { hide: sim.table.hide ?? [] });
