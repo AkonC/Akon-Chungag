@@ -42,8 +42,11 @@ const settle = (page) => page.waitForFunction(() => {
   return !p || p.dataset.armed === 'true';
 });
 const storedXp = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('circuitpath.v1') ?? '{"xp":0}').xp);
-// A target is a value for the first slider, or { i, v } for slider i.
-const setSlider = (page, target) => page.evaluate((t) => {
+// A target is a value for the first slider, { i, v } for slider i, or { flip: i } to click toggle i.
+const setSlider = (page, target) => (target?.flip !== undefined
+  ? page.locator('.step button.toggle').nth(target.flip).click()
+  : setRange(page, target));
+const setRange = (page, target) => page.evaluate((t) => {
   const { i, v } = typeof t === 'object' ? t : { i: 0, v: t };
   const el = document.querySelectorAll('.step input[type=range]')[i];
   el.value = String(v);
@@ -177,9 +180,12 @@ try {
   assert.equal(await page.locator('.tile').count(), 18);
   assert.equal(await page.locator('.tile .soon').count(), 0);
   const caTile = page.locator('a.tile[href="#subject-ca"]');
-  assert.equal(await caTile.locator('.tile-count').innerText(), '0/3');
+  // lessons per subject: two units of 3 where unit 2 is built, else one
+  const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power']);
+  const total = (id) => (TWO_UNITS.has(id) ? 6 : 3);
+  assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
-    assert.equal(await page.locator(`a.tile[href="#subject-${id}"] .tile-count`).innerText(), '0/3', `${id} tile`);
+    assert.equal(await page.locator(`a.tile[href="#subject-${id}"] .tile-count`).innerText(), `0/${total(id)}`, `${id} tile`);
   }
   assert.equal(await page.locator('a.continue').count(), 0, 'no Continue row before playing');
   await shot(page, 'home-375');
@@ -214,7 +220,7 @@ try {
   assert.equal(await page.locator('.stat.streak').innerText(), '🔥 1');
   await page.locator('a.back').click();
   await page.locator('.tile').first().waitFor();
-  assert.equal(await caTile.locator('.tile-count').innerText(), '1/3');
+  assert.equal(await caTile.locator('.tile-count').innerText(), `1/${total('ca')}`);
   assert.equal(await page.locator('a.continue').getAttribute('href'), '#lesson-ca-u1-l2', 'Continue points at the next lesson');
 
   // 3b. A graph lesson plays to the end; its end screen credits OpenStax Calculus
@@ -367,6 +373,32 @@ try {
       throw e;
     }
   }
+
+  // 3i3. The circuit second units play to the end; each subject page lists unit 2 and its
+  // Practice round opens
+  const secondUnits = {
+    'ca-u2-l1': [3000], 'ca-u2-l2': [1000], 'ca-u2-l3': [2000],
+    'el-u2-l1': [3], 'el-u2-l2': [800], 'el-u2-l3': [8.5],
+    'semi-u2-l1': [], 'semi-u2-l2': [0.8], 'semi-u2-l3': [14],
+    'analog-u2-l1': [8], 'analog-u2-l2': [3], 'analog-u2-l3': [{ flip: 0 }, 8],
+    'power-u2-l1': [0.75], 'power-u2-l2': [0.6], 'power-u2-l3': [0.5],
+  };
+  for (const [id, sliderTargets] of Object.entries(secondUnits)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
+  for (const id of ['ca', 'el', 'semi', 'analog', 'power']) {
+    await page.goto(`${BASE}#subject-${id}`);
+    await page.locator('.unit-card').first().waitFor();
+    assert.equal(await page.locator('.unit-card').nth(1).locator('a.lesson').count(), 3, `${id} unit 2 is playable`);
+    await page.goto(`${BASE}#practice-${id}-u2`);
+    await page.locator('.step-text').waitFor();
+    assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u2`, `${id}-u2 Practice opens`);
+  }
   await page.goto(BASE);
   await page.locator('.tile').first().waitFor();
 
@@ -463,7 +495,7 @@ try {
   await page.locator('.settings button', { hasText: 'Reset progress' }).click();
   await page.locator('.settings button', { hasText: 'Yes, reset' }).click({ timeout: 3000 });
   await page.locator('.stat.xp', { hasText: '⭐ 0 XP' }).waitFor({ timeout: 3000 });
-  assert.equal(await caTile.locator('.tile-count').innerText(), '0/3', 'no lessons done after reset');
+  assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`, 'no lessons done after reset');
   assert.equal(await page.locator('a.continue').count(), 0, 'Continue row gone after reset');
 
   // ✕ in a lesson goes back to that subject's page
@@ -485,7 +517,7 @@ try {
     JSON.stringify({ xp: 70, streak: 0, lastDay: null, done: { 'u1-l1': true } })));
   await legacy.reload();
   await legacy.locator('.tile').first().waitFor();
-  assert.equal(await legacy.locator('a.tile[href="#subject-ca"] .tile-count').innerText(), '1/3', 'old progress shows under Circuit Analysis');
+  assert.equal(await legacy.locator('a.tile[href="#subject-ca"] .tile-count').innerText(), `1/${total('ca')}`, 'old progress shows under Circuit Analysis');
   assert.equal(await legacy.locator('.stat.xp').innerText(), '⭐ 70 XP');
   assert.equal(await legacy.locator('a.continue').getAttribute('href'), '#lesson-ca-u1-l2');
 
@@ -605,6 +637,13 @@ try {
     await settle(narrow);
     await primary(narrow).click();
     await narrow.locator('.step input[type=range]').first().waitFor();
+    assert.ok(await fits(), `${name} sim fits at 320px`);
+    await shot(narrow, `${name}-320`);
+  }
+
+  // the three-branch KCL circuit and the Zener regulator fit too
+  for (const [id, name] of [['ca-u2-l2', 'kcl'], ['semi-u2-l3', 'zener']]) {
+    assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);
   }
