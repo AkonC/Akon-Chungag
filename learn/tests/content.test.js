@@ -205,7 +205,8 @@ test('findLesson and findUnit stay inside one subject', () => {
   assert.equal(f.subject.id, 'ca');
   assert.equal(f.unit.id, 'ca-u1');
   assert.equal(f.next.id, 'ca-u1-l2');
-  assert.equal(findLesson('ca-u1-l3').next, null);
+  assert.equal(findLesson('ca-u1-l3').next.id, 'ca-u2-l1'); // the next unit of the same subject
+  assert.equal(findLesson('ca-u2-l3').next, null);
   assert.equal(findLesson('u1-l1'), null); // old ids are upgraded by the router, not here
   assert.equal(findLesson('nope'), null);
   for (const s of subjects) for (const u of s.units) for (const l of u.lessons) {
