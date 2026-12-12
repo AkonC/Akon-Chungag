@@ -49,6 +49,7 @@ const setSlider = (page, target) => (target?.flip !== undefined
 const setRange = (page, target) => page.evaluate((t) => {
   const { i, v } = typeof t === 'object' ? t : { i: 0, v: t };
   const el = document.querySelectorAll('.step input[type=range]')[i];
+  if (!el) return; // a lesson's targets are for its slider sims; a trace step has none
   el.value = String(v);
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }, target);
@@ -181,7 +182,7 @@ try {
   assert.equal(await page.locator('.tile .soon').count(), 0);
   const caTile = page.locator('a.tile[href="#subject-ca"]');
   // lessons per subject: two units of 3 where unit 2 is built, else one
-  const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power']);
+  const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp']);
   const total = (id) => (TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
@@ -392,6 +393,31 @@ try {
     }
   }
   for (const id of ['ca', 'el', 'semi', 'analog', 'power']) {
+    await page.goto(`${BASE}#subject-${id}`);
+    await page.locator('.unit-card').first().waitFor();
+    assert.equal(await page.locator('.unit-card').nth(1).locator('a.lesson').count(), 3, `${id} unit 2 is playable`);
+    await page.goto(`${BASE}#practice-${id}-u2`);
+    await page.locator('.step-text').waitFor();
+    assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u2`, `${id}-u2 Practice opens`);
+  }
+  // 3i4. The digital and programming second units play to the end too. Switch-only sims
+  // (logic pads, the K-map, the 4 bits) are walked automatically; trace steps ignore targets.
+  const stage8Units = {
+    'logic-u2-l1': [], 'logic-u2-l2': [], 'logic-u2-l3': [],
+    'arch-u2-l1': [], 'arch-u2-l2': [{ i: 0, v: 3 }, { i: 1, v: 5 }, { flip: 0 }], 'arch-u2-l3': [{ i: 0, v: 3 }, { i: 2, v: 5 }],
+    'emb-u2-l1': [], 'emb-u2-l2': [160000], 'emb-u2-l3': [2000],
+    'py-u2-l1': [3], 'py-u2-l2': [500], 'py-u2-l3': [5],
+    'cpp-u2-l1': [7], 'cpp-u2-l2': [1500], 'cpp-u2-l3': [6],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage8Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
+  for (const id of ['logic', 'arch', 'emb', 'py', 'cpp']) {
     await page.goto(`${BASE}#subject-${id}`);
     await page.locator('.unit-card').first().waitFor();
     assert.equal(await page.locator('.unit-card').nth(1).locator('a.lesson').count(), 3, `${id} unit 2 is playable`);
@@ -647,6 +673,15 @@ try {
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);
   }
+  // the K-map's eight cell switches wrap, and the ALU fits, at 320 px
+  assert.equal(await playLesson(narrow, 'logic-u2-l3', { until: (p) => p.locator('.step .controls-wrap').count() }), 'until');
+  assert.ok(await fits(), 'K-map sim fits at 320px');
+  const box8k = await narrow.locator('.step .controls-wrap').boundingBox();
+  assert.ok(box8k.height < 200, `K-map switches take ${box8k.height}px`);
+  await shot(narrow, 'kmap-320');
+  assert.equal(await playLesson(narrow, 'arch-u2-l3', { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
+  assert.ok(await fits(), 'ALU sim fits at 320px');
+  await shot(narrow, 'alu-320');
 
   // Tile titles never split a word, from phones to laptops
   const wordsSplit = (p) => p.evaluate(() => [...document.querySelectorAll('.tile-title')].filter((el) => {
