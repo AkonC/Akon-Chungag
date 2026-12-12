@@ -278,6 +278,19 @@ const superposition = {
       why: 'Adding effects only works when every part is linear, like a resistor. A diode is either blocking or dropping about 0.7 V, so its response to two sources is not the sum of its responses to each.',
     },
     {
+      type: 'choice',
+      text: 'With V2 at 6 V, each source alone puts 3 V across R3, so R3 dissipates 4.5 mW either way. With <b>both</b> on, how much power does R3 dissipate?',
+      options: [
+        '18 mW: the voltages add to 6 V, and power goes as V²/R',
+        '9 mW: the two powers add',
+        '4.5 mW: the same as either alone',
+        '0 mW: the sources cancel',
+      ],
+      answer: 0,
+      hint: 'Find v<sub>n</sub> with both on first, then P = v²/R.',
+      why: 'Voltages and currents superpose; power does not, because it goes as the square: (3 V + 3 V)² / 2 kΩ = 18 mW, not 4.5 + 4.5 = 9 mW. Use superposition to find v and i, then work out the power.',
+    },
+    {
       type: 'sim-task',
       gen: (rng) => ({ target: pick(rng, [4, 7, 9]) }),
       text: (v) => `With <b>both</b> sources on, set V2 so node n sits at <b>${fmt(v.target, 'V')}</b>, then press Check.`,

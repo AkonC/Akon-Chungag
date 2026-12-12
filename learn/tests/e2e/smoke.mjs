@@ -181,9 +181,10 @@ try {
   assert.equal(await page.locator('.tile').count(), 18);
   assert.equal(await page.locator('.tile .soon').count(), 0);
   const caTile = page.locator('a.tile[href="#subject-ca"]');
-  // lessons per subject: two units of 3 where unit 2 is built, else one
+  // lessons per subject: 3 per built unit (every subject has two; stage 11 adds a third)
   const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
-  const total = (id) => (TWO_UNITS.has(id) ? 6 : 3);
+  const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power']);
+  const total = (id) => (THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
     assert.equal(await page.locator(`a.tile[href="#subject-${id}"] .tile-count`).innerText(), `0/${total(id)}`, `${id} tile`);
@@ -473,6 +474,30 @@ try {
     await page.locator('.step-text').waitFor();
     assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u2`, `${id}-u2 Practice opens`);
   }
+  // 3i7. The five circuit third units play to the end (stage 11).
+  const stage11Units = {
+    'ca-u3-l1': [4], 'ca-u3-l2': [6000], 'ca-u3-l3': [{ flip: 0 }, { flip: 1 }],
+    'el-u3-l1': [2.5], 'el-u3-l2': [{ flip: 0 }, 5000], 'el-u3-l3': [{ flip: 0 }, 1],
+    'semi-u3-l1': [40e-6], 'semi-u3-l2': [{ i: 0, v: 30e-6 }, { i: 1, v: 0 }], 'semi-u3-l3': [0.7],
+    'analog-u3-l1': [17000], 'analog-u3-l2': [0.002], 'analog-u3-l3': [100],
+    'power-u3-l1': [12], 'power-u3-l2': [{ flip: 0 }, 17], 'power-u3-l3': [0.002],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage11Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
+  for (const id of THREE_UNITS) {
+    await page.goto(`${BASE}#subject-${id}`);
+    await page.locator('.unit-card').first().waitFor();
+    assert.equal(await page.locator('.unit-card').nth(2).locator('a.lesson').count(), 3, `${id} unit 3 is playable`);
+    await page.goto(`${BASE}#practice-${id}-u3`);
+    await page.locator('.step-text').waitFor();
+    assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u3`, `${id}-u3 Practice opens`);
+  }
   await page.goto(BASE);
   await page.locator('.tile').first().waitFor();
 
@@ -608,7 +633,7 @@ try {
   await legacy.goto(`${BASE}#subject-xyz`);
   await legacy.waitForFunction(() => location.hash === '#home', null, { timeout: 3000 });
   assert.equal(await legacy.locator('.tile').count(), 18, 'unknown subject shows the picker');
-  await legacy.goto(`${BASE}#practice-robo-u3`); // a unit with no lessons yet
+  await legacy.goto(`${BASE}#practice-robo-u4`); // a unit with no lessons yet
   await legacy.waitForFunction(() => location.hash === '#subject-robo', null, { timeout: 3000 });
   await titleIs(legacy, 'Robotics');
 
@@ -731,9 +756,11 @@ try {
   assert.ok(await fits(), 'ALU sim fits at 320px');
   await shot(narrow, 'alu-320');
   // the speed–torque chart, the antenna pattern, the classifier threshold, the parts picture,
-  // the trapezoid chart, the gradient map and the energy bars fit at 320 px
+  // the trapezoid chart, the gradient map, the energy bars and the stage 11 sims (the npn
+  // switch, the T circuit, the collector curves, the CE amplifier, the ripple plot) fit at 320 px
   for (const [id, name] of [['robo-u2-l2', 'speed-torque'], ['rf-u2-l2', 'pattern'], ['ai-u2-l3', 'threshold'],
-    ['calc2-u2-l2', 'parts'], ['calc2-u2-l3', 'trapezoid'], ['calc3-u2-l2', 'gradient'], ['phys-u2-l2', 'energy-bars']]) {
+    ['calc2-u2-l2', 'parts'], ['calc2-u2-l3', 'trapezoid'], ['calc3-u2-l2', 'gradient'], ['phys-u2-l2', 'energy-bars'],
+    ['el-u3-l1', 'npn-switch'], ['ca-u3-l1', 't-circuit'], ['semi-u3-l2', 'collector-curves'], ['analog-u3-l3', 'ce-amp'], ['power-u3-l3', 'ripple']]) {
     assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);

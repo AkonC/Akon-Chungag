@@ -107,7 +107,7 @@ const half = {
     },
     {
       type: 'numeric',
-      gen: (rng) => ({ vp: pick(rng, [10, 17, 34]) }),
+      gen: (rng) => ({ vp: pick(rng, [11, 17, 34]) }),
       text: (v) => `Treating the diode as ideal, what is the average output of a half-wave rectifier fed a ${fmt(v.vp, 'V')} peak sine?`,
       answer: (v) => v.vp / Math.PI,
       unit: 'V',
@@ -180,7 +180,7 @@ const bridge = {
     },
     {
       type: 'numeric',
-      gen: (rng) => ({ vp: pick(rng, [10, 17, 34]) }),
+      gen: (rng) => ({ vp: pick(rng, [11, 17, 34]) }),
       text: (v) => `With ideal diodes, what is the average output of a full-wave rectifier fed a ${fmt(v.vp, 'V')} peak sine?`,
       answer: (v) => (2 * v.vp) / Math.PI,
       unit: 'V',
