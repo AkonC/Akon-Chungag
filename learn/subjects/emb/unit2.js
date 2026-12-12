@@ -1,6 +1,6 @@
 // Embedded Systems, Unit 2: the SysTick counter; accurate delays; pulse-width modulation.
 // The numbers are the TM4C123's, as the book gives them (a 16 MHz crystal, 80 MHz with the PLL).
-import { formatSI as fmt, near } from '../../js/answer.js';
+import { formatSI as fmt, near, article } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbook this unit is checked against. Lesson text is our own wording.
@@ -90,7 +90,7 @@ const sysTick = {
     {
       type: 'numeric',
       gen: (rng) => ({ n: pick(rng, [15999, 39999, 79999]), f: pick(rng, [16, 80]) * MHZ }),
-      text: (v) => `SysTick has <b>RELOAD = ${comma(v.n)}</b> and a ${fmt(v.f, 'Hz')} bus clock. How often does COUNT get set?`,
+      text: (v) => `SysTick has <b>RELOAD = ${comma(v.n)}</b> and ${article(fmt(v.f, 'Hz'))} ${fmt(v.f, 'Hz')} bus clock. How often does COUNT get set?`,
       unit: 's',
       answer: (v) => sysTickSeconds(v.n, v.f),
       hint: 'RELOAD = n repeats every n + 1 ticks. Multiply by the length of one tick.',
@@ -166,7 +166,7 @@ const delays = {
     {
       type: 'numeric',
       gen: (rng) => ({ ms: pick(rng, [1, 2, 5]), f: pick(rng, [16, 80]) * MHZ }),
-      text: (v) => `What value goes in RELOAD for a <b>${v.ms} ms</b> wait with a ${fmt(v.f, 'Hz')} bus clock? (Type it without commas.)`,
+      text: (v) => `What value goes in RELOAD for a <b>${v.ms} ms</b> wait with ${article(fmt(v.f, 'Hz'))} ${fmt(v.f, 'Hz')} bus clock? (Type it without commas.)`,
       unit: '',
       tol: EXACT,
       answer: (v) => ticksIn(v.ms, v.f) - 1,

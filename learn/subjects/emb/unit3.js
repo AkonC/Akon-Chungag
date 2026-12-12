@@ -1,6 +1,6 @@
 // Embedded Systems, Unit 3: ADC resolution; reading a sensor; sampling rate and aliasing.
 // The ADC follows the book's converter: a 12-bit, 0 to 3.3 V ADC gives Vin × 4095 / 3.3.
-import { formatSI as fmt } from '../../js/answer.js';
+import { formatSI as fmt, article } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 import { plot } from '../../js/scene.js';
 
@@ -90,7 +90,7 @@ const adcResolution = {
     {
       type: 'numeric',
       gen: (rng) => pick(rng, RES_CASES),
-      text: (v) => `A <b>${v.n}-bit</b> ADC measures 0 to <b>${v.vref} V</b>. What is its resolution, the voltage of one code step?`,
+      text: (v) => `${article(v.n) === 'an' ? 'An' : 'A'} <b>${v.n}-bit</b> ADC measures 0 to <b>${v.vref} V</b>. What is its resolution, the voltage of one code step?`,
       unit: 'V',
       answer: (v) => resolution(v.n, v.vref),
       hint: 'Divide the range by the number of steps between the lowest and highest code, 2<sup>n</sup> − 1.',

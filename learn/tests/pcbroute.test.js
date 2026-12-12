@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ampacity, widthFor, viaResistance, loopArea } from '../subjects/pcb/unit3.js';
+import unit3, { ampacity, widthFor, viaResistance, loopArea } from '../subjects/pcb/unit3.js';
 
 const close = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) < tol, `${a} ≠ ${b}`);
 
@@ -28,4 +28,24 @@ test('viaResistance is ρh/(π·d·t), shared by n vias in parallel', () => {
 
 test('loopArea is length times separation', () => {
   close(loopArea(50, 1.6), 80);
+});
+
+test("the trace-width lesson never lands on a row of ModEL's 1 oz / 10 °C ampacity table", async () => {
+  const { makeRng } = await import('../js/random.js');
+  const TABLE = [[15, 1], [25, 1.5], [40, 2.2], [55, 3], [85, 4], [125, 5], [150, 6], [190, 7], [225, 8], [260, 9], [300, 10]];
+  const lesson = unit3.lessons.find((l) => l.id === 'pcb-u3-l1');
+  // the free sim's goal is met by no table width
+  const sim = lesson.steps.find((s) => s.type === 'sim');
+  for (const [w] of TABLE) {
+    const c = { w, oz: 1, dT: 10 };
+    assert.ok(!sim.goal.check(sim.sim.compute(c), c), `the sim's answer is the table's ${w} mil`);
+  }
+  // no question asks about a table row
+  for (const step of lesson.steps.filter((s) => s.gen)) {
+    for (let seed = 1; seed <= 50; seed++) {
+      const v = step.gen(makeRng(seed));
+      if (v.oz !== 1 || v.dT !== 10) continue;
+      assert.ok(!TABLE.some(([w, I]) => v.w === w || v.I === I), `a question on the table's row (${v.w ?? v.I})`);
+    }
+  }
 });

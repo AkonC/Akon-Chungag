@@ -131,6 +131,19 @@ export function formatValue(value, unit = '') {
   return unit === '°' ? `${n}°` : `${n} ${unit}`;
 }
 
+// A number as a worked solution writes it: 3 significant figures times a power of ten
+// ("7.54×10⁻⁸"), never a program's "7.54e-8". Only for text, not for answers to type back.
+const SUPERSCRIPT = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+export function formatSci(value) {
+  const [mantissa, exp] = Math.abs(value).toExponential(2).split('e');
+  const sup = String(Number(exp)).replace(/./g, (ch) => SUPERSCRIPT[ch]);
+  return `${value < 0 ? '−' : ''}${Number(mantissa)}×10${sup}`;
+}
+
+// The article a number takes when it is read out: "an 80 Ω load", "an 11 V peak",
+// "a 110 Ω load". Numbers starting with 8, and 11 or 18 (or 11/18 thousand), start with a vowel sound.
+export const article = (n) => (/^(8|1[18](\d{3})?(?!\d))/.test(String(n).trim()) ? 'an' : 'a');
+
 export function near(a, b, relTol = 0.01) {
   return within(Math.abs(a - b), Math.max(relTol * Math.abs(b), 1e-12));
 }

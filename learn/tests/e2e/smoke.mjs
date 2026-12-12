@@ -188,9 +188,9 @@ try {
   assert.equal(await page.locator('.tile').count(), 18);
   assert.equal(await page.locator('.tile .soon').count(), 0);
   const caTile = page.locator('a.tile[href="#subject-ca"]');
-  // lessons per subject: 3 per built unit (every subject has two; stages 11 and 12 add a third)
+  // lessons per subject: 3 per built unit (every subject has two; stages 11 to 13 add a third)
   const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
-  const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp']);
+  const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']);
   const total = (id) => (THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
@@ -532,6 +532,30 @@ try {
     await page.locator('.step-text').waitFor();
     assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u3`, `${id}-u3 Practice opens`);
   }
+  // 3i9. The robotics, RF, AI and PCB third units play to the end (stage 13). The vias lesson's
+  // crossing sim walks its switch; its via sim takes a 1 mm hole and two vias.
+  const stage13Units = {
+    'robo-u3-l1': [150], 'robo-u3-l2': [{ i: 0, v: -5 }, { i: 1, v: 5 }], 'robo-u3-l3': [{ i: 0, v: -180 }, { i: 1, v: 180 }],
+    'rf-u3-l1': [2.3], 'rf-u3-l2': [50], 'rf-u3-l3': [50],
+    'ai-u3-l1': [-1], 'ai-u3-l2': [-1], 'ai-u3-l3': [1.5],
+    'pcb-u3-l1': [45], 'pcb-u3-l2': [{ i: 0, v: 1 }, { i: 1, v: 2 }], 'pcb-u3-l3': [{ flip: 0 }],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage13Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
+  for (const id of ['robo', 'rf', 'ai', 'pcb']) {
+    await page.goto(`${BASE}#subject-${id}`);
+    await page.locator('.unit-card').first().waitFor();
+    assert.equal(await page.locator('.unit-card').nth(2).locator('a.lesson').count(), 3, `${id} unit 3 is playable`);
+    await page.goto(`${BASE}#practice-${id}-u3`);
+    await page.locator('.step-text').waitFor();
+    assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u3`, `${id}-u3 Practice opens`);
+  }
   await page.goto(BASE);
   await page.locator('.tile').first().waitFor();
 
@@ -815,6 +839,12 @@ try {
   assert.equal(await playLesson(narrow, 'cpp-u3-l2', { until: (p) => p.locator('.step .program').count() }), 'until');
   assert.ok(await fits(), 'by-reference program view fits at 320px');
   await shot(narrow, 'by-reference-320');
+  // stage 13: the diff-drive path, the standing wave, the XOR corners and the loop area fit at 320 px
+  for (const [id, name] of [['robo-u3-l2', 'diff-drive'], ['rf-u3-l3', 'standing-wave'], ['ai-u3-l2', 'xor-corners'], ['pcb-u3-l3', 'loop-area']]) {
+    assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
+    assert.ok(await fits(), `${name} sim fits at 320px`);
+    await shot(narrow, `${name}-320`);
+  }
 
   // Tile titles never split a word, from phones to laptops
   const wordsSplit = (p) => p.evaluate(() => [...document.querySelectorAll('.tile-title')].filter((el) => {

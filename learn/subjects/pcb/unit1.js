@@ -1,5 +1,5 @@
 // PCB Design, Unit 1: what's on a board, trace resistance, from schematic to layout.
-import { formatValue as num } from '../../js/answer.js';
+import { formatValue as num, formatSci as sci } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbooks this unit is checked against. Lesson text is our own wording.
@@ -179,8 +179,8 @@ const traceResistance = {
       unit: 'Ω',
       hint: 'R = ρL/(w·t). Put every length in metres first.',
       solution: (v) => [
-        `A = ${num(v.w)} mm × 0.035 mm = ${num(v.w * OZ1 * 1e-6)} m²`,
-        `R = 1.68 × 10⁻⁸ × ${num(v.L / 1000)} / ${num(v.w * OZ1 * 1e-6)} = <b>${num(traceR(v.L, v.w), 'Ω')}</b>`,
+        `A = ${num(v.w)} mm × 0.035 mm = ${sci(v.w * OZ1 * 1e-6)} m²`,
+        `R = 1.68 × 10⁻⁸ × ${num(v.L / 1000)} / ${sci(v.w * OZ1 * 1e-6)} = <b>${num(traceR(v.L, v.w), 'Ω')}</b>`,
       ],
     },
     {

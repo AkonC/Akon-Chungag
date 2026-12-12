@@ -65,7 +65,7 @@ const RELU_CASES = [
   { x: [3, -2], w: [1, 0.75], b: 0 },
 ];
 const SIG_CASES = [
-  { x: [1, 2], w: [0.5, 0.25], b: -0.5 },
+  { x: [1, 3], w: [0.5, 0.25], b: -0.5 },
   { x: [2, 1], w: [-0.5, 0.25], b: 0 },
   { x: [3, 1], w: [0.5, -1], b: 1 },
   { x: [1, 1], w: [1, 1], b: -3 },
@@ -214,7 +214,7 @@ const xorLesson = {
     {
       type: 'numeric',
       gen: (rng) => pick(rng, PARAMS),
-      text: (v) => `A network has <b>${v.d}</b> inputs, one hidden layer of <b>${v.h}</b> neurons and <b>${v.q}</b> outputs, every layer fully connected with a bias on each neuron. How many weights and biases does it have to learn?`,
+      text: (v) => `A network has <b>${v.d}</b> inputs, one hidden layer of <b>${v.h}</b> neurons and <b>${v.q}</b> output${v.q === 1 ? '' : 's'}, every layer fully connected with a bias on each neuron. How many weights and biases does it have to learn?`,
       answer: (v) => (v.d + 1) * v.h + (v.h + 1) * v.q,
       unit: '',
       hint: 'Each hidden neuron has one weight per input plus a bias: (d + 1)·h. Each output has one weight per hidden neuron plus a bias: (h + 1)·q.',

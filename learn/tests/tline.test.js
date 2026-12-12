@@ -42,3 +42,15 @@ test('the SWR sim plots an envelope whose max/min is the VSWR at every load', ()
     close(s.swr, vswr(gamma(ZL, 50)), 1e-9);
   }
 });
+
+test("no RF question reuses LIEC's worked pairs (75 Ω with a 100 Ω or 300 Ω load)", async () => {
+  const { makeRng } = await import('../js/random.js');
+  for (const lesson of unit3.lessons) {
+    for (const step of lesson.steps.filter((s) => s.type === 'numeric')) {
+      for (let seed = 1; seed <= 50; seed++) {
+        const v = step.gen(makeRng(seed));
+        if (v.z0 === 75) assert.ok(![100, 300].includes(v.zl), `${lesson.id}: 75 Ω line with a ${v.zl} Ω load`);
+      }
+    }
+  }
+});

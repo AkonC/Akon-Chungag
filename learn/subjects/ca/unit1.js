@@ -1,6 +1,6 @@
 // Unit 1: Basics: voltage, current, Ohm's law, power.
 import { seriesLoop } from '../../js/layouts.js';
-import { formatSI as fmt, near } from '../../js/answer.js';
+import { formatSI as fmt, near, article } from '../../js/answer.js';
 import { pick, pickResistor } from '../../js/random.js';
 
 const loop = (V, R, load = 'R1') => ({
@@ -115,7 +115,7 @@ const ohmsLaw = {
     {
       type: 'numeric',
       gen: (rng) => ({ V: pick(rng, [5, 6, 9, 12]), R: pickResistor(rng, 1000, 10000) }),
-      text: (v) => `A ${fmt(v.V, 'V')} battery is connected across a ${fmt(v.R, 'Ω')} resistor. What current flows?`,
+      text: (v) => `A ${fmt(v.V, 'V')} battery is connected across ${article(fmt(v.R, 'Ω'))} ${fmt(v.R, 'Ω')} resistor. What current flows?`,
       figure: { layout: seriesLoop(), build: (c, v) => loop(v.V, v.R) },
       answer: (v) => v.V / v.R,
       unit: 'A',
@@ -199,7 +199,7 @@ const power = {
     {
       type: 'numeric',
       gen: (rng) => ({ I: pick(rng, [1, 2, 5, 10]) / 1000, R: pickResistor(rng, 100, 10000) }),
-      text: (v) => `${fmt(v.I, 'A')} flows through a ${fmt(v.R, 'Ω')} resistor. How much power does it turn into heat?`,
+      text: (v) => `${fmt(v.I, 'A')} flows through ${article(fmt(v.R, 'Ω'))} ${fmt(v.R, 'Ω')} resistor. How much power does it turn into heat?`,
       answer: (v) => v.I * v.I * v.R,
       unit: 'W',
       hint: 'You know I and R, so use P = I²R. Convert mA to A first.',

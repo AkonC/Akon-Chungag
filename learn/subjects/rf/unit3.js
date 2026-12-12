@@ -1,6 +1,6 @@
 // RF & Wireless, Unit 3: transmission lines: characteristic impedance, reflection at a
 // mismatched load, and the standing wave and its ratio (SWR).
-import { formatValue as num } from '../../js/answer.js';
+import { formatValue as num, article } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // The sources this unit is checked against (cited, never copied). Lesson text is our own wording.
@@ -162,7 +162,7 @@ const reflectSim = (start = 100) => ({
   readouts: [{ label: 'Γ', get: (s) => s.g }, { label: 'load voltage', unit: 'V', get: (s) => 1 + s.g }],
 });
 
-const GAMMAS = [[50, 150], [50, 10], [75, 300], [75, 25], [50, 80]].map(([z0, zl]) => ({ z0, zl }));
+const GAMMAS = [[50, 150], [50, 10], [75, 350], [75, 25], [50, 80]].map(([z0, zl]) => ({ z0, zl }));
 const BOUNCES = [[4, 150], [6, 30], [10, 200], [3, 0]].map(([vp, zl]) => ({ vp, zl }));
 const G_TASKS = [{ g: 1 / 3, text: '+1/3' }, { g: -1 / 3, text: '−1/3' }, { g: 0.6, text: '0.6' }];
 
@@ -182,12 +182,12 @@ const reflectLesson = {
       type: 'sim',
       text: 'A 1 V step has run down a 50 Ω line, hit the load, and its reflection (amber) is halfway back. The blue line is the total voltage. Choose a load that sends <b>nothing</b> back.',
       sim: reflectSim(),
-      goal: { check: (s) => near(s.g, 0), done: 'A 50 Ω load on a 50 Ω line looks, to the wave, just like more of the same line, so the whole wave goes into the load. That is why radio systems use 50 Ω cables, 50 Ω transmitters and 50 Ω antennas.' },
+      goal: { check: (s) => near(s.g, 0), done: 'A 50 Ω load on a 50 Ω line looks, to the wave, just like more of the same line, so the whole wave goes into the load. That is why a radio\'s transmitter, cable and antenna are all built for the same impedance, most often 50 Ω.' },
     },
     {
       type: 'numeric',
       gen: (rng) => pick(rng, GAMMAS),
-      text: (v) => `A <b>${ohm(v.z0)}</b> line ends in a <b>${ohm(v.zl)}</b> load. What is the reflection coefficient Γ?`,
+      text: (v) => `A <b>${ohm(v.z0)}</b> line ends in ${article(v.zl)} <b>${ohm(v.zl)}</b> load. What is the reflection coefficient Γ?`,
       answer: (v) => gamma(v.zl, v.z0),
       unit: '',
       hint: 'Γ = (Z<sub>L</sub> − Z₀)/(Z<sub>L</sub> + Z₀). It is negative when the load is below Z₀.',

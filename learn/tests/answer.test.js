@@ -213,3 +213,18 @@ test('a product unit like N·m reads with any joiner or none', () => {
   assert.equal(parseNumber('3 rad / s', 'rad/s'), 3);
   assert.equal(parseNumber('5 kV', 'V'), 5000);
 });
+
+test('formatSci writes powers of ten as maths (for worked solutions)', async () => {
+  const { formatSci } = await import('../js/answer.js');
+  assert.equal(formatSci(7.5398e-8), '7.54×10⁻⁸');
+  assert.equal(formatSci(8.75e-9), '8.75×10⁻⁹');
+  assert.equal(formatSci(1500), '1.5×10³');
+  assert.equal(formatSci(-0.000212), '−2.12×10⁻⁴');
+  assert.equal(formatSci(9.996e-8), '1×10⁻⁷');
+});
+
+test('article picks "an" for numbers read with a vowel sound', async () => {
+  const { article } = await import('../js/answer.js');
+  for (const n of ['8', '80', '8.20 kΩ', '820', '11.0 V', '18', '11000', 8]) assert.equal(article(n), 'an', String(n));
+  for (const n of ['1', '50', '110', '180', '1.5', '100', '5', 1100]) assert.equal(article(n), 'a', String(n));
+});

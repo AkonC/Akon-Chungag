@@ -2,6 +2,7 @@
 // Every circuit here is sequential: it remembers, so the player settles each tap from the
 // state before it (js/logic.js), and the content tests search tap orders for each goal.
 import { pick } from '../../js/random.js';
+import { article } from '../../js/answer.js';
 
 // Free textbooks this unit is checked against. Lesson text is our own wording.
 const LIEC = 'Kuphaldt, Lessons In Electric Circuits, Vol. IV (Digital)';
@@ -179,7 +180,7 @@ const dLatchLesson = {
     {
       type: 'numeric',
       gen: (rng) => ({ n: pick(rng, [4, 8, 16]) }),
-      text: (v) => `A row of <b>${v.n}</b> D latches sharing one enable stores a ${v.n}-bit number. How many different values can it hold?`,
+      text: (v) => `A row of <b>${v.n}</b> D latches sharing one enable stores ${article(v.n)} ${v.n}-bit number. How many different values can it hold?`,
       unit: '',
       tol: EXACT,
       answer: (v) => 2 ** v.n,

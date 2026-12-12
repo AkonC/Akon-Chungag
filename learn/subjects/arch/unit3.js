@@ -1,5 +1,6 @@
 // Computer Architecture, Unit 3: registers; memory addresses; the stack.
 import { pick } from '../../js/random.js';
+import { article } from '../../js/answer.js';
 
 // Free textbooks this unit is checked against. Lesson text is our own wording.
 const DIS = 'Matthews, Newhall & Webb, Dive into Systems';
@@ -72,7 +73,7 @@ const registers = {
     {
       type: 'numeric',
       gen: (rng) => ({ n: pick(rng, [8, 12, 16]) }),
-      text: (v) => `What is the largest unsigned number a <b>${v.n}-bit</b> register can hold?`,
+      text: (v) => `What is the largest unsigned number ${article(v.n)} <b>${v.n}-bit</b> register can hold?`,
       unit: '',
       tol: EXACT,
       answer: (v) => 2 ** v.n - 1,

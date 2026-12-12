@@ -36,3 +36,15 @@ test('the backprop sim shows a gradient that matches a finite difference at ever
     close(s.grad, fd, 1e-8);
   }
 });
+
+test("no AI question reuses d2l's worked input X = [1, 2]", async () => {
+  const { makeRng } = await import('../js/random.js');
+  for (const lesson of unit3.lessons) {
+    for (const step of lesson.steps.filter((s) => s.type === 'numeric')) {
+      for (let seed = 1; seed <= 50; seed++) {
+        const v = step.gen(makeRng(seed));
+        assert.ok(!(Array.isArray(v.x) && v.x[0] === 1 && v.x[1] === 2), `${lesson.id}: input (1, 2)`);
+      }
+    }
+  }
+});

@@ -1,7 +1,7 @@
 // PCB Design, Unit 3: routing: how wide a trace must be for its current, crossing nets and
 // carrying current through vias on a two-layer board, and keeping current loops small with
 // ground planes.
-import { formatValue as num } from '../../js/answer.js';
+import { formatValue as num, formatSci as sci, article } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbooks this unit is checked against. Lesson text is our own wording.
@@ -27,7 +27,8 @@ export const loopArea = (len, sep) => len * sep;
 
 // ---- Lesson 1: trace width and current ----
 const MIL = 0.0254; // mm
-function ampScene(c) {
+// target: the current the step asks for, drawn as a dashed line beside the bar
+function ampScene(c, target) {
   const I = ampacity(c.w, c.dT, c.oz), top = 10;
   const h = (c.w / 100) * 1.6; // the trace drawn from above, 100 mil = 1.6 units tall
   return {
@@ -37,14 +38,16 @@ function ampScene(c) {
       { type: 'text', at: [0.1, 1 + Math.max(h, 0.2) / 2], text: `${c.w} mil = ${num(c.w * MIL, 'mm')} wide, ${num(c.oz)} oz`, dy: -6 },
       { type: 'rect', from: [3.1, 0], to: [3.6, Math.min(I, top) * 0.2], tone: 'accent' },
       { type: 'line', from: [3, 0], to: [3.7, 0], tone: 'ink', width: 1.5 },
-      { type: 'line', from: [3, 0.6], to: [3.7, 0.6], tone: 'muted', width: 1, dash: true },
-      { type: 'text', at: [3, 0.6], text: '3 A', anchor: 'end', dx: -4, dy: 4, tone: 'muted' },
+      { type: 'line', from: [3, target * 0.2], to: [3.7, target * 0.2], tone: 'muted', width: 1, dash: true },
+      { type: 'text', at: [3, target * 0.2], text: `${target}${NB}A`, anchor: 'end', dx: -4, dy: 4, tone: 'muted' },
       { type: 'text', at: [3.35, Math.min(I, top) * 0.2], text: num(I, 'A'), anchor: 'middle', dy: -6, tone: 'accent' },
       { type: 'text', at: [0.1, -0.2], text: `outer layer, ${c.dT} °C rise allowed`, tone: 'muted' },
     ],
   };
 }
 
+// The free sim's target: 2.5 A at 1 oz and 10 °C, a current that is not a row of ModEL's table
+const SIM_AMPS = 2.5;
 const ampSim = (start = { w: 10, oz: 1, dT: 10 }) => ({
   kind: 'scene',
   controls: [
@@ -53,7 +56,7 @@ const ampSim = (start = { w: 10, oz: 1, dT: 10 }) => ({
     { id: 'dT', label: 'temperature rise', min: 10, max: 40, step: 10, value: start.dT, unit: '°C' },
   ],
   compute: (c) => ({ I: ampacity(c.w, c.dT, c.oz), mm: c.w * MIL }),
-  draw: (c) => ampScene(c),
+  draw: (c, v) => ampScene(c, v?.I ?? SIM_AMPS),
   readouts: [{ label: 'maximum current', unit: 'A', get: (s) => s.I }, { label: 'width', unit: 'mm', get: (s) => s.mm }],
 });
 
@@ -77,9 +80,9 @@ const widthLesson = {
     },
     {
       type: 'sim',
-      text: 'A motor driver\'s supply trace must carry <b>3 A</b> on 1 oz copper with no more than a 10 °C rise. Find the <b>narrowest</b> width that does it.',
+      text: 'A motor driver\'s supply trace must carry <b>2.5 A</b> on 1 oz copper with no more than a 10 °C rise. Find the <b>narrowest</b> width that does it.',
       sim: ampSim(),
-      goal: { check: (s, c) => ampGoal(s, c, { I: 3, oz: 1, dT: 10 }), done: '55 mil (1.4 mm) carries about 3.05 A; 50 mil only 2.85 A. Thicker copper or a bigger allowed rise would let the trace be narrower, but on a standard 1 oz board, 3 A needs a wide trace.' },
+      goal: { check: (s, c) => ampGoal(s, c, { I: SIM_AMPS, oz: 1, dT: 10 }), done: '45 mil (1.1 mm) carries about 2.64 A; 40 mil only 2.42 A. Thicker copper or a bigger allowed rise would let the trace be narrower, but on a standard 1 oz board, 2.5 A needs a wide trace.' },
     },
     {
       type: 'numeric',
@@ -235,7 +238,7 @@ const viaLesson = {
       answer: (v) => viaResistance(v.d, 1, v.t),
       unit: 'Ω',
       hint: 'A = π·d·t (in m²), L = 1.6 mm, then R = ρL/A.',
-      solution: (v) => [`A = π × ${num(v.d)}×10⁻³ × ${v.t}×10⁻⁶ = ${num(Math.PI * v.d * 1e-3 * v.t * 1e-6)} m²`, `R = 1.68×10⁻⁸ × 1.6×10⁻³ / ${num(Math.PI * v.d * 1e-3 * v.t * 1e-6)} = <b>${num(viaResistance(v.d, 1, v.t), 'Ω')}</b>`],
+      solution: (v) => [`A = π × ${num(v.d)}×10⁻³ × ${v.t}×10⁻⁶ = ${sci(Math.PI * v.d * 1e-3 * v.t * 1e-6)} m²`, `R = 1.68×10⁻⁸ × 1.6×10⁻³ / ${sci(Math.PI * v.d * 1e-3 * v.t * 1e-6)} = <b>${num(viaResistance(v.d, 1, v.t), 'Ω')}</b>`],
     },
     {
       type: 'numeric',
@@ -333,7 +336,7 @@ const planeLesson = {
     {
       type: 'numeric',
       gen: (rng) => pick(rng, AREAS),
-      text: (v) => `A <b>${v.L}${NB}mm</b> trace's return current runs <b>${num(v.s)}${NB}mm</b> away from it, the whole way. What area does the current loop enclose?`,
+      text: (v) => `${article(v.L) === 'an' ? 'An' : 'A'} <b>${v.L}${NB}mm</b> trace's return current runs <b>${num(v.s)}${NB}mm</b> away from it, the whole way. What area does the current loop enclose?`,
       answer: (v) => loopArea(v.L, v.s),
       unit: 'mm²',
       hint: 'The loop is a long thin rectangle: length × separation.',
