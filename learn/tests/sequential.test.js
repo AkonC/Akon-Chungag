@@ -122,3 +122,13 @@ test('feedback that never settles (a NOT feeding itself) is reported, not hung o
   };
   assert.ok(validateLogic(ring).some((m) => /no stable state/.test(m)));
 });
+
+test('the divide-by-2 chain question always has a chain (two flip-flops or more)', async () => {
+  const { makeRng } = await import('../js/random.js');
+  const l3 = subjects.find((s) => s.id === 'logic').units[2].lessons.find((l) => l.id === 'logic-u3-l3');
+  const step = l3.steps.find((s) => s.type === 'numeric' && /divide-by-2/.test(resolve(s.text, s.gen(makeRng(1)))));
+  for (let seed = 1; seed <= 25; seed++) {
+    const v = step.gen(makeRng(seed));
+    assert.ok(v.n >= 2, `seed ${seed}: a chain of ${v.n}`);
+  }
+});

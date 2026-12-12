@@ -188,9 +188,9 @@ try {
   assert.equal(await page.locator('.tile').count(), 18);
   assert.equal(await page.locator('.tile .soon').count(), 0);
   const caTile = page.locator('a.tile[href="#subject-ca"]');
-  // lessons per subject: 3 per built unit (every subject has two; stage 11 adds a third)
+  // lessons per subject: 3 per built unit (every subject has two; stages 11 and 12 add a third)
   const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
-  const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power']);
+  const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp']);
   const total = (id) => (THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
@@ -497,7 +497,34 @@ try {
       throw e;
     }
   }
-  for (const id of THREE_UNITS) {
+  for (const id of ['ca', 'el', 'semi', 'analog', 'power']) {
+    await page.goto(`${BASE}#subject-${id}`);
+    await page.locator('.unit-card').first().waitFor();
+    assert.equal(await page.locator('.unit-card').nth(2).locator('a.lesson').count(), 3, `${id} unit 3 is playable`);
+    await page.goto(`${BASE}#practice-${id}-u3`);
+    await page.locator('.step-text').waitFor();
+    assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u3`, `${id}-u3 Practice opens`);
+  }
+  // 3i8. The digital and programming third units play to the end (stage 12). A latch or
+  // flip-flop remembers, so its sim taps the pads given ({ pad }), in order, before the walk.
+  const stage12Units = {
+    'logic-u3-l1': [{ pad: 'S' }, { pad: 'S' }],
+    'logic-u3-l2': [{ pad: 'D' }, { pad: 'E' }, { pad: 'E' }, { pad: 'D' }],
+    'logic-u3-l3': [{ pad: 'D' }, { pad: 'CLK' }, { pad: 'D' }],
+    'arch-u3-l1': [{ pad: 'D1' }, { pad: 'CLK' }, { pad: 'D1' }, { pad: 'D0' }], 'arch-u3-l2': [13], 'arch-u3-l3': [],
+    'emb-u3-l1': [2.3], 'emb-u3-l2': [10], 'emb-u3-l3': [1500],
+    'py-u3-l1': [{ i: 0, v: 6 }, { i: 1, v: 3000 }], 'py-u3-l2': [{ i: 0, v: 12 }, { i: 1, v: 1000 }], 'py-u3-l3': [],
+    'cpp-u3-l1': [7], 'cpp-u3-l2': [], 'cpp-u3-l3': [],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage12Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
+  for (const id of ['logic', 'arch', 'emb', 'py', 'cpp']) {
     await page.goto(`${BASE}#subject-${id}`);
     await page.locator('.unit-card').first().waitFor();
     assert.equal(await page.locator('.unit-card').nth(2).locator('a.lesson').count(), 3, `${id} unit 3 is playable`);
@@ -772,6 +799,22 @@ try {
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);
   }
+
+  // stage 12: the D latch and the register (logic pads), the ADC staircase, the alias plot,
+  // and a program view with a function's variables fit at 320 px
+  for (const [id, name] of [['logic-u3-l2', 'd-latch'], ['arch-u3-l1', 'register']]) {
+    assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step .lg-pad').count() }), 'until');
+    assert.ok(await fits(), `${name} sim fits at 320px`);
+    await shot(narrow, `${name}-320`);
+  }
+  for (const [id, name] of [['emb-u3-l1', 'adc-staircase'], ['emb-u3-l3', 'alias']]) {
+    assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
+    assert.ok(await fits(), `${name} sim fits at 320px`);
+    await shot(narrow, `${name}-320`);
+  }
+  assert.equal(await playLesson(narrow, 'cpp-u3-l2', { until: (p) => p.locator('.step .program').count() }), 'until');
+  assert.ok(await fits(), 'by-reference program view fits at 320px');
+  await shot(narrow, 'by-reference-320');
 
   // Tile titles never split a word, from phones to laptops
   const wordsSplit = (p) => p.evaluate(() => [...document.querySelectorAll('.tile-title')].filter((el) => {

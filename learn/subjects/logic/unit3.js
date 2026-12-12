@@ -248,7 +248,7 @@ const flipFlops = {
     },
     {
       type: 'numeric',
-      gen: (rng) => ({ f: pick(rng, [1e6, 16e6, 32768]), n: pick(rng, [1, 2, 3, 4]) }),
+      gen: (rng) => ({ f: pick(rng, [1e6, 16e6, 32768]), n: pick(rng, [2, 3, 4]) }),
       text: (v) => `A <b>${v.f === 32768 ? '32.768 kHz' : `${v.f / 1e6} MHz`}</b> clock drives a chain of <b>${v.n}</b> divide-by-2 flip-flops, each clocked by the one before. What frequency comes out of the last one?`,
       unit: 'Hz',
       answer: (v) => v.f / 2 ** v.n,
