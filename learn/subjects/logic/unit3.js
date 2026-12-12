@@ -78,7 +78,7 @@ const srLatch = {
   title: 'The SR latch',
   sources: [
     { title: LIEC, where: 'ch. 10, “Digital logic with feedback”, “The S-R latch”', url: `${LIEC_URL}DIGI_10.html` },
-    { title: DIS, where: '§5.4.1 “RS Latch”', url: DIS_URL },
+    { title: DIS, where: '§5.4.3 Storage Circuits: “RS Latch”', url: DIS_URL },
   ],
   steps: [
     {
@@ -138,7 +138,7 @@ const dLatchLesson = {
   title: 'The D latch',
   sources: [
     { title: LIEC, where: 'ch. 10, “The gated S-R latch”, “The D latch”', url: `${LIEC_URL}DIGI_10.html` },
-    { title: DIS, where: '§5.4.2 “Gated D Latch”', url: DIS_URL },
+    { title: DIS, where: '§5.4.3 Storage Circuits: “Gated D Latch”', url: DIS_URL },
   ],
   steps: [
     {

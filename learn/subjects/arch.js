@@ -1,7 +1,8 @@
-// Computer Architecture: Units 1 (Bits to adders) and 2 (The ALU) are playable;
-// later units are "Coming soon".
+// Computer Architecture: Units 1 (Bits to adders), 2 (The ALU) and 3 (Registers &
+// memory) are playable; later units are "Coming soon".
 import unit1 from './arch/unit1.js';
 import unit2 from './arch/unit2.js';
+import unit3 from './arch/unit3.js';
 
 export default {
   id: 'arch',
@@ -11,7 +12,7 @@ export default {
   units: [
     unit1,
     unit2,
-    { id: 'arch-u3', title: 'Registers & memory', lessons: [] },
+    unit3,
     { id: 'arch-u4', title: 'Instruction sets', lessons: [] },
     { id: 'arch-u5', title: 'Pipelines & caches', lessons: [] },
   ],
