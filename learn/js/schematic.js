@@ -204,13 +204,15 @@ export function createSchematic(container, layout, { dotScale = 8000, maxBulbW =
       textLayer).textContent = t.text;
   }
 
-  // Each piece of conductor that carries dots: wires, then the parts themselves.
+  // Each piece of conductor that carries dots: wires, then the parts themselves. A part's
+  // dots run from a to b; flowSign -1 is for a part drawn against its element's current
+  // (a Zener drawn anode to cathode carries current the other way).
   const pieces = [
     ...layout.wires.map((w) => ({ pts: w.pts, flow: w.flow })),
     ...layout.parts.filter((p) => p.draw !== 'opamp').map((p) => {
       // no dots drawn on top of the symbol itself, only along its leads
       const len = polylineLength([p.a, p.b]);
-      return { pts: [p.a, p.b], flow: [{ el: p.el, sign: 1 }], hide: [(len - SYMBOL) / 2 - 3, (len + SYMBOL) / 2 + 3] };
+      return { pts: [p.a, p.b], flow: [{ el: p.el, sign: p.flowSign ?? 1 }], hide: [(len - SYMBOL) / 2 - 3, (len + SYMBOL) / 2 + 3] };
     }),
   ].map((piece) => {
     const length = polylineLength(piece.pts);

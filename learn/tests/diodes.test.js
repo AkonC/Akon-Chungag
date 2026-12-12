@@ -26,3 +26,23 @@ test('each LED with its own resistor: 340 Ω gives green the same 20 mA as red',
   close(s.i.DR, 0.02);
   close(s.i.DG, 0.02);
 });
+
+import { zenerReg, junctionI } from '../subjects/semi/unit2.js';
+
+test('Zener regulator: right at breakdown (13 V) the Zener carries ~0 A and the load sees 12 V', () => {
+  const s = solveDC(zenerReg(13));
+  close(s.vd.RL, 12, 1e-6);
+  assert.ok(Math.abs(s.i.Z1) < 1e-6);
+});
+
+test('Zener regulator: at 18 V the Zener takes 50 mA; at 6 V it is off and R_s, R_L just divide', () => {
+  close(solveDC(zenerReg(18)).i.Z1, 0.05);
+  const off = solveDC(zenerReg(6));
+  close(off.i.Z1, 0);
+  close(off.vd.RL, (6 * 1200) / 1300);
+});
+
+test('junction current: 40 mA in breakdown at −7.2 V; more than 1 mA forward at 0.8 V', () => {
+  close(junctionI(-7.2), -0.04, 1e-6);
+  assert.ok(junctionI(0.8) > 1e-3);
+});

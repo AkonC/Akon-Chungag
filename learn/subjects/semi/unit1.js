@@ -241,7 +241,7 @@ const doping = {
 // ---- Lesson 3: the diode's I–V curve ----
 // The diode equation with LIEC's room-temperature thermal voltage (about 26 mV), a nonideality
 // of 1 and a saturation current of 1e-14 A (the SPICE default it lists). That puts the knee near 0.7 V.
-const IS = 1e-14, VT = 0.026;
+export const IS = 1e-14, VT = 0.026; // saturation current and thermal voltage (unit 2 reuses them)
 const diodeI = (v) => IS * (Math.exp(v / VT) - 1);
 const I_TOP = 22e-3; // the plot's current range, in amperes
 function ivScene(v, { point = true } = {}) {
