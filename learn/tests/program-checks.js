@@ -2,7 +2,7 @@
 // meant to), and every answer that depends on its output matches the real output.
 import assert from 'node:assert/strict';
 import { resolve } from '../js/lesson-run.js';
-import { HAVE_PY, HAVE_CXX, skipNotice, runPython, runPythonMany, tracePython, tracePythonMany, runCpp, outputMatches } from './programs.js';
+import { HAVE_PY, HAVE_CXX, HAVE_GDB, skipNotice, runPython, runPythonMany, tracePython, tracePythonMany, runCpp, traceCpp, outputMatches } from './programs.js';
 import { simState } from '../js/sim-state.js';
 
 // The real result of a listing, or null when its language's tool isn't installed.
@@ -71,7 +71,7 @@ export function checkPrograms(step, vals) {
 
 // A program sim. A recorded trace must match the real run: for Python, frame for frame
 // (re-derived with sys.settrace); for C++, the output so far in every frame must lead to
-// what the program really prints. A program the controls change must print what it shows
+// what the program really prints, and, where gdb is installed, frame for frame too. A program the controls change must print what it shows
 // at every setting given (all of them for Python; a spread of up to 8 for C++, which compiles).
 export function checkProgramSim(sim, vals, settings) {
   if (sim.frames) {
@@ -85,6 +85,10 @@ export function checkProgramSim(sim, vals, settings) {
     assertClean(sim, r, 'the traced program');
     sim.frames.forEach((f, k) => assert.ok(r.out.startsWith(f.out), `frame ${k}'s output is not the start of what the program prints`));
     assert.equal(sim.frames.at(-1).out, r.out, 'the last frame must show everything the program prints');
+    if (!HAVE_GDB) { skipNotice('gdb'); return; }
+    // a trace with no Variables table (no vars in its frames) is checked on lines and output
+    const real = traceCpp(sim.src).map((f) => (sim.frames.some((g) => g.vars) ? f : { line: f.line, out: f.out }));
+    assert.deepEqual(sim.frames, real, 'the trace differs from what gdb shows');
     return;
   }
   const states = settings.map((ctrl) => ({ ctrl, st: simState(sim, ctrl, vals) }));

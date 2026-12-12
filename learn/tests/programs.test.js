@@ -1,7 +1,7 @@
 // The helpers that run lesson programs for real: python3 for Python, g++ for C++.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HAVE_PY, HAVE_CXX, runPython, runPythonMany, tracePython, runCpp } from './programs.js';
+import { HAVE_PY, HAVE_CXX, HAVE_GDB, runPython, runPythonMany, tracePython, runCpp, traceCpp } from './programs.js';
 
 test('runPython prints what CPython prints', { skip: !HAVE_PY && 'python3 not found' }, () => {
   assert.deepEqual(runPython('print(6*7)'), { out: '42\n' });
@@ -38,6 +38,23 @@ test('tracePython steps into the program\'s own functions and shows their locals
   const anon = tracePython('sq = lambda k: k * k\ns = sum(sq(k) for k in range(3))\nprint(s)');
   assert.deepEqual(anon.map((f) => f.line), [1, 2, 3, null]);
   assert.ok(anon.every((f) => Object.keys(f.vars).every((k) => !k.includes('(in'))));
+});
+
+const CPP_HEAD = '#include <iostream>\nusing namespace std;\n';
+test('traceCpp steps through main and into the program\'s own functions, like tracePython', { skip: !HAVE_GDB && 'gdb not found' }, () => {
+  const frames = traceCpp(`${CPP_HEAD}\nint sq(int x) {\n  int y = x * x;\n  return y;\n}\n\nint main() {\n  int a = sq(3);\n  cout << a << endl;\n  return 0;\n}\n`);
+  // main's first line, into sq (its header and closing brace aren't stops), back to the next line of main
+  assert.deepEqual(frames.map((f) => f.line), [10, 5, 6, 11, 12, null]);
+  assert.deepEqual(frames[2].vars, { 'x (in sq)': '3', 'y (in sq)': '9' });
+  assert.deepEqual(frames[3], { line: 11, vars: { a: '9' }, out: '' });
+  assert.deepEqual(frames.at(-1), { line: null, vars: { a: '9' }, out: '9\n' });
+  // a reference parameter shows its value and what it refers to
+  const ref = traceCpp(`${CPP_HEAD}\nvoid bump(int &x) {\n  x = x + 1;\n}\n\nint main() {\n  int n = 5;\n  bump(n);\n  cout << n << endl;\n  return 0;\n}\n`);
+  assert.deepEqual(ref.map((f) => f.line), [9, 10, 5, 11, 12, null]);
+  assert.deepEqual(ref[2].vars, { n: '5', 'x (in bump)': '5 (refers to n)' });
+  // a global is a plain name; a local of the same name is labelled with its function
+  const glob = traceCpp(`${CPP_HEAD}\nint level = 3;\n\nvoid f() {\n  int level = 8;\n  cout << level << endl;\n}\n\nint main() {\n  f();\n  return 0;\n}\n`);
+  assert.deepEqual(glob.find((f) => f.line === 8).vars, { level: '3', 'level (in f)': '8' });
 });
 
 test('runCpp compiles with warnings on and runs the program', { skip: !HAVE_CXX && 'g++ not found' }, () => {
@@ -99,10 +116,22 @@ test('checkProgramSim: a Python trace must be exactly what CPython does', { skip
 
 test('checkProgramSim: a C++ trace must end with what the program really prints', { skip: !HAVE_CXX && 'g++ not found' }, () => {
   const src = '#include <iostream>\nusing namespace std;\n\nint main() {\n  cout << "a" << endl;\n  cout << "b" << endl;\n  return 0;\n}\n';
-  const frames = [{ line: 5, vars: {}, out: '' }, { line: 6, vars: {}, out: 'a\n' }, { line: null, vars: {}, out: 'a\nb\n' }];
+  const frames = [{ line: 5, vars: {}, out: '' }, { line: 6, vars: {}, out: 'a\n' }, { line: 7, vars: {}, out: 'a\nb\n' }, { line: null, vars: {}, out: 'a\nb\n' }];
   assert.doesNotThrow(() => checkProgramSim(traceSim({ lang: 'cpp', src, frames }), {}, []));
   assert.throws(() => checkProgramSim(traceSim({ lang: 'cpp', src, frames: [frames[0], { line: null, vars: {}, out: 'b\na\n' }] }), {}, []));
   assert.throws(() => checkProgramSim(traceSim({ lang: 'cpp', src, frames: [frames[0], { line: 6, vars: {}, out: 'b\n' }, frames[2]] }), {}, []), /prefix|start/);
+});
+
+test('checkProgramSim: a C++ trace must be exactly what gdb shows, line by line', { skip: !HAVE_GDB && 'gdb not found' }, () => {
+  const src = `${CPP_HEAD}\nint main() {\n  int k = 2;\n  k = k * 3;\n  cout << k << endl;\n  return 0;\n}\n`;
+  const good = [
+    { line: 5, vars: {}, out: '' }, { line: 6, vars: { k: '2' }, out: '' }, { line: 7, vars: { k: '6' }, out: '' },
+    { line: 8, vars: { k: '6' }, out: '6\n' }, { line: null, vars: { k: '6' }, out: '6\n' },
+  ];
+  assert.doesNotThrow(() => checkProgramSim(traceSim({ lang: 'cpp', src, frames: good }), {}, []));
+  // the right output all the way, but k is shown with the wrong value on line 7
+  const bad = good.map((f) => (f.line === 7 ? { ...f, vars: { k: '2' } } : f));
+  assert.throws(() => checkProgramSim(traceSim({ lang: 'cpp', src, frames: bad }), {}, []), /gdb/);
 });
 
 test('checkProgramSim: a slider program must print what it shows, at every setting', { skip: !HAVE_PY && 'python3 not found' }, () => {
