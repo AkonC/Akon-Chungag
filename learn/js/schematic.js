@@ -115,11 +115,17 @@ export function createSchematic(container, layout, { dotScale = 8000, maxBulbW =
   const glows = {}, labels = {}, levers = {};
   const gradId = `glow-${Math.random().toString(36).slice(2, 9)}`;
   const defs = el('defs', {}, svg);
-  for (const [id, colour] of [[gradId, '#fde047'], [`${gradId}-led`, '#f87171']]) { // bulbs yellow, LEDs red
-    const grad = el('radialGradient', { id }, defs);
-    el('stop', { offset: '0%', 'stop-color': colour, 'stop-opacity': 0.95 }, grad);
-    el('stop', { offset: '100%', 'stop-color': colour, 'stop-opacity': 0 }, grad);
-  }
+  const grads = {};
+  const gradFor = (colour) => { // one radial glow per colour, made on first use
+    if (!grads[colour]) {
+      const id = `${gradId}-${Object.keys(grads).length}`;
+      const grad = el('radialGradient', { id }, defs);
+      el('stop', { offset: '0%', 'stop-color': colour, 'stop-opacity': 0.95 }, grad);
+      el('stop', { offset: '100%', 'stop-color': colour, 'stop-opacity': 0 }, grad);
+      grads[colour] = id;
+    }
+    return grads[colour];
+  };
   const glowLayer = el('g', {}, svg);
   const partLayer = el('g', {}, svg);
   const dotLayer = el('g', {}, svg);
@@ -160,7 +166,9 @@ export function createSchematic(container, layout, { dotScale = 8000, maxBulbW =
     const mx = (ax + bx) / 2, my = (ay + by) / 2;
     if (p.draw === 'bulb' || p.draw === 'led') {
       const led = p.draw === 'led';
-      glows[p.el] = { led, node: el('circle', { cx: mx, cy: my, r: led ? 28 : 36, fill: `url(#${gradId}${led ? '-led' : ''})`, opacity: 0, class: 'glow' }, glowLayer) };
+      // bulbs glow yellow and LEDs red, unless the part names its own glow colour
+      const fill = `url(#${gradFor(p.glow ?? (led ? '#f87171' : '#fde047'))})`;
+      glows[p.el] = { led, node: el('circle', { cx: mx, cy: my, r: led ? 28 : 36, fill, opacity: 0, class: 'glow' }, glowLayer) };
     }
     if (p.draw === 'battery') {
       // '+' beside the long plate, on the side away from the label
