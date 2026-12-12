@@ -1,7 +1,8 @@
-// Embedded Systems: Units 1 (Pins & signals) and 2 (Timers & PWM) are playable;
-// later units are "Coming soon".
+// Embedded Systems: Units 1 (Pins & signals), 2 (Timers & PWM) and 3 (Analog input)
+// are playable; later units are "Coming soon".
 import unit1 from './emb/unit1.js';
 import unit2 from './emb/unit2.js';
+import unit3 from './emb/unit3.js';
 
 export default {
   id: 'emb',
@@ -11,7 +12,7 @@ export default {
   units: [
     unit1,
     unit2,
-    { id: 'emb-u3', title: 'Analog input', lessons: [] },
+    unit3,
     { id: 'emb-u4', title: 'Serial buses', lessons: [] },
     { id: 'emb-u5', title: 'Interrupts', lessons: [] },
   ],

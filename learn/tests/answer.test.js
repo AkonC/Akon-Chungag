@@ -141,6 +141,10 @@ test('formatValue: SI prefixes only for electrical units', () => {
   assert.equal(formatValue(1234, 'm'), '1230 m');
   assert.equal(formatValue(12, 'm/s'), '12 m/s');
   assert.equal(formatValue(45, '°'), '45°');
+  // a count (an ADC code, an address) shows every digit; other plain numbers keep 3 figures
+  assert.equal(formatValue(4095, ''), '4095');
+  assert.equal(formatValue(65536, ''), '65536');
+  assert.equal(formatValue(1234.5, ''), '1230');
   assert.equal(formatValue(-0.5, 'm/s²'), '-0.5 m/s²');
   assert.equal(formatValue(0, ''), '0');
   for (const [v, u] of [[1 / 3, ''], [8 / 3, ''], [20.41, 'm'], [0.0022, 'A'], [7.5, 'm/s²']]) {
