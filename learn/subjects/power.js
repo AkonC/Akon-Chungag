@@ -1,7 +1,8 @@
-// Power Electronics: Units 1 (Power & converters) and 2 (Boost & buck-boost) are playable;
+// Power Electronics: Units 1 (Power & converters), 2 (Boost & buck-boost) and 3 (Rectifiers) are playable;
 // later units are "Coming soon".
 import unit1 from './power/unit1.js';
 import unit2 from './power/unit2.js';
+import unit3 from './power/unit3.js';
 
 export default {
   id: 'power',
@@ -11,7 +12,7 @@ export default {
   units: [
     unit1,
     unit2,
-    { id: 'power-u3', title: 'Rectifiers', lessons: [] },
+    unit3,
     { id: 'power-u4', title: 'Motor drives', lessons: [] },
     { id: 'power-u5', title: 'Thermal design', lessons: [] },
   ],
