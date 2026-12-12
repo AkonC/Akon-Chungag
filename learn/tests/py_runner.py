@@ -4,7 +4,9 @@ Reads {"mode": "run" | "trace", "srcs": [...]} as JSON on stdin and prints a JSO
 one result per source:
   run:   {"out": stdout} plus "error": "Line N: Type: message" if the program raised.
   trace: [{"line": N, "vars": {name: repr}, "out": stdout so far}, ..., {"line": null, ...}],
-         one frame per line about to run, then the state at the end.
+         one frame per line about to run, then the state at the end. Lines inside the
+         program's own functions are traced too; their locals are shown as "name (in f)",
+         for every call on the stack (lambdas, comprehensions and generators are skipped).
 Each program gets fresh globals and an empty stdin (so input() raises EOFError).
 """
 import contextlib, io, json, sys, traceback, types
@@ -34,11 +36,25 @@ def run(src, trace=False):
     scope = {'__name__': '__main__'}
     frames = []
 
+    def own(frame):
+        return frame.f_code.co_filename == FILE and not frame.f_code.co_name.startswith('<')
+
+    def state(frame):
+        vars = shown(frame.f_globals)
+        calls = []
+        while frame is not None and own(frame):
+            calls.append(frame)
+            frame = frame.f_back
+        for call in reversed(calls):
+            name = call.f_code.co_name
+            vars.update({f'{k} (in {name})': v for k, v in shown(call.f_locals).items()})
+        return vars
+
     def local(frame, event, arg):
-        if event == 'line' and frame.f_code.co_filename == FILE and frame.f_code.co_name == '<module>':
+        if event == 'line' and frame.f_code.co_filename == FILE and (frame.f_code.co_name == '<module>' or own(frame)):
             if len(frames) >= MAX_FRAMES:
                 raise RuntimeError('trace too long')
-            frames.append({'line': frame.f_lineno, 'vars': shown(frame.f_globals), 'out': out.getvalue()})
+            frames.append({'line': frame.f_lineno, 'vars': state(frame), 'out': out.getvalue()})
         return local
 
     def tracer(frame, event, arg):

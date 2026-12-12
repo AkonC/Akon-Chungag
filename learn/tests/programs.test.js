@@ -24,6 +24,22 @@ test('tracePython: one frame per line run, then the end', { skip: !HAVE_PY && 'p
   assert.deepEqual(frames[3], { line: null, vars: { x: '1', y: '2' }, out: '2\n' });
 });
 
+test('tracePython steps into the program\'s own functions and shows their locals', { skip: !HAVE_PY && 'python3 not found' }, () => {
+  const frames = tracePython('def sq(x):\n    y = x * x\n    return y\n\na = sq(3)\nprint(a)');
+  // the call on line 5 runs lines 2 and 3; back in the caller, line 5 finishes without a new frame
+  assert.deepEqual(frames.map((f) => f.line), [1, 5, 2, 3, 6, null]);
+  assert.deepEqual(frames[2].vars, { 'x (in sq)': '3' });
+  assert.deepEqual(frames[3].vars, { 'x (in sq)': '3', 'y (in sq)': '9' });
+  assert.deepEqual(frames[4], { line: 6, vars: { a: '9' }, out: '' });
+  // a global and a local of the same name are both shown, told apart by where they live
+  const scope = tracePython('n = 1\ndef f():\n    n = 5\n    return n\n\nf()');
+  assert.deepEqual(scope.find((f) => f.line === 4).vars, { n: '1', 'n (in f)': '5' });
+  // lambdas and generator expressions are not functions the program defined: no frames of their own
+  const anon = tracePython('sq = lambda k: k * k\ns = sum(sq(k) for k in range(3))\nprint(s)');
+  assert.deepEqual(anon.map((f) => f.line), [1, 2, 3, null]);
+  assert.ok(anon.every((f) => Object.keys(f.vars).every((k) => !k.includes('(in'))));
+});
+
 test('runCpp compiles with warnings on and runs the program', { skip: !HAVE_CXX && 'g++ not found' }, () => {
   const r = runCpp('#include <iostream>\nint main() {\n  std::cout << "Hi" << std::endl;\n  return 0;\n}\n');
   assert.equal(r.compiled, true);
