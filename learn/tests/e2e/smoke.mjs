@@ -182,7 +182,7 @@ try {
   assert.equal(await page.locator('.tile .soon').count(), 0);
   const caTile = page.locator('a.tile[href="#subject-ca"]');
   // lessons per subject: two units of 3 where unit 2 is built, else one
-  const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp']);
+  const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']);
   const total = (id) => (TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
@@ -425,6 +425,30 @@ try {
     await page.locator('.step-text').waitFor();
     assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u2`, `${id}-u2 Practice opens`);
   }
+  // 3i5. The robotics, RF, AI and PCB second units play to the end. A switch-and-step sim
+  // flips its switch ({ flip: 0 }) and then presses its step button until the goal is met.
+  const stage9Units = {
+    'robo-u2-l1': [600], 'robo-u2-l2': [0.12], 'robo-u2-l3': [25],
+    'rf-u2-l1': [0.5], 'rf-u2-l2': [4], 'rf-u2-l3': [{ i: 0, v: 20 }, { i: 1, v: 10 }],
+    'ai-u2-l1': [{ i: 2, v: 2 }, { i: 0, v: -1 }], 'ai-u2-l2': [0.95], 'ai-u2-l3': [0.35],
+    'pcb-u2-l1': [{ flip: 0 }], 'pcb-u2-l2': [10], 'pcb-u2-l3': [{ flip: 0 }],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage9Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
+  for (const id of ['robo', 'rf', 'ai', 'pcb']) {
+    await page.goto(`${BASE}#subject-${id}`);
+    await page.locator('.unit-card').first().waitFor();
+    assert.equal(await page.locator('.unit-card').nth(1).locator('a.lesson').count(), 3, `${id} unit 2 is playable`);
+    await page.goto(`${BASE}#practice-${id}-u2`);
+    await page.locator('.step-text').waitFor();
+    assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u2`, `${id}-u2 Practice opens`);
+  }
   await page.goto(BASE);
   await page.locator('.tile').first().waitFor();
 
@@ -560,7 +584,7 @@ try {
   await legacy.goto(`${BASE}#subject-xyz`);
   await legacy.waitForFunction(() => location.hash === '#home', null, { timeout: 3000 });
   assert.equal(await legacy.locator('.tile').count(), 18, 'unknown subject shows the picker');
-  await legacy.goto(`${BASE}#practice-robo-u2`); // a unit with no lessons yet
+  await legacy.goto(`${BASE}#practice-robo-u3`); // a unit with no lessons yet
   await legacy.waitForFunction(() => location.hash === '#subject-robo', null, { timeout: 3000 });
   await titleIs(legacy, 'Robotics');
 
@@ -682,6 +706,12 @@ try {
   assert.equal(await playLesson(narrow, 'arch-u2-l3', { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
   assert.ok(await fits(), 'ALU sim fits at 320px');
   await shot(narrow, 'alu-320');
+  // the antenna pattern and the classifier threshold fit at 320 px
+  for (const [id, name] of [['rf-u2-l2', 'pattern'], ['ai-u2-l3', 'threshold']]) {
+    assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
+    assert.ok(await fits(), `${name} sim fits at 320px`);
+    await shot(narrow, `${name}-320`);
+  }
 
   // Tile titles never split a word, from phones to laptops
   const wordsSplit = (p) => p.evaluate(() => [...document.querySelectorAll('.tile-title')].filter((el) => {
