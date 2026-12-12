@@ -17,10 +17,16 @@ export function buildPractice(unit, rng, n = 8) {
   return shuffle(rng, graded).slice(0, n);
 }
 
-const formatAnswer = (expected, unit) =>
-  expected instanceof Complex
-    ? `${formatSI(expected.abs(), unit)}∠${expected.argDeg().toFixed(1)}°`
-    : formatValue(expected, unit);
+// The answer shown after a miss. An exact whole number is written in full (159999, not the
+// 3-figure 160000), so typing back what is shown is always right.
+export function shownAnswer(expected, step) {
+  if (expected instanceof Complex) return `${formatSI(expected.abs(), step.unit)}∠${expected.argDeg().toFixed(1)}°`;
+  if (step.tol?.relTol === 0 && Number.isInteger(expected)) {
+    const n = String(expected);
+    return !step.unit ? n : step.unit === '°' ? `${n}°` : `${n} ${step.unit}`;
+  }
+  return formatValue(expected, step.unit);
+}
 
 export function createRun(steps, { rng }) {
   let index = 0;
@@ -47,7 +53,7 @@ export function createRun(steps, { rng }) {
       const { status } = expected instanceof Complex
         ? checkComplex(answer, expected, step.tol)
         : checkNumeric(answer, expected, { ...step.tol, unit: step.unit ?? '' });
-      return { status, correctAnswer: formatAnswer(expected, step.unit) };
+      return { status, correctAnswer: shownAnswer(expected, step) };
     }
     if (step.type === 'code') {
       const expect = resolve(step.expect, vals);

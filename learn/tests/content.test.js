@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS, subjects, findSubject, findUnit, findLesson } from '../subjects/index.js';
-import { resolve } from '../js/lesson-run.js';
+import { resolve, shownAnswer } from '../js/lesson-run.js';
 import { checkNumeric, checkText, formatValue } from '../js/answer.js';
 import { makeRng } from '../js/random.js';
 import { simKind, simState, simControls, controlGrid, startCtrl, layoutProblems } from '../js/sim-state.js';
@@ -95,7 +95,8 @@ function checkStep(step, vals) {
   if (step.type === 'numeric') {
     const e = resolve(step.answer, vals);
     assert.ok(Number.isFinite(e) && e !== 0, 'answer must be a finite non-zero number');
-    assert.equal(checkNumeric(formatValue(e, step.unit), e, { unit: step.unit }).status, 'correct');
+    // the answer the player shows after a miss is accepted when typed back, at the step's own tolerance
+    assert.equal(checkNumeric(shownAnswer(e, step), e, { ...step.tol, unit: step.unit ?? '' }).status, 'correct', `shown answer ${shownAnswer(e, step)} for ${e}`);
     assert.ok(resolve(step.solution, vals).length >= 1);
     assert.ok(resolve(step.hint, vals).length > 0);
   }

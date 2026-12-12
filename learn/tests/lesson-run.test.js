@@ -193,3 +193,12 @@ test('Practice leaves code steps out', () => {
     assert.ok(picked.every((s) => s.type !== 'code'));
   }
 });
+
+test('an exact whole-number answer is shown in full, not rounded to 3 figures', () => {
+  const step = { type: 'numeric', text: 'RELOAD?', answer: 159999, tol: { relTol: 0 }, hint: 'h', solution: ['s'] };
+  const run = createRun([step], { rng: makeRng(1) });
+  const w = run.submit('160000');
+  assert.equal(w.status, 'wrong');
+  assert.equal(w.correctAnswer, '159999');
+  assert.equal(run.submit('159999').status, 'correct');
+});
