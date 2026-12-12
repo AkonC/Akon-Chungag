@@ -1,7 +1,8 @@
-// Semiconductors: Units 1 (Inside a semiconductor) and 2 (The p–n junction) are playable;
+// Semiconductors: Units 1 (Inside a semiconductor), 2 (The p–n junction) and 3 (BJTs) are playable;
 // later units are "Coming soon".
 import unit1 from './semi/unit1.js';
 import unit2 from './semi/unit2.js';
+import unit3 from './semi/unit3.js';
 
 export default {
   id: 'semi',
@@ -11,7 +12,7 @@ export default {
   units: [
     unit1,
     unit2,
-    { id: 'semi-u3', title: 'BJTs', lessons: [] },
+    unit3,
     { id: 'semi-u4', title: 'MOSFETs', lessons: [] },
   ],
 };
