@@ -47,3 +47,9 @@ test('traceSim passes its data files to every state', () => {
   assert.deepEqual(simState(sim, { n: 3 }, {}).files, files);
   assert.equal('files' in simState(traceSim({ lang: 'python', src, frames }), { n: 0 }, {}), false);
 });
+
+test('traceSim keeps its data files on the sim, so the trace check runs the program with them', () => {
+  const files = { 'v.txt': '1\n2\n' };
+  assert.deepEqual(traceSim({ lang: 'python', src, frames, files }).files, files);
+  assert.equal('files' in traceSim({ lang: 'python', src, frames }), false);
+});

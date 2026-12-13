@@ -263,6 +263,17 @@ for (const unit of units) for (const lesson of unit.lessons) {
   }));
 }
 
+// Lessons whose programs read a data file: one of their sims must show the file.
+const FILE_LESSONS = ['py-u4-l3'];
+test('lessons that read data files show them', () => {
+  for (const id of FILE_LESSONS) {
+    const lesson = findLesson(id)?.lesson;
+    assert.ok(lesson, `${id} is missing`);
+    const shows = (s) => s.sim && simKind(s.sim) === 'program' && simState(s.sim, startCtrl(simControls(s.sim, {})), {}).files;
+    assert.ok(lesson.steps.some(shows), `${id} shows no data file`);
+  }
+});
+
 test('findLesson and findUnit stay inside one subject', () => {
   const f = findLesson('ca-u1-l1');
   assert.equal(f.subject.id, 'ca');

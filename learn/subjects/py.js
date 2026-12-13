@@ -1,8 +1,9 @@
-// Python: Units 1 (first programs), 2 (Lists & loops) and 3 (Functions) are playable;
-// later units are "Coming soon".
+// Python: Units 1 (first programs), 2 (Lists & loops), 3 (Functions) and 4 (Dictionaries &
+// files) are playable; later units are "Coming soon".
 import unit1 from './py/unit1.js';
 import unit2 from './py/unit2.js';
 import unit3 from './py/unit3.js';
+import unit4 from './py/unit4.js';
 export default {
   id: 'py',
   title: 'Python',
@@ -12,7 +13,7 @@ export default {
     unit1,
     unit2,
     unit3,
-    { id: 'py-u4', title: 'Dictionaries & files', lessons: [] },
+    unit4,
     { id: 'py-u5', title: 'Plotting data', lessons: [] },
   ],
 };

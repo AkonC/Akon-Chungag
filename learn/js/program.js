@@ -11,7 +11,7 @@ const LANGS = new Set(['python', 'cpp']);
 // files: the data files the program reads ({ name: text }), shown beside it.
 export function traceSim({ lang, src, frames, files, label = 'Lines run', button = '▶ Run one line' }) {
   return {
-    kind: 'program', lang, src, frames,
+    kind: 'program', lang, src, frames, ...(files ? { files } : {}),
     controls: [{ type: 'step', id: 'n', label, value: 0, max: frames.length - 1, button }],
     compute: (c) => {
       const f = frames[c.n];
