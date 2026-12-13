@@ -211,7 +211,7 @@ const pdLesson = {
   steps: [
     {
       type: 'explain',
-      text: `So far the controller set the joint's <b>speed</b>. Most motor drives set the <b>torque</b> instead, and then the joint's inertia matters: M·θ̈ + b·θ̇ = τ, where M is the inertia and b the friction. Our joint has M = 0.2${NB}kg·m² and b = 0.05${NB}N·m·s/rad (a rigid link turning flat, so gravity doesn't act). A torque τ = K<sub>p</sub>θ<sub>e</sub> pulls it toward the target like a spring, but nothing slows it on arrival except friction, so it <b>swings past</b>.`,
+      text: `So far the controller set the joint's <b>speed</b>. Robot controllers usually run the motor's amplifier in torque mode instead, setting the <b>torque</b>, and then the joint's inertia matters: M·θ̈ + b·θ̇ = τ, where M is the inertia and b the friction. Our joint has M = 0.2${NB}kg·m² and b = 0.05${NB}N·m·s/rad (a rigid link turning flat, so gravity doesn't act). A torque τ = K<sub>p</sub>θ<sub>e</sub> pulls it toward the target like a spring, but nothing slows it on arrival except friction, so it <b>swings past</b>.`,
     },
     {
       type: 'sim',

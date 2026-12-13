@@ -313,11 +313,11 @@ const keyingLesson = {
     },
     {
       type: 'choice',
-      text: 'Which schemes keep the carrier\'s amplitude (its envelope) the same all the time?',
+      text: 'As the sim draws them, which schemes keep the carrier\'s amplitude (its envelope) the same all the time?',
       options: ['FSK and PSK', 'ASK only', 'all three', 'none of them'],
       answer: 0,
       hint: 'Which one turns the carrier off?',
-      why: 'FSK changes only the frequency and PSK only the phase, so the envelope stays constant, which lets the transmitter run an efficient amplifier flat out. ASK carries its bits in the amplitude itself.',
+      why: 'FSK changes only the frequency and PSK only the phase, so their envelopes stay constant; ASK carries its bits in the amplitude itself. FSK keeps that in practice, so it can use an efficient saturating amplifier. A real PSK transmitter smooths its data first to narrow the spectrum, and that brings back some change in amplitude.',
     },
     {
       type: 'explain',
