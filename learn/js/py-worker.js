@@ -1,6 +1,7 @@
 // Runs students' Python with Pyodide, off the main thread. Messages:
 //   out: { ready: true } once Python has loaded, or { failed: reason } if it can't load;
-//   in:  { id, src }  →  out: { id, out, error? }  (error: "Line N: Type: message").
+//   in:  { id, src, files? }  →  out: { id, out, error? }  (error: "Line N: Type: message").
+// files ({ name: text }) are written to Python's working directory before the run.
 // Each run gets fresh globals; print() and errors go to `out`; input() raises EOFError.
 const URL_BASE = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/';
 
@@ -30,9 +31,10 @@ function errorText(message) {
   return line ? `Line ${line}: ${what}` : what;
 }
 
-self.onmessage = async ({ data: { id, src } }) => {
+self.onmessage = async ({ data: { id, src, files } }) => {
   try { await ready; } catch { return; }
   out = '';
+  for (const [name, text] of Object.entries(files ?? {})) pyodide.FS.writeFile(name, text);
   const globals = pyodide.globals.get('dict')();
   let error;
   try {

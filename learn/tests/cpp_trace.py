@@ -9,17 +9,26 @@ far} for each line about to run in the program's own code, then {"line": null, .
   declaration line has run in this call (so a for loop's i shows when the loop comes back
   to the for line, not the first time); a parameter from the start of its call.
 - A reference shows its value and, when it names a variable shown, "(refers to n)".
+- A std::vector shows as its elements, {4, 5, 6} ({} when empty): gdb's "std::vector of
+  length N, capacity M = " prefix is dropped (the capacity depends on the library).
 - Not stops: a function's header line and closing brace (gdb stops on them, Python doesn't),
   the caller's line again after a call returns, and code in the system headers.
 The program's output is flushed at each stop, so text printed without endl shows at once.
 """
-import json, os
+import json, os, re
 import gdb
 
 SRC, EXE, OUT = os.environ['SRC'], os.environ['EXE'], os.environ['OUT']
 NAME = os.path.basename(SRC)
 LINES = open(SRC).read().split('\n')
 MAX_FRAMES = 500
+VECTOR = re.compile(r'^std::vector of length \d+, capacity \d+(?: = )?')
+
+
+def text_of(v):
+    text = v.format_string()
+    m = VECTOR.match(text)
+    return (text[m.end():] or '{}') if m else text
 
 
 def ours(fr):
@@ -62,7 +71,7 @@ def state(fr, calls):
     for sym in fr.find_sal().symtab.global_block():
         if sym.is_variable and sym.symtab is not None and os.path.basename(sym.symtab.filename) == NAME:
             v = sym.value()
-            shown[sym.name] = v.format_string()
+            shown[sym.name] = text_of(v)
             where[int(v.address)] = sym.name
     stack, f = [], fr
     while f is not None:
@@ -77,7 +86,7 @@ def state(fr, calls):
             done[here] = done.get(here, 0) - 1
         for _, name, v, addr, ref in frame_vars(f, done):
             label = name if fn == 'main' else f'{name} (in {fn})'
-            text = v.format_string()
+            text = text_of(v)
             if ref and addr in where:
                 text = f'{text} (refers to {where[addr]})'
             shown[label] = text

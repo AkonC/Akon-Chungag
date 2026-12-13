@@ -33,3 +33,17 @@ test('validateProgram flags a highlighted line outside the program and bad field
   assert.match(validateProgram({ src, lang: 'python', line: 1, out: 2 }).join(), /out/);
   assert.match(validateProgram({ src, lang: 'python', line: 1, out: '', vars: { x: 1 } }).join(), /vars/);
 });
+
+test('validateProgram checks the data files a program carries', () => {
+  assert.deepEqual(validateProgram({ src, lang: 'python', line: 1, out: '', files: { 'a.txt': 'x\n' } }), []);
+  assert.match(validateProgram({ src, lang: 'python', line: 1, out: '', files: { 'a.txt': 3 } }).join(), /files/);
+  assert.match(validateProgram({ src, lang: 'python', line: 1, out: '', files: 'a.txt' }).join(), /files/);
+});
+
+test('traceSim passes its data files to every state', () => {
+  const files = { 'v.txt': '1\n2\n' };
+  const sim = traceSim({ lang: 'python', src, frames, files });
+  assert.deepEqual(simState(sim, { n: 0 }, {}).files, files);
+  assert.deepEqual(simState(sim, { n: 3 }, {}).files, files);
+  assert.equal('files' in simState(traceSim({ lang: 'python', src, frames }), { n: 0 }, {}), false);
+});

@@ -27,19 +27,20 @@ function pyBatch(mode, srcs) {
   return JSON.parse(r.stdout);
 }
 
+// A program is a source string, or { src, files } for one that reads data files.
+const item = (p) => (typeof p === 'string' ? { src: p, files: null } : { src: p.src, files: p.files ?? null });
+const keyOf = ({ src, files }) => JSON.stringify([src, files]);
 const runs = new Map(), traces = new Map();
-export function runPythonMany(srcs) {
-  const todo = [...new Set(srcs)].filter((s) => !runs.has(s));
-  if (todo.length) pyBatch('run', todo).forEach((res, k) => runs.set(todo[k], res));
-  return srcs.map((s) => runs.get(s));
+function batch(mode, cache, programs) {
+  const items = programs.map(item);
+  const todo = [...new Map(items.map((it) => [keyOf(it), it])).values()].filter((it) => !cache.has(keyOf(it)));
+  if (todo.length) pyBatch(mode, todo.map((it) => (it.files ? it : it.src))).forEach((res, k) => cache.set(keyOf(todo[k]), res));
+  return items.map((it) => cache.get(keyOf(it)));
 }
-export const runPython = (src) => runPythonMany([src])[0];
-export function tracePythonMany(srcs) {
-  const todo = [...new Set(srcs)].filter((s) => !traces.has(s));
-  if (todo.length) pyBatch('trace', todo).forEach((res, k) => traces.set(todo[k], res));
-  return srcs.map((s) => traces.get(s));
-}
-export const tracePython = (src) => tracePythonMany([src])[0];
+export const runPythonMany = (programs) => batch('run', runs, programs);
+export const runPython = (src, files) => runPythonMany([{ src, files }])[0];
+export const tracePythonMany = (programs) => batch('trace', traces, programs);
+export const tracePython = (src, files) => tracePythonMany([{ src, files }])[0];
 
 const builds = new Map();
 export function runCpp(src) {

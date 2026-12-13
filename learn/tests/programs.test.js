@@ -156,3 +156,29 @@ test('checkProgramSim: a slider program\'s variables and highlighted line must m
   assert.throws(() => checkProgramSim(sim((c) => ({ vars: { t: `${c.t}.0` } })), {}, settings), /variables/);
   assert.throws(() => checkProgramSim(sim((c) => ({ line: c.t > 25 ? 5 : 3 })), {}, settings), /line/);
 });
+
+test('a Python program reads the files it is given', { skip: !HAVE_PY && 'python3 not found' }, () => {
+  assert.deepEqual(runPython("print(open('v.txt').read().split())", { 'v.txt': '1.5\n2\n' }), { out: "['1.5', '2']\n" });
+  // the same source without the file is a different run, not a cached one
+  assert.match(runPython("print(open('v.txt').read().split())").error, /FileNotFoundError/);
+  assert.deepEqual(runPythonMany([{ src: "print(len(open('e.txt').read()))", files: { 'e.txt': '' } }]).map((r) => r.out), ['0\n']);
+});
+
+test('a missing data file is an ordinary program error', { skip: !HAVE_PY && 'python3 not found' }, () => {
+  const r = runPython("open('nope.txt')");
+  assert.equal(r.out, '');
+  assert.match(r.error, /^Line 1: FileNotFoundError/);
+});
+
+test('a traced program sees its files', { skip: !HAVE_PY && 'python3 not found' }, () => {
+  const frames = tracePython("n = len(open('v.txt').readlines())", { 'v.txt': 'a\nb\n' });
+  assert.deepEqual(frames.at(-1), { line: null, vars: { n: '2' }, out: '' });
+});
+
+test('a C++ vector is traced as its elements', { skip: !HAVE_GDB && 'gdb not found' }, () => {
+  const src = '#include <vector>\n\nint main() {\n  std::vector<int> v;\n  v.push_back(4);\n  v.push_back(5);\n  v.push_back(6);\n  return 0;\n}\n';
+  const shown = traceCpp(src).map((f) => f.vars?.v);
+  assert.ok(shown.includes('{}'), `an empty vector shows as {}: ${shown}`);
+  assert.ok(shown.includes('{4, 5, 6}'), `a full vector shows its elements: ${shown}`);
+  assert.ok(!shown.some((t) => /std::vector/.test(t ?? '')), 'no "std::vector of length" prefix');
+});

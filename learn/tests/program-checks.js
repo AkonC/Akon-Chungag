@@ -9,7 +9,7 @@ import { simState } from '../js/sim-state.js';
 export function runListing(listing) {
   if (listing.lang === 'python') {
     if (!HAVE_PY) { skipNotice('python3'); return null; }
-    return runPython(listing.src);
+    return runPython(listing.src, listing.files);
   }
   if (listing.lang === 'cpp') {
     if (!HAVE_CXX) { skipNotice('g++'); return null; }
@@ -77,7 +77,7 @@ export function checkProgramSim(sim, vals, settings) {
   if (sim.frames) {
     if (sim.lang === 'python') {
       if (!HAVE_PY) { skipNotice('python3'); return; }
-      assert.deepEqual(sim.frames, tracePython(sim.src), 'the trace differs from what CPython does');
+      assert.deepEqual(sim.frames, tracePython(sim.src, sim.files), 'the trace differs from what CPython does');
       return;
     }
     if (!HAVE_CXX) { skipNotice('g++'); return; }
@@ -97,9 +97,10 @@ export function checkProgramSim(sim, vals, settings) {
   const where = ({ st }) => st.src.split('\n').slice(0, 3).join(' / ');
   if (lang === 'python') {
     if (!HAVE_PY) { skipNotice('python3'); return; }
-    const real = runPythonMany(states.map(({ st }) => st.src));
+    const programs = states.map(({ st }) => ({ src: st.src, files: st.files }));
+    const real = runPythonMany(programs);
     const shows = states.some(({ st }) => st.vars !== undefined || st.line != null);
-    const traced = shows ? tracePythonMany(states.map(({ st }) => st.src)) : [];
+    const traced = shows ? tracePythonMany(programs) : [];
     states.forEach((s, k) => {
       assertClean(s.st, real[k], `the program at ${where(s)}`);
       assert.ok(outputMatches(real[k].out, s.st.out), `at ${where(s)} it prints ${JSON.stringify(real[k].out)}, but the view shows ${JSON.stringify(s.st.out)}`);

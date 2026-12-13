@@ -10,7 +10,7 @@ import { formatValue, isSIUnit } from './answer.js';
 import { h, labelNodes, spokenLabel } from './dom.js';
 import { highlight } from './code.js';
 import { sharedPython } from './python.js';
-import { createProgram } from './program.js';
+import { createProgram, fileViews } from './program.js';
 
 // An interactive figure: a live circuit (schematic), a logic circuit or a scene (graph or
 // diagram), with its controls and readouts. Calls onChange({ state, ctrl }) on every change,
@@ -294,7 +294,8 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
     const statusText = h('span', {}, 'Starting Python… (about 10 MB the first time)');
     const skip = h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => fallBack("Here's a question about the same idea instead.") }, 'Answer a question instead');
     const status = h('p', { class: 'py-status' }, statusText, skip);
-    body.append(status, editor,
+    const files = resolve(step.files, vals);
+    body.append(status, ...fileViews(files), editor,
       h('p', { class: 'code-keys muted', id: 'code-keys' }, 'Tab indents. To leave the editor by keyboard, press Esc, then Tab.'),
       h('div', { class: 'code-actions' }, runBtn, resetBtn),
       h('div', { class: 'code-output-wrap' }, h('span', { class: 'code-output-label' }, 'Output'), outPre));
@@ -325,7 +326,7 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
     c.runBtn.disabled = true;
     refreshPrimary();
     c.outPre.replaceChildren(h('span', { class: 'muted' }, 'Running…'));
-    const r = await sharedPython().run(c.editor.value);
+    const r = await sharedPython().run(c.editor.value, { files: resolve(step.files, vals) });
     if (mine !== renderCount) return;
     c.busy = false;
     c.runBtn.disabled = false;
@@ -357,7 +358,7 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
 
     body.append(h('div', { class: 'step-text', html: resolve(step.text, vals) }));
     const listing = resolve(step.listing, vals);
-    if (listing) body.append(h('pre', { class: `listing lang-${listing.lang}`, tabindex: '0' }, h('code', { html: highlight(listing.src, listing.lang) })));
+    if (listing) body.append(h('pre', { class: `listing lang-${listing.lang}`, tabindex: '0' }, h('code', { html: highlight(listing.src, listing.lang) })), ...fileViews(listing.files));
     hintBtn.hidden = !graded;
     hintBtn.disabled = false;
     hintText.hidden = true;

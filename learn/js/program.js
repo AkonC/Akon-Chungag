@@ -8,13 +8,15 @@ const LANGS = new Set(['python', 'cpp']);
 
 // A sim that steps through a recorded run, one frame per press of the step button.
 // frames: [{ line, vars: { name: text }, out }], the last with line: null (finished).
-export function traceSim({ lang, src, frames, label = 'Lines run', button = '▶ Run one line' }) {
+// files: the data files the program reads ({ name: text }), shown beside it.
+export function traceSim({ lang, src, frames, files, label = 'Lines run', button = '▶ Run one line' }) {
   return {
     kind: 'program', lang, src, frames,
     controls: [{ type: 'step', id: 'n', label, value: 0, max: frames.length - 1, button }],
     compute: (c) => {
       const f = frames[c.n];
-      return { src, lang, line: f.line, vars: f.vars, out: f.out, n: c.n, done: c.n === frames.length - 1 };
+      const st = { src, lang, line: f.line, vars: f.vars, out: f.out, n: c.n, done: c.n === frames.length - 1 };
+      return files ? { ...st, files } : st;
     },
   };
 }
@@ -28,8 +30,13 @@ export function validateProgram(st) {
   if (st.line !== null && st.line !== undefined && !(Number.isInteger(st.line) && st.line >= 1 && st.line <= lines)) bad.push(`line ${st.line} is outside the program`);
   if (typeof st.out !== 'string') bad.push('out');
   if (st.vars !== undefined && (typeof st.vars !== 'object' || Object.values(st.vars).some((v) => typeof v !== 'string'))) bad.push('vars must map names to text');
+  if (st.files !== undefined && (typeof st.files !== 'object' || st.files === null || Object.values(st.files).some((v) => typeof v !== 'string'))) bad.push('files must map names to text');
   return bad;
 }
+
+// The data files a program reads, each under its name.
+export const fileViews = (files) => Object.entries(files ?? {}).map(([name, text]) =>
+  h('div', { class: 'prog-file' }, h('span', { class: 'code-output-label' }, `File: ${name}`), h('pre', { class: 'prog-file-text', tabindex: '0' }, text)));
 
 export function createProgram(container) {
   const code = h('code', {});
@@ -39,9 +46,10 @@ export function createProgram(container) {
   const varsWrap = h('div', { class: 'program-vars-wrap' }, h('span', { class: 'code-output-label' }, 'Variables'), vars);
   const out = h('pre', { class: 'code-output', 'aria-live': 'polite' });
   const outWrap = h('div', { class: 'code-output-wrap' }, h('span', { class: 'code-output-label' }, 'Output'), out);
-  const root = h('div', { class: 'program' }, listing, h('div', { class: 'program-side' }, varsWrap, outWrap));
+  const filesWrap = h('div', { class: 'program-files' });
+  const root = h('div', { class: 'program' }, listing, h('div', { class: 'program-side' }, filesWrap, varsWrap, outWrap));
   container.append(root);
-  let shownSrc = null, lineNodes = [];
+  let shownSrc = null, lineNodes = [], shownFiles = null;
 
   return {
     update(st) {
@@ -52,6 +60,11 @@ export function createProgram(container) {
         lineNodes = highlight(st.src, st.lang).split('\n').map((html, k) => h('span', { class: 'code-line', 'data-line': String(k + 1), html: html || ' ' }));
         code.replaceChildren(...lineNodes.flatMap((n, k) => (k ? ['\n', n] : [n])));
       }
+      if (st.files !== shownFiles) {
+        shownFiles = st.files;
+        filesWrap.replaceChildren(...fileViews(st.files));
+      }
+      filesWrap.hidden = !st.files;
       lineNodes.forEach((n, k) => {
         const on = st.line === k + 1;
         n.classList.toggle('current', on);

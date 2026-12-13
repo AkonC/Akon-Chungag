@@ -210,7 +210,8 @@ function checkCode(step, vals) {
   assert.equal(fb.gen, undefined, 'the fallback uses the code step\'s values');
   checkStep(fb, vals);
   if (!HAVE_PY) { skipNotice('python3'); return; }
-  const [ref, starter] = runPythonMany([resolve(step.solution, vals), resolve(step.starter, vals)]);
+  const files = resolve(step.files, vals);
+  const [ref, starter] = runPythonMany([resolve(step.solution, vals), resolve(step.starter, vals)].map((src) => ({ src, files })));
   assert.equal(ref.error, undefined, `the reference solution raises ${ref.error}`);
   assert.ok(outputMatches(ref.out, resolve(step.expect, vals)), `the reference solution prints ${JSON.stringify(ref.out)}`);
   assert.ok(starter.error || !outputMatches(starter.out, resolve(step.expect, vals)), 'the starter code already passes');

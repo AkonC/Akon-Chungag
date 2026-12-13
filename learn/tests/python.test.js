@@ -67,6 +67,17 @@ test('run sends the source and resolves with what Python printed', async () => {
   assert.deepEqual(await q, { out: '', error: "Line 1: NameError: name 'x' is not defined" });
 });
 
+test('run sends a program\'s data files with its source', async () => {
+  const py = fresh();
+  const p = py.run("print(open('a.txt').read())", { files: { 'a.txt': 'x' } });
+  const w = FakeWorker.made[0];
+  w.reply({ ready: true });
+  await tick();
+  assert.deepEqual(w.sent, [{ id: 1, src: "print(open('a.txt').read())", files: { 'a.txt': 'x' } }]);
+  w.reply({ id: 1, out: 'x\n' });
+  assert.deepEqual(await p, { out: 'x\n' });
+});
+
 test('a run that goes on too long is stopped, and the next run gets a new worker', async () => {
   const py = fresh({ runLimitMs: 30 });
   const p = py.run('while True: pass');

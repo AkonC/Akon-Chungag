@@ -277,6 +277,11 @@ table.truth tr.now td { background: color-mix(in srgb, var(--accent) 22%, transp
 .code-line { display: inline-block; min-width: 100%; padding: 0 6px; margin: 0 -6px; border-radius: 4px; }
 .code-line.current { background: color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
 .program-side { display: grid; gap: 10px; }
+.program-files { grid-column: 1 / -1; display: grid; gap: 10px; }
+.program-files[hidden] { display: none; }
+.prog-file { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin: 10px 0; }
+.program-files .prog-file { margin: 0; }
+.prog-file-text { margin: 0; padding: 10px 12px; font: 0.95rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; overflow: auto; max-height: 12em; }
 @media (min-width: 560px) { .program-side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .program-vars-wrap { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
 .program-vars { width: 100%; border-collapse: collapse; font: 0.95rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }

@@ -61,7 +61,8 @@ export function createPython({ makeWorker = defaultWorker, runLimitMs = 5000 } =
     },
     // Never rejects. { failed: true } means Python couldn't start (again), e.g. after an
     // endless loop ended the worker and the network has gone since.
-    async run(src) {
+    // files: data files ({ name: text }) written where the program can open them.
+    async run(src, { files } = {}) {
       try { await this.start(); } catch (e) {
         return { out: '', error: `Python couldn't start: ${e?.message ?? e}`, failed: true };
       }
@@ -74,7 +75,7 @@ export function createPython({ makeWorker = defaultWorker, runLimitMs = 5000 } =
           resolve({ out: '', timedOut: true });
         }, runLimitMs);
         pending.set(id, { resolve, timer });
-        w.postMessage({ id, src });
+        w.postMessage(files ? { id, src, files } : { id, src });
       });
     },
     stop() { settleAll({ out: '', error: 'Stopped' }); stop(); },

@@ -1,7 +1,8 @@
 """Runs lesson programs for the content tests (python3 -I tests/py_runner.py).
 
 Reads {"mode": "run" | "trace", "srcs": [...]} as JSON on stdin and prints a JSON list,
-one result per source:
+one result per source. A source is a string, or {"src": ..., "files": {name: text}} for a
+program that reads data files: it runs in a fresh empty directory holding just those files.
   run:   {"out": stdout} plus "error": "Line N: Type: message" if the program raised.
   trace: [{"line": N, "vars": {name: repr}, "out": stdout so far}, ..., {"line": null, ...}],
          one frame per line about to run, then the state at the end. Lines inside the
@@ -9,7 +10,7 @@ one result per source:
          for every call on the stack (lambdas, comprehensions and generators are skipped).
 Each program gets fresh globals and an empty stdin (so input() raises EOFError).
 """
-import contextlib, io, json, sys, traceback, types
+import contextlib, io, json, os, sys, tempfile, traceback, types
 
 FILE = '<prog>'
 MAX_FRAMES = 500
@@ -26,8 +27,15 @@ def error_text(exc):
     return f'Line {line}: {text}' if line else text
 
 
+def text_of(v):
+    # an open file's repr names the machine's default encoding; a lesson shows just its name
+    if isinstance(v, io.TextIOWrapper):
+        return f"<file {v.name!r}>"
+    return repr(v)
+
+
 def shown(scope):
-    return {k: repr(v) for k, v in scope.items()
+    return {k: text_of(v) for k, v in scope.items()
             if not k.startswith('_') and not isinstance(v, (types.ModuleType, types.FunctionType, type))}
 
 
@@ -83,10 +91,24 @@ def run(src, trace=False):
     return {'out': result['out'], **({'error': result['error']} if 'error' in result else {})}
 
 
+def run_in_dir(item, trace):
+    src, files = (item, {}) if isinstance(item, str) else (item['src'], item.get('files') or {})
+    home = os.getcwd()
+    with tempfile.TemporaryDirectory() as d:
+        for name, text in files.items():
+            with open(os.path.join(d, name), 'w', encoding='utf-8') as f:
+                f.write(text)
+        os.chdir(d)
+        try:
+            return run(src, trace)
+        finally:
+            os.chdir(home)
+
+
 def main():
     job = json.load(sys.stdin)
     trace = job['mode'] == 'trace'
-    print(json.dumps([run(src, trace) for src in job['srcs']]))
+    print(json.dumps([run_in_dir(item, trace) for item in job['srcs']]))
 
 
 if __name__ == '__main__':
