@@ -274,6 +274,17 @@ test('lessons that read data files show them', () => {
   }
 });
 
+// Lessons that trace a std::vector: some frame must show one as its elements, {…}.
+const VECTOR_LESSONS = ['cpp-u4-l2'];
+test('lessons that trace a vector show its elements', () => {
+  for (const id of VECTOR_LESSONS) {
+    const lesson = findLesson(id)?.lesson;
+    assert.ok(lesson, `${id} is missing`);
+    const frames = lesson.steps.flatMap((s) => s.sim?.frames ?? []);
+    assert.ok(frames.some((f) => Object.values(f.vars ?? {}).some((v) => /^\{[^{}]*\}$/.test(v))), `${id} traces no vector`);
+  }
+});
+
 test('findLesson and findUnit stay inside one subject', () => {
   const f = findLesson('ca-u1-l1');
   assert.equal(f.subject.id, 'ca');
