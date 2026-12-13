@@ -1,8 +1,9 @@
-// Calculus I: Units 1 (Limits & derivatives), 2 (Derivative rules) and 3 (Using derivatives) are playable;
-// later units are "Coming soon".
+// Calculus I: Units 1 (Limits & derivatives), 2 (Derivative rules), 3 (Using derivatives) and
+// 4 (Integrals) are playable.
 import unit1 from './calc1/unit1.js';
 import unit2 from './calc1/unit2.js';
 import unit3 from './calc1/unit3.js';
+import unit4 from './calc1/unit4.js';
 
 export default {
   id: 'calc1',
@@ -13,6 +14,6 @@ export default {
     unit1,
     unit2,
     unit3,
-    { id: 'calc1-u4', title: 'Integrals', lessons: [] },
+    unit4,
   ],
 };
