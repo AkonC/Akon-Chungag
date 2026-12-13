@@ -138,7 +138,7 @@ const coulombLesson = {
       hint: 'F in µN is 89.9 × q₁q₂ / R² with q in nC and R in cm. Pick a distance, then the charge product you need.',
       solution: (v) => {
         const k = forceSetting(v);
-        return [`For example q₁ = ${sign(k.q1)} nC, q₂ = ${sign(k.q2)} nC, R = ${k.R} cm`, `F = 89.9 × ${k.q1 * k.q2} / ${k.R}² = <b>${num(forceMicro(k.q1, k.q2, k.R), 'µN')}</b>`];
+        return [`For example q₁ = ${sign(k.q1)} nC, q₂ = ${sign(k.q2)} nC, R = ${k.R} cm`, `F = 89.9 × ${String(k.q1 * k.q2).replace('-', '−')} / ${k.R}² = <b>${num(forceMicro(k.q1, k.q2, k.R), 'µN').replace('-', '−')}</b>`];
       },
     },
   ],

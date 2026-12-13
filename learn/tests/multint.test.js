@@ -42,3 +42,21 @@ test('the fewest cells and rings for each error target', () => {
 test('the unit has three lessons', () => {
   assert.deepEqual(unit3.lessons.map((l) => l.id), ['calc3-u3-l1', 'calc3-u3-l2', 'calc3-u3-l3']);
 });
+
+// The lessons link activecalculus.org/multi/, so they cite its section numbers (the 2021
+// source said §10.x and §11.x; the site now says §11.x and §12.x).
+test('Calc III cites Active Calculus – Multivariable by the linked site\'s section numbers', async () => {
+  const { subjects } = await import('../subjects/index.js');
+  const LIVE = {
+    'Linearization: Tangent Planes and Differentials': '11.6', 'Directional Derivatives and the Gradient': '11.8',
+    'Optimization': '11.10', 'Double Riemann Sums and Double Integrals over Rectangles': '12.2',
+    'Iterated Integrals': '12.3', 'Applications of Double Integrals': '12.5', 'Double Integrals in Polar Coordinates': '12.6',
+  };
+  const cited = subjects.find((s) => s.id === 'calc3').units.flatMap((u) => u.lessons).flatMap((l) => l.sources)
+    .filter((s) => s.title.includes('Active Calculus'));
+  assert.ok(cited.length >= 7);
+  for (const { where } of cited) {
+    const [, num, title] = where.match(/^§([\d.]+) ([^(]+?)(?: \(|$)/);
+    assert.equal(num, LIVE[title], where);
+  }
+});

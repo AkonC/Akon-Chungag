@@ -185,6 +185,7 @@ const avgSim = (key) => ({
 });
 const balanced = (c, key) => Math.abs(c.h - waveAvg(key)) <= AVG_STEP / 2 + 1e-9;
 
+const minus = (n) => String(n).replace('-', '−'); // −2, not the hyphen in -2
 const STEPS = [5, 12].flatMap((V1) => [3, 7].flatMap((t1) => [1, -2].flatMap((V2) => [2, 5].map((t2) => ({ V1, t1, V2, t2 })))));
 const RECTIFIED = ['full', 'half'].flatMap((kind) => [6, 15, 24, 170].map((Vp) => ({ kind, Vp })));
 export const AVG_TASKS = ['half', 'ramp', 'pulse'];
@@ -193,7 +194,7 @@ const averageValue = {
   id: 'calc2-u3-l2',
   title: 'Average value',
   sources: [
-    { title: BOOK, where: '§4.3.4 The average value of a function (the height of the rectangle with the same area)', url: sec('sec-4-3-definite-integral') },
+    { title: BOOK, where: '§4.3.4 How the definite integral is connected to a function’s average value (the height of the rectangle with the same area)', url: sec('sec-4-3-definite-integral') },
     { title: LIEC2, where: 'ch. 1, “Measurements of AC magnitude” (a sine averages to zero; the “practical” average)', url: LIEC_AC1 },
   ],
   steps: [
@@ -214,11 +215,11 @@ const averageValue = {
     {
       type: 'numeric',
       gen: (rng) => pick(rng, STEPS),
-      text: (v) => `A voltage sits at <b>${v.V1}${NB}V</b> for ${v.t1}${NB}ms, then at <b>${v.V2}${NB}V</b> for ${v.t2}${NB}ms, over and over. What is its average value?`,
+      text: (v) => `A voltage sits at <b>${v.V1}${NB}V</b> for ${v.t1}${NB}ms, then at <b>${minus(v.V2)}${NB}V</b> for ${v.t2}${NB}ms, over and over. What is its average value?`,
       answer: (v) => (v.V1 * v.t1 + v.V2 * v.t2) / (v.t1 + v.t2),
       unit: 'V',
       hint: 'Add the two rectangles\' areas (negative below 0) and divide by the length of one period.',
-      solution: (v) => [`area over one period = ${v.V1} × ${v.t1} + (${v.V2}) × ${v.t2} = ${v.V1 * v.t1 + v.V2 * v.t2} V·ms`, `average = ${v.V1 * v.t1 + v.V2 * v.t2} / ${v.t1 + v.t2} = <b>${num((v.V1 * v.t1 + v.V2 * v.t2) / (v.t1 + v.t2), 'V')}</b>`],
+      solution: (v) => [`area over one period = ${v.V1} × ${v.t1} + ${v.V2 < 0 ? `(${minus(v.V2)})` : v.V2} × ${v.t2} = ${v.V1 * v.t1 + v.V2 * v.t2} V·ms`, `average = ${v.V1 * v.t1 + v.V2 * v.t2} / ${v.t1 + v.t2} = <b>${num((v.V1 * v.t1 + v.V2 * v.t2) / (v.t1 + v.t2), 'V')}</b>`],
     },
     {
       type: 'numeric',
@@ -227,7 +228,7 @@ const averageValue = {
       answer: (v) => (v.kind === 'full' ? 2 : 1) * v.Vp / Math.PI,
       unit: 'V',
       hint: (v) => (v.kind === 'full' ? 'Average one hump: (2/T)∫ V<sub>p</sub> sin(2πt/T) dt over half a period T/2.' : 'Half of each period is a hump and the other half is 0, so it is half the full-wave average.'),
-      solution: (v) => [v.kind === 'full' ? 'full-wave: V<sub>avg</sub> = 2V<sub>p</sub>/π' : 'half-wave: the humps are half as often, V<sub>avg</sub> = V<sub>p</sub>/π', `= ${v.kind === 'full' ? 2 : 1} × ${v.Vp} / π = <b>${num(((v.kind === 'full' ? 2 : 1) * v.Vp) / Math.PI, 'V')}</b>`],
+      solution: (v) => [v.kind === 'full' ? 'full-wave: V<sub>avg</sub> = 2V<sub>p</sub>/π' : 'half-wave: the humps are half as often, V<sub>avg</sub> = V<sub>p</sub>/π', `= ${v.kind === 'full' ? `2 × ${v.Vp}` : v.Vp} / π = <b>${num(((v.kind === 'full' ? 2 : 1) * v.Vp) / Math.PI, 'V')}</b>`],
     },
     {
       type: 'choice',
@@ -291,7 +292,7 @@ const rmsLesson = {
   title: 'RMS',
   sources: [
     { title: LIEC2, where: 'ch. 1, “Measurements of AC magnitude” (RMS: the DC that heats a resistor the same; peak, average and RMS)', url: LIEC_AC1 },
-    { title: BOOK, where: '§4.3.4 The average value of a function', url: sec('sec-4-3-definite-integral') },
+    { title: BOOK, where: '§4.3.4 How the definite integral is connected to a function’s average value', url: sec('sec-4-3-definite-integral') },
   ],
   steps: [
     {
@@ -330,7 +331,7 @@ const rmsLesson = {
       type: 'numeric',
       gen: (rng) => pick(rng, SPEAKERS),
       text: (v) => `An amplifier puts a <b>${v.Vp}${NB}V</b> peak sine across ${article(v.R)} <b>${v.R}${NB}Ω</b> speaker. What average power does the speaker take?`,
-      answer: (v) => (v.Vp / Math.SQRT2) ** 2 / v.R,
+      answer: (v) => (v.Vp * v.Vp) / (2 * v.R), // Vrms² / R, written so the rounding matches the solution
       unit: 'W',
       hint: 'Use the RMS voltage in P = V²/R.',
       solution: (v) => [`V<sub>rms</sub> = ${v.Vp}/√2 = ${num(v.Vp / Math.SQRT2, 'V')}`, `P = V<sub>rms</sub>²/R = ${num(v.Vp * v.Vp / 2)} / ${v.R} = <b>${num((v.Vp * v.Vp) / 2 / v.R, 'W')}</b>`],

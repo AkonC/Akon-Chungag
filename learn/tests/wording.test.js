@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { subjects } from '../subjects/index.js';
 import { makeRng } from '../js/random.js';
+import { formatValue } from '../js/answer.js';
 
 const plain = (s) => String(s).replace(/<[^>]+>/g, '');
 // every generated text and solution line, for 25 seeds
@@ -44,6 +45,35 @@ test('every lesson file\'s NB is a no-break space', async () => {
     for (const f of readdirSync(new URL(`${dir.name}/`, root)).filter((n) => n.endsWith('.js'))) {
       const m = readFileSync(new URL(`${dir.name}/${f}`, root), 'utf8').match(/const NB = '([^']*)'/);
       if (m) assert.equal(m[1], ' ', `${dir.name}/${f}`);
+    }
+  }
+});
+
+// A negative number is written with a real minus sign (−2), and adding one reads as a
+// subtraction ("1.2 − 0.07", not "1.2 + -0.07"). Checked for the maths and physics third units;
+// their first two units still write "-2" with a hyphen.
+const MATHS = ['calc1', 'calc2', 'calc3', 'phys'];
+const thirdUnits = function* () { for (const [id, line] of lines(MATHS)) if (id.includes('-u3-')) yield [id, line]; };
+test('maths and physics third units write negatives with a minus sign, not a hyphen', () => {
+  for (const [id, line] of thirdUnits()) assert.doesNotMatch(line, /(^|[\s(×=+/])-\d/, `${id}: ${line}`);
+});
+
+test('maths and physics third units never add a negative ("+ −0.07")', () => {
+  for (const [id, line] of thirdUnits()) assert.doesNotMatch(line, /\+ [-−]\d/, `${id}: ${line}`);
+});
+
+// The worked solution ends on the answer the checker shows, digit for digit: rounding
+// (30/√2)² gives 56.2 W while 30²/(2 × 8) gives 56.3 W, and a learner sees both.
+test('a maths or physics solution\'s bold result matches the shown answer', () => {
+  for (const subject of subjects.filter((s) => MATHS.includes(s.id))) {
+    for (const lesson of subject.units.flatMap((u) => u.lessons)) {
+      for (const step of lesson.steps.filter((s) => s.type === 'numeric')) {
+        for (let seed = 1; seed <= 25; seed++) {
+          const v = step.gen(makeRng(seed));
+          const bold = [...step.solution(v).join(' ').matchAll(/<b>(.*?)<\/b>/g)].map((m) => plain(m[1]).trim().replace('−', '-'));
+          if (bold.length) assert.equal(bold.at(-1), formatValue(step.answer(v), step.unit || ''), lesson.id);
+        }
+      }
     }
   }
 });

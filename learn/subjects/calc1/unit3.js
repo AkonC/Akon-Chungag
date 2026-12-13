@@ -270,7 +270,10 @@ export function largestSmallSignal(bound) {
   return v;
 }
 
-const ROOTS = [25, 64, 100].flatMap((a) => [0.6, 1.5, -2].map((d) => ({ a, d })));
+// Perfect squares small enough that √a alone is more than 1 % off: the slope has to be used.
+const ROOTS = [9, 16, 25].flatMap((a) => [0.6, 1.5, -2].map((d) => ({ a, d })));
+const at = (v) => Number((v.a + v.d).toFixed(1)); // the number under the root, as written
+const minus = (n) => String(n).replace('-', '−');
 const SENSORS = [0.75, 1.2].flatMap((f0) => [0.01, 0.02].flatMap((m) => [31, 40, 18].map((T) => ({ f0, m, T }))));
 export const ERROR_BOUNDS = [0.5, 2, 5];
 
@@ -299,14 +302,14 @@ const linear = {
     {
       type: 'numeric',
       gen: (rng) => pick(rng, ROOTS),
-      text: (v) => `Use the tangent line to √x at x = ${v.a} to estimate <b>√${num(v.a + v.d)}</b>.`,
+      text: (v) => `Use the tangent line to √x at x = ${v.a} to estimate <b>√${at(v)}</b>.`,
       answer: (v) => Math.sqrt(v.a) + v.d / (2 * Math.sqrt(v.a)),
       unit: '',
       hint: 'f(x) = √x has f′(x) = 1/(2√x). Find f and f′ at the perfect square, then step along the tangent.',
       solution: (v) => [
         `f(${v.a}) = ${Math.sqrt(v.a)}, f′(${v.a}) = 1/(2 × ${Math.sqrt(v.a)}) = ${num(1 / (2 * Math.sqrt(v.a)))}`,
-        `L(${num(v.a + v.d)}) = ${Math.sqrt(v.a)} + ${num(1 / (2 * Math.sqrt(v.a)))} × (${num(v.d)}) = <b>${num(Math.sqrt(v.a) + v.d / (2 * Math.sqrt(v.a)))}</b>`,
-        `(A calculator gives √${num(v.a + v.d)} = ${num(Math.sqrt(v.a + v.d))}.)`,
+        `L(${at(v)}) = ${Math.sqrt(v.a)} + ${num(1 / (2 * Math.sqrt(v.a)))} × (${minus(v.d)}) = <b>${num(Math.sqrt(v.a) + v.d / (2 * Math.sqrt(v.a)))}</b>`,
+        `(A calculator gives √${at(v)} = ${Math.sqrt(at(v)).toFixed(4)}: the tangent is close.)`,
       ],
     },
     {
@@ -316,7 +319,7 @@ const linear = {
       answer: (v) => v.f0 + v.m * (v.T - 25),
       unit: 'V',
       hint: 'L(T) = f(25) + f′(25)·(T − 25).',
-      solution: (v) => [`L(${v.T}) = ${v.f0} + ${v.m} × (${v.T} − 25)`, `= ${v.f0} + ${num(v.m * (v.T - 25))} = <b>${num(v.f0 + v.m * (v.T - 25), 'V')}</b>`],
+      solution: (v) => [`L(${v.T}) = ${v.f0} + ${v.m} × (${v.T} − 25)`, `= ${v.f0} ${v.T < 25 ? '−' : '+'} ${num(Math.abs(v.m * (v.T - 25)))} = <b>${num(v.f0 + v.m * (v.T - 25), 'V')}</b>`],
     },
     {
       type: 'choice',

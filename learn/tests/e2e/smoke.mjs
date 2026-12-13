@@ -188,9 +188,9 @@ try {
   assert.equal(await page.locator('.tile').count(), 18);
   assert.equal(await page.locator('.tile .soon').count(), 0);
   const caTile = page.locator('a.tile[href="#subject-ca"]');
-  // lessons per subject: 3 per built unit (every subject has two; stages 11 to 13 add a third)
+  // lessons per subject: 3 per built unit (every subject has two; stages 11 to 14 add a third)
   const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
-  const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']);
+  const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const total = (id) => (THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
@@ -556,6 +556,31 @@ try {
     await page.locator('.step-text').waitFor();
     assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u3`, `${id}-u3 Practice opens`);
   }
+  // 3i10. The maths and physics third units play to the end (stage 14): the matched load, a
+  // charging rate, the small-signal limit, a charge, an average, an RMS, a fine grid, the
+  // half-charge slice, enough rings, an attracting pair, the null point and a 10 kV/m gap.
+  const stage14Units = {
+    'calc1-u3-l1': [20], 'calc1-u3-l2': [{ i: 0, v: 1 }, { i: 1, v: 2 }], 'calc1-u3-l3': [3],
+    'calc2-u3-l1': [4], 'calc2-u3-l2': [6.25], 'calc2-u3-l3': [7],
+    'calc3-u3-l1': [{ i: 0, v: 10 }, { i: 1, v: 10 }], 'calc3-u3-l2': [2.2], 'calc3-u3-l3': [10],
+    'phys-u3-l1': [{ i: 0, v: 3 }, { i: 1, v: -4 }, { i: 2, v: 1 }], 'phys-u3-l2': [{ i: 0, v: 6 }, { i: 1, v: 0 }], 'phys-u3-l3': [{ i: 0, v: 50 }, { i: 1, v: 5 }],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage14Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
+  for (const id of ['calc1', 'calc2', 'calc3', 'phys']) {
+    await page.goto(`${BASE}#subject-${id}`);
+    await page.locator('.unit-card').first().waitFor();
+    assert.equal(await page.locator('.unit-card').nth(2).locator('a.lesson').count(), 3, `${id} unit 3 is playable`);
+    await page.goto(`${BASE}#practice-${id}-u3`);
+    await page.locator('.step-text').waitFor();
+    assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u3`, `${id}-u3 Practice opens`);
+  }
   await page.goto(BASE);
   await page.locator('.tile').first().waitFor();
 
@@ -840,7 +865,9 @@ try {
   assert.ok(await fits(), 'by-reference program view fits at 320px');
   await shot(narrow, 'by-reference-320');
   // stage 13: the diff-drive path, the standing wave, the XOR corners and the loop area fit at 320 px
-  for (const [id, name] of [['robo-u3-l2', 'diff-drive'], ['rf-u3-l3', 'standing-wave'], ['ai-u3-l2', 'xor-corners'], ['pcb-u3-l3', 'loop-area']]) {
+  // stage 14: the power curve, the RMS plot, the disk's rings and the field arrows too
+  for (const [id, name] of [['robo-u3-l2', 'diff-drive'], ['rf-u3-l3', 'standing-wave'], ['ai-u3-l2', 'xor-corners'], ['pcb-u3-l3', 'loop-area'],
+    ['calc1-u3-l1', 'max-power'], ['calc2-u3-l3', 'rms'], ['calc3-u3-l3', 'disk-rings'], ['phys-u3-l2', 'field-arrows']]) {
     assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);

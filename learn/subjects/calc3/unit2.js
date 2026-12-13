@@ -79,7 +79,7 @@ const DIR_TASKS = [
 const directional = {
   id: 'calc3-u2-l1',
   title: 'Directional derivatives',
-  sources: [{ title: BOOK, where: '§10.6 Directional Derivatives and the Gradient', url: URL }],
+  sources: [{ title: BOOK, where: '§11.8 Directional Derivatives and the Gradient', url: URL }],
   steps: [
     {
       type: 'explain',
@@ -176,8 +176,8 @@ const gradient = {
   id: 'calc3-u2-l2',
   title: 'The gradient',
   sources: [
-    { title: BOOK, where: '§10.6 Directional Derivatives and the Gradient', url: URL },
-    { title: BOOK, where: '§10.7 Optimization (critical points)', url: URL },
+    { title: BOOK, where: '§11.8 Directional Derivatives and the Gradient', url: URL },
+    { title: BOOK, where: '§11.10 Optimization (critical points)', url: URL },
   ],
   steps: [
     {
@@ -281,7 +281,7 @@ const XY2 = [[1.1, 2.1], [0.9, 2.2], [1.05, 1.9]];
 const planes = {
   id: 'calc3-u2-l3',
   title: 'Tangent planes',
-  sources: [{ title: BOOK, where: '§10.4 Linearization: Tangent Planes and Differentials', url: URL }],
+  sources: [{ title: BOOK, where: '§11.6 Linearization: Tangent Planes and Differentials', url: URL }],
   steps: [
     {
       type: 'explain',

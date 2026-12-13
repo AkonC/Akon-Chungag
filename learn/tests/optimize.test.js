@@ -42,3 +42,27 @@ test('the tangent to a diode current is within 1 % up to 3 mV and not at 4 mV', 
 test('the unit has three lessons', () => {
   assert.deepEqual(unit3.lessons.map((l) => l.id), ['calc1-u3-l1', 'calc1-u3-l2', 'calc1-u3-l3']);
 });
+
+// The square root to estimate is printed as it is: √100.6, never rounded to √101.
+test('the tangent-line question names the exact number under the root', () => {
+  const step = unit3.lessons[2].steps.find((s) => s.type === 'numeric' && String(s.hint).includes('√x'));
+  for (const v of [{ a: 100, d: 0.6 }, { a: 100, d: 1.5 }, { a: 64, d: -2 }]) {
+    const text = step.text(v).replace(/<[^>]+>/g, '');
+    assert.ok(text.includes(`√${v.a + v.d}`), text);
+    assert.ok(step.solution(v).some((l) => l.includes(`√${v.a + v.d} =`)), step.solution(v).join(' / '));
+  }
+});
+
+// The estimate has to use the slope: answering √a alone, the value at the perfect square,
+// is marked wrong, while the tangent's value and a calculator's √ are both accepted.
+test('the tangent-line question rejects √a alone and accepts the tangent and the true root', async () => {
+  const { makeRng } = await import('../js/random.js');
+  const { checkNumeric } = await import('../js/answer.js');
+  const step = unit3.lessons[2].steps.find((s) => s.type === 'numeric' && String(s.hint).includes('√x'));
+  for (let seed = 1; seed <= 25; seed++) {
+    const v = step.gen(makeRng(seed));
+    const want = step.answer(v);
+    assert.equal(checkNumeric(String(Math.sqrt(v.a)), want).status, 'wrong', `√${v.a} for √${v.a + v.d}`);
+    assert.equal(checkNumeric(String(Math.sqrt(v.a + v.d)), want).status, 'correct', `calculator √${v.a + v.d}`);
+  }
+});

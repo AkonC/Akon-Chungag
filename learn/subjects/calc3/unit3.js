@@ -88,7 +88,7 @@ const doubleSums = {
   id: 'calc3-u3-l1',
   title: 'Double sums',
   sources: [
-    { title: BOOK, where: '§11.1 Double Riemann Sums and Double Integrals over Rectangles (a density\'s double integral is a total amount, such as electric charge)', url: URL },
+    { title: BOOK, where: '§12.2 Double Riemann Sums and Double Integrals over Rectangles (a density\'s double integral is a total amount, such as electric charge)', url: URL },
     { title: ELL, where: '§5.3 Charge Distributions (surface charge density)', url: ELL_53 },
   ],
   steps: [
@@ -190,7 +190,7 @@ const iteratedLesson = {
   id: 'calc3-u3-l2',
   title: 'Iterated integrals',
   sources: [
-    { title: BOOK, where: '§11.2 Iterated Integrals (integrate one variable at a time; Fubini\'s Theorem)', url: URL },
+    { title: BOOK, where: '§12.3 Iterated Integrals (integrate one variable at a time; Fubini\'s Theorem)', url: URL },
   ],
   steps: [
     {
@@ -293,8 +293,8 @@ const polar = {
   id: 'calc3-u3-l3',
   title: 'Polar: charge on a disk',
   sources: [
-    { title: BOOK, where: '§11.5 Double Integrals in Polar Coordinates (dA = r dr dθ)', url: URL },
-    { title: BOOK, where: '§11.4 Applications of Double Integrals (charge from a charge density)', url: URL },
+    { title: BOOK, where: '§12.6 Double Integrals in Polar Coordinates (dA = r dr dθ)', url: URL },
+    { title: BOOK, where: '§12.5 Applications of Double Integrals (charge from a charge density)', url: URL },
     { title: ELL, where: '§5.3 Charge Distributions (Q is the integral of ρ_s over the surface)', url: ELL_53 },
   ],
   steps: [
