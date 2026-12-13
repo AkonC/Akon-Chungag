@@ -1,8 +1,9 @@
-// Electronics: Units 1 (First circuits), 2 (Diodes & LEDs) and 3 (Transistors as switches) are
-// playable; later units are "Coming soon".
+// Electronics: Units 1 (First circuits), 2 (Diodes & LEDs), 3 (Transistors as switches) and 4
+// (Capacitors in practice) are playable; later units are "Coming soon".
 import unit1 from './el/unit1.js';
 import unit2 from './el/unit2.js';
 import unit3 from './el/unit3.js';
+import unit4 from './el/unit4.js';
 
 export default {
   id: 'el',
@@ -13,7 +14,7 @@ export default {
     unit1,
     unit2,
     unit3,
-    { id: 'el-u4', title: 'Capacitors in practice', lessons: [] },
+    unit4,
     { id: 'el-u5', title: 'Sensors', lessons: [] },
   ],
 };

@@ -7,7 +7,7 @@ import { Complex } from './complex.js';
 const PREFIX = { p: -12, n: -9, u: -6, 'µ': -6, 'μ': -6, m: -3, k: 3, K: 3, M: 6, G: 9 };
 const scale = (value, exp) => (exp < 0 ? value / 10 ** -exp : value * 10 ** exp);
 // Compared lower-cased; 'ω' is what 'Ω'.toLowerCase() gives.
-const UNITS = new Set(['ω', 'ohm', 'ohms', 'v', 'a', 'w', 'f', 'h', 'hz', 's', 'va', 'var']);
+const UNITS = new Set(['ω', 'ohm', 'ohms', 'v', 'a', 'w', 'f', 'h', 'hz', 's', 'va', 'var', 'c']);
 const NUM = '(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?';
 const NUM_THEN_REST = new RegExp(`^([+-]?${NUM})\\s*(.*)$`, 'i');
 const PLAIN_NUM = new RegExp(`^[+-]?${NUM}$`, 'i');

@@ -91,6 +91,11 @@ test('formatSI', () => {
   assert.equal(formatSI(2.5), '2.50');
 });
 
+test('charge in coulombs takes SI prefixes both ways', () => {
+  assert.equal(formatValue(4e-9, 'C'), '4.00 nC');
+  assert.equal(parseNumber('4 nC', 'C'), 4e-9);
+});
+
 test('formatted answers are accepted by the checker', () => {
   for (const v of [0.0012345, 4.4449, 98765, 0.333333, 7.77e-7, 999.7, -0.0456])
     assert.equal(checkNumeric(formatSI(v, 'A'), v).status, 'correct', `${v} → ${formatSI(v, 'A')}`);
