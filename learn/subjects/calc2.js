@@ -1,7 +1,8 @@
-// Calculus II: Units 1 (Integrals & series) and 2 (Integration techniques) are playable;
+// Calculus II: Units 1 (Integrals & series), 2 (Integration techniques) and 3 (Using integrals) are playable;
 // later units are "Coming soon".
 import unit1 from './calc2/unit1.js';
 import unit2 from './calc2/unit2.js';
+import unit3 from './calc2/unit3.js';
 
 export default {
   id: 'calc2',
@@ -11,7 +12,7 @@ export default {
   units: [
     unit1,
     unit2,
-    { id: 'calc2-u3', title: 'Using integrals', lessons: [] },
+    unit3,
     { id: 'calc2-u4', title: 'Sequences & series', lessons: [] },
     { id: 'calc2-u5', title: 'Taylor series', lessons: [] },
   ],
