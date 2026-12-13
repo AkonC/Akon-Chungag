@@ -484,7 +484,7 @@ manufacturing).
 | Circuit Analysis | Op amps | ECE 2342 | the ideal rules and the non-inverting amplifier (and follower), the summing amplifier, the difference amplifier |
 | Electronics | Sensors | ECE 1012, 3432 | a thermistor in a divider, a light-sensing switch, a bridge for small changes |
 | Analog | Frequency response | ECE 3312, 2352 | decibels and Bode plots, a coupling capacitor's low cut-off, op-amp gain–bandwidth |
-| Power | Thermal design | ECE 4722 | thermal resistance and junction temperature, heatsinks in series, conduction and switching loss |
+| Power | Thermal design | ECE 4722 | thermal resistance and junction temperature, heatsinks in series, conduction loss and derating |
 | Architecture | Pipelines & caches | ECE 3612, 5622 | pipelining and throughput, hazards and stalls, caches and hit rate |
 | Embedded | Interrupts | ECE 3612 | polling vs interrupts, latency and short handlers, shared data (volatile, critical sections) |
 | Python | Plotting data | ECE 3822, 1111 | scaling data to a chart, binning into a histogram, smoothing with a moving average |
@@ -504,6 +504,7 @@ manufacturing).
 
 ### Calls made without Akon's input (round 5)
 
+- Power unit 5 teaches conduction loss and thermal derating instead of switching loss: none of the allowed sources covers switching loss; ModEL covers I²·R_DS(on) and derating.
 - Keeping every placeholder unit title, and not inventing fifth units for the three
   subjects that have none planned.
 - Physics moves into stage 22 so that only Calculus is left for the end.
