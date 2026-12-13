@@ -1,8 +1,9 @@
-// AI & Machine Learning: Units 1 (Models & learning), 2 (Classification) and 3 (Neural networks) are playable;
-// later units are "Coming soon".
+// AI & Machine Learning: Units 1 (Models & learning), 2 (Classification), 3 (Neural networks) and
+// 4 (Training & overfitting) are playable; later units are "Coming soon".
 import unit1 from './ai/unit1.js';
 import unit2 from './ai/unit2.js';
 import unit3 from './ai/unit3.js';
+import unit4 from './ai/unit4.js';
 
 export default {
   id: 'ai',
@@ -13,7 +14,7 @@ export default {
     unit1,
     unit2,
     unit3,
-    { id: 'ai-u4', title: 'Training & overfitting', lessons: [] },
+    unit4,
     { id: 'ai-u5', title: 'Clustering', lessons: [] },
   ],
 };
