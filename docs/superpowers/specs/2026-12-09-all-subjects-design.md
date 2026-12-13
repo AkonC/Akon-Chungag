@@ -403,3 +403,59 @@ and each stage's plan pins them):
   stay with the later "MOSFETs" units.
 - Calculus III keeps "Multiple integrals" though Temple's BSECE doesn't require Calc III,
   and points it at ECE 3712 (charge from a density).
+
+## Round 4: fourth units, matched to Temple ECE (added 2026-12-13)
+
+Akon's standing request is to keep going until the app is finished; round 4 gives every
+subject its fourth unit. Same rules as round 3: one unit per subject, 3 lessons of 5–9
+steps, a live sim or sim-task in each lesson, our own words and numbers, cited sections,
+no book problems, the same content and wording tests. A fourth unit builds on units 1–3
+and doesn't re-teach them.
+
+**Temple pages** (same Undergraduate Bulletin pages as round 3). Course descriptions used
+for round 4: ECE 3312 Microelectronics I (MOSFETs, biasing, gain); ECE 3412 Classical
+Control Systems (feedback, time-domain design); ECE 3732 Electromechanical Energy Systems
+(DC motors); ECE 4512 Digital Communication Systems (AM, FM, ASK/FSK/PSK); ECE 2612
+(state machines); ECE 3612 (addressing modes, I2C, PWM, interrupts); ECE 1111 (file and
+data I/O, data structures, arrays).
+
+**Unit 4 per subject** (titles are the existing placeholders):
+
+| Subject | Unit 4 | Temple course it serves | Lessons |
+|---|---|---|---|
+| Circuit Analysis | Thevenin & Norton | ECE 2342 | Thevenin equivalent, Norton and source transformation, loading a real source |
+| Electronics | Capacitors in practice | ECE 1012, 2342 | RC charging and the time constant, debouncing a button, decoupling capacitors |
+| Semiconductors | MOSFETs | ECE 2352, 3312 | inside an nMOS (threshold), drain curves (triode and saturation), the MOSFET switch (R_DS(on), loss) |
+| Analog | MOSFET amplifiers | ECE 3312 | gate bias, transconductance, common-source gain |
+| Power | Motor drives | ECE 3732, 3432 | the H-bridge, PWM speed control and current ripple, braking |
+| Digital Logic | Counters & state machines | ECE 2612 | binary counters, mod-N counters, a Moore state machine |
+| Architecture | Instruction sets | ECE 3612 | opcodes and encoding, addressing modes, branches and loops |
+| Embedded | Serial buses | ECE 3612 | UART framing and baud, SPI, I2C addresses and acknowledge |
+| Python | Dictionaries & files | ECE 1111, 3822 | dictionaries, counting with a dictionary, reading a data file |
+| C++ | Arrays & vectors | ECE 1111 | arrays, std::vector, looping over samples |
+| Robotics | PID control | ECE 3412, 3432 | PI (removing steady-state error), PD (damping overshoot), tuning |
+| RF & Wireless | Modulation | ECE 4512 | AM sidebands and bandwidth, FM and Carson's rule, ASK/FSK/PSK |
+| AI & ML | Training & overfitting | ECE 4527 | training vs test error, model complexity, regularization |
+| PCB Design | Design rules | ECE 3614 | trace and space, drills and annular rings, voltage clearance |
+| Calculus I | Integrals | MATH 1041 + ECE 2342 | antiderivatives, initial values (a capacitor's voltage), energy from power |
+| Calculus II | Sequences & series | MATH 1042 + ECE 3512 | sequences, partial sums (a square wave from sines), convergence tests |
+| Calculus III | Vector fields | ECE 3712 | vector fields, gradient fields and potential, divergence and curl |
+| Physics | Magnetism | PHYS 1062, ECE 3712 | force on a moving charge, field of a wire, force on a wire |
+
+- **Build order:** four stages like round 3: 16 circuits (CA, EL, Semi, Analog, Power);
+  17 digital and code (Logic, Arch, Embedded, Python, C++); 18 advanced (Robotics, RF,
+  AI, PCB); 19 maths and physics.
+- **No new solver device.** A square-law MOSFET is not piecewise linear, so the solver's
+  mode search can't hold it. The MOSFET lessons use scene sims computed from the textbook
+  square law (stated in the lessons), and the CA and EL units use the existing solver.
+- **Sources stay free and readable here**, never OpenStax; each stage's plan names its own.
+
+### Calls made without Akon's input (round 4)
+
+- Keeping every placeholder unit title.
+- Calculus I "Integrals" covers antiderivatives, initial values and energy, because
+  Calculus II unit 1 already teaches Riemann sums and the Fundamental Theorem.
+- Robotics "PID control" starts from unit 1's P control and adds I and D.
+- RF "Modulation" goes past unit 1's AM/FM introduction to bandwidth and digital schemes.
+- Power "Motor drives" teaches the drive electronics (H-bridge, PWM ripple, braking);
+  Robotics unit 2 already has the motor's back-emf and speed–torque curve.
