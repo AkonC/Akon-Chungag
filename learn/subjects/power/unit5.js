@@ -219,7 +219,7 @@ const heatsink = {
       options: ['It lowers θ<sub>cs</sub>, so the junction runs cooler', 'It lowers θ<sub>jc</sub> inside the part', 'It raises T<sub>j,max</sub>', 'It insulates the heatsink so it stays cool'],
       answer: 0,
       hint: 'Which of the three θs sits at the joint between case and heatsink?',
-      why: 'Two flat metal faces only touch at a few high spots; grease or a pad fills the air gaps between them, so heat crosses the joint more easily. That lowers θ<sub>cs</sub>. Too thick a layer works against you, so use a thin one.',
+      why: 'Grease or a pad improves the contact between the case and the heatsink, so heat crosses that joint more easily: θ<sub>cs</sub> goes down and the junction runs cooler. Use it sparingly, though: too much grease works against you.',
     },
     {
       type: 'sim-task',
@@ -277,7 +277,7 @@ const derating = {
   id: 'power-u5-l3',
   title: 'Conduction loss & derating',
   sources: [
-    { title: `${MODEL}: Transistor Switching Circuits`, where: '§2.7 Example: designing a MOSFET switching circuit (an on MOSFET dissipates I²·R_DS(on), as if its channel were a resistor)', url: QSWITCH },
+    { title: `${MODEL}: Transistor Switching Circuits`, where: '§2.7 Example: designing a MOSFET switching circuit (an on MOSFET dissipates I²·R_DS(on), as if its channel were a resistor), §3.7 Paralleling transistors (a FET’s channel resistance rises with temperature)', url: QSWITCH },
     { title: `${MODEL}: Thermal Management`, where: '§3.3 Heat transfer and thermal resistance, §3.6 Thermal de-rating (a hotter ambient leaves less ΔT, so less heat can be shed)', url: THERMAL },
   ],
   steps: [

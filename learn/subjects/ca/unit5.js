@@ -217,16 +217,16 @@ const nonInvLesson = {
     },
     {
       type: 'sim',
-      text: 'Set R<sub>f</sub> for a gain of <b>6</b>.',
+      text: 'Set R<sub>f</sub> for a gain of <b>7</b>.',
       sim: nonInvSim(true),
       goal: {
-        check: (s) => linear(s) && Math.abs(gainOf(s) - 6) < 0.01,
-        done: 'R<sub>f</sub> = 10 kΩ over R<sub>i</sub> = 2 kΩ: 1 + 5 = 6. Unlike the inverting amp, a positive input gives a positive output.',
+        check: (s) => linear(s) && Math.abs(gainOf(s) - 7) < 0.01,
+        done: 'R<sub>f</sub> = 12 kΩ over R<sub>i</sub> = 2 kΩ: 1 + 6 = 7. Unlike the inverting amp, a positive input gives a positive output.',
       },
     },
     {
       type: 'numeric',
-      gen: (rng) => ({ ri: pick(rng, [1000, 3300, 4700]), rf: pick(rng, [10000, 22000, 47000]), vin: pick(rng, [0.1, 0.2, -0.15]) }),
+      gen: (rng) => ({ ri: pick(rng, [1500, 3300, 4700]), rf: pick(rng, [10000, 22000, 47000]), vin: pick(rng, [0.1, 0.2, -0.15]) }),
       text: (v) => `A non-inverting amplifier has R<sub>i</sub> = ${fmt(v.ri, 'Ω')} and R<sub>f</sub> = ${fmt(v.rf, 'Ω')}. The input is ${minus(v.vin)} V. What is V<sub>out</sub>?`,
       unit: 'V',
       answer: (v) => v.vin * (1 + v.rf / v.ri),

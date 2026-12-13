@@ -190,11 +190,13 @@ try {
   const caTile = page.locator('a.tile[href="#subject-ca"]');
   // lessons per subject: 3 per built unit (every subject has two; stages 11 to 14 add a third;
   // stage 16 adds a fourth to the circuit subjects, stage 17 to the digital and programming ones,
-  // stage 18 to robotics, RF, AI and PCB, stage 19 to the maths and physics subjects: now all 18)
+  // stage 18 to robotics, RF, AI and PCB, stage 19 to the maths and physics subjects: now all 18;
+  // stage 20 adds a fifth to circuit analysis, electronics, analog and power)
   const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const FOUR_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
-  const total = (id) => (FOUR_UNITS.has(id) ? 12 : THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
+  const FIVE_UNITS = new Set(['ca', 'el', 'analog', 'power']);
+  const total = (id) => (FIVE_UNITS.has(id) ? 15 : FOUR_UNITS.has(id) ? 12 : THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
     assert.equal(await page.locator(`a.tile[href="#subject-${id}"] .tile-count`).innerText(), `0/${total(id)}`, `${id} tile`);
@@ -669,6 +671,33 @@ try {
     await page.locator('.step-text').waitFor();
     assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u4`, `${id}-u4 Practice opens`);
   }
+  // 3i15. The circuit fifth units play to the end (stage 20): Rf = 12 kΩ for a gain of 7, then the
+  // buffer switched in; Rf = 10 kΩ for −(V1 + V2), and the DAC's bits walked to −2 V; V1 = V2 = 3 V,
+  // then R2 = 150 kΩ; R = 10 kΩ at 25 °C; Vref = 1.5 V; the dial at +1.5 Ω, then 0.7 Ω of strain 20 °C
+  // warmer; 4 × 25; 0.8 µF; noise gain 20 on 5 MHz; 20 W on 3 °C/W; heatsink #2 at 50 °C; 15 A at 60 °C.
+  // (Each target was checked against its goal.)
+  const stage20Units = {
+    'ca-u5-l1': [{ i: 1, v: 12000 }, { flip: 0 }], 'ca-u5-l2': [{ i: 2, v: 10000 }], 'ca-u5-l3': [{ i: 0, v: 3 }, 150000],
+    'el-u5-l1': [{ i: 1, v: 10000 }], 'el-u5-l2': [{ i: 1, v: 1.5 }], 'el-u5-l3': [1.5, { i: 0, v: 0.7 }, { i: 1, v: 20 }],
+    'analog-u5-l1': [{ i: 0, v: 4 }, { i: 1, v: 25 }], 'analog-u5-l2': [8e-7], 'analog-u5-l3': [{ i: 1, v: 20 }, { i: 0, v: 5000000 }],
+    'power-u5-l1': [{ i: 0, v: 20 }, { i: 1, v: 3 }], 'power-u5-l2': [{ i: 1, v: 50 }, { i: 0, v: 2 }], 'power-u5-l3': [{ i: 1, v: 60 }, { i: 0, v: 15 }],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage20Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
+  for (const id of FIVE_UNITS) {
+    await page.goto(`${BASE}#subject-${id}`);
+    await page.locator('.unit-card').first().waitFor();
+    assert.equal(await page.locator('.unit-card').nth(4).locator('a.lesson').count(), 3, `${id} unit 5 is playable`);
+    await page.goto(`${BASE}#practice-${id}-u5`);
+    await page.locator('.step-text').waitFor();
+    assert.equal(await page.evaluate(() => location.hash), `#practice-${id}-u5`, `${id}-u5 Practice opens`);
+  }
   await page.goto(BASE);
   await page.locator('.tile').first().waitFor();
 
@@ -988,6 +1017,13 @@ try {
 
   // stage 19: the square-wave sum, the divergence-and-curl field and the wire's field fit at 320 px
   for (const [id, name] of [['calc2-u4-l2', 'square-wave'], ['calc3-u4-l3', 'div-curl'], ['phys-u4-l2', 'wire-field']]) {
+    assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
+    assert.ok(await fits(), `${name} sim fits at 320px`);
+    await shot(narrow, `${name}-320`);
+  }
+
+  // stage 20: the non-inverting amp, the strain-gauge bridge and the Bode plot fit at 320 px
+  for (const [id, name] of [['ca-u5-l1', 'non-inverting'], ['el-u5-l3', 'strain-bridge'], ['analog-u5-l2', 'bode-cutoff']]) {
     assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);

@@ -63,7 +63,7 @@ const stageSim = (readouts) => ({
   } : {}),
 });
 // For each sim-task target, a pair of whole gains whose product lands within 0.1 dB.
-const DB_TASKS = [{ t: 20, a1: 2, a2: 5 }, { t: 32, a1: 4, a2: 10 }, { t: 46, a1: 8, a2: 25 }, { t: 52, a1: 16, a2: 25 }];
+const DB_TASKS = [{ t: 20, a1: 2, a2: 5 }, { t: 34, a1: 5, a2: 10 }, { t: 46, a1: 8, a2: 25 }, { t: 52, a1: 16, a2: 25 }];
 
 const decibels = {
   id: 'analog-u5-l1',
@@ -95,7 +95,7 @@ const decibels = {
     },
     {
       type: 'numeric',
-      gen: (rng) => ({ d: pick(rng, [14, 32, 46]) }),
+      gen: (rng) => ({ d: pick(rng, [17, 34, 44]) }),
       text: (v) => `A stage is rated at ${v.d} dB of voltage gain. What is that as an ordinary gain (V/V)?`,
       unit: '',
       answer: (v) => 10 ** (v.d / 20),
@@ -247,7 +247,7 @@ function gbwScene(gbw, ng) {
     ],
   };
 }
-const gbwCtl = { id: 'gbw', label: 'GBW', min: 5e5, max: 1e7, step: 5e5, value: 1e6, unit: 'Hz' };
+const gbwCtl = { id: 'gbw', label: 'GBW', min: 5e5, max: 1e7, step: 5e5, value: 1.5e6, unit: 'Hz' };
 const ngCtl = { id: 'ng', label: 'Noise gain', min: 2, max: 80, step: 2, value: 10, unit: '' };
 const gbwSim = (readouts) => ({
   kind: 'scene',
@@ -267,7 +267,7 @@ const gainBandwidth = {
     {
       type: 'explain',
       text: 'An op amp’s own <b>open-loop</b> gain is huge at DC but starts falling at a low break frequency, often 10 to 100 Hz, at 20 dB per decade. Along that slope gain × frequency stays constant: the <b>gain–bandwidth product</b> GBW, which is also the frequency where the open-loop gain falls to 1. Add feedback and the gain is flat at the <b>noise gain</b> until it meets the open-loop line; the closed-loop bandwidth ends there: <b>f₂ = GBW / noise gain</b>. For both the inverting and the non-inverting amp, the noise gain is 1 + R<sub>f</sub>/R<sub>i</sub>.',
-      figure: { kind: 'scene', draw: () => gbwScene(1e6, 10) },
+      figure: { kind: 'scene', draw: () => gbwScene(3e6, 30) },
     },
     {
       type: 'sim',
@@ -280,7 +280,7 @@ const gainBandwidth = {
     },
     {
       type: 'numeric',
-      gen: (rng) => ({ gbw: pick(rng, [1e6, 3e6, 8e6]), pair: pick(rng, [[9000, 1000], [47000, 2200], [100000, 4700]]) }),
+      gen: (rng) => ({ gbw: pick(rng, [2e6, 3e6, 8e6]), pair: pick(rng, [[12000, 1000], [47000, 2200], [100000, 4700]]) }),
       text: (v) => `A non-inverting amplifier uses R<sub>f</sub> = ${formatValue(v.pair[0], 'Ω')} and R<sub>i</sub> = ${formatValue(v.pair[1], 'Ω')} with an op amp of GBW ${formatValue(v.gbw, 'Hz')}. What is its bandwidth f₂?`,
       unit: 'Hz',
       answer: (v) => closedBW(v.gbw, noiseGain(v.pair[0], v.pair[1])),
