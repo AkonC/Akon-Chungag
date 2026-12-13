@@ -190,10 +190,10 @@ try {
   const caTile = page.locator('a.tile[href="#subject-ca"]');
   // lessons per subject: 3 per built unit (every subject has two; stages 11 to 14 add a third;
   // stage 16 adds a fourth to the circuit subjects, stage 17 to the digital and programming ones,
-  // stage 18 to robotics, RF, AI and PCB)
+  // stage 18 to robotics, RF, AI and PCB, stage 19 to the maths and physics subjects: now all 18)
   const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
-  const FOUR_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']);
+  const FOUR_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const total = (id) => (FOUR_UNITS.has(id) ? 12 : THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
@@ -643,6 +643,24 @@ try {
       throw e;
     }
   }
+  // 3i14. The maths and physics fourth units play to the end (stage 19): F = t³ − 2t², v(0) = −2 V
+  // with a 0.75 mA/ms ramp, 10 mA for 30 ms; r = −0.5 then k = 0.4, N = 6, series 1 to 20 terms;
+  // the swirl at (2, 0), the swirl field with W at the origin, (−y, x); +2 µC at 300 m/s towards
+  // −x in 0.5 T, 10 A at 2 cm, I₂ turned to −10 A. (Each target was checked against its goal.)
+  const stage19Units = {
+    'calc1-u4-l1': [{ i: 0, v: 1 }, { i: 1, v: -2 }], 'calc1-u4-l2': [{ i: 0, v: -2 }, { i: 1, v: 0.75 }], 'calc1-u4-l3': [{ i: 0, v: 10 }, { i: 1, v: 30 }],
+    'calc2-u4-l1': [-0.5, 0.4], 'calc2-u4-l2': [6], 'calc2-u4-l3': [{ i: 0, v: 1 }, { i: 1, v: 20 }],
+    'calc3-u4-l1': [{ i: 0, v: 2 }, { i: 1, v: 2 }, { i: 2, v: 0 }], 'calc3-u4-l2': [1], 'calc3-u4-l3': [{ i: 0, v: 0 }, { i: 1, v: -1 }, { i: 2, v: 1 }, { i: 3, v: 0 }],
+    'phys-u4-l1': [{ i: 0, v: 300 }, { i: 1, v: 0.5 }, { i: 2, v: 180 }], 'phys-u4-l2': [{ i: 0, v: 10 }, { i: 1, v: 2 }], 'phys-u4-l3': [{ i: 1, v: -10 }],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage19Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
   for (const id of FOUR_UNITS) {
     await page.goto(`${BASE}#subject-${id}`);
     await page.locator('.unit-card').first().waitFor();
@@ -963,6 +981,13 @@ try {
 
   // stage 18: the PID step response, the FM spectrum, the overfit plot and the annular ring fit at 320 px
   for (const [id, name] of [['robo-u4-l3', 'pid-step'], ['rf-u4-l2', 'fm-spectrum'], ['ai-u4-l1', 'overfit'], ['pcb-u4-l2', 'annular-ring']]) {
+    assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
+    assert.ok(await fits(), `${name} sim fits at 320px`);
+    await shot(narrow, `${name}-320`);
+  }
+
+  // stage 19: the square-wave sum, the divergence-and-curl field and the wire's field fit at 320 px
+  for (const [id, name] of [['calc2-u4-l2', 'square-wave'], ['calc3-u4-l3', 'div-curl'], ['phys-u4-l2', 'wire-field']]) {
     assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);
