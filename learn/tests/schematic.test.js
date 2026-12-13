@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { polylineLength, pointAt, dotSpeed, opampPins, npnPins } from '../js/schematic.js';
+import { polylineLength, pointAt, dotSpeed, opampPins, npnPins, nmosPins } from '../js/schematic.js';
 import { seriesLoop, ledLoop } from '../js/layouts.js';
 import { layoutProblems } from '../js/sim-state.js';
 
@@ -110,4 +110,24 @@ test('layoutProblems knows a BJT, its npn symbol and its base-current id', () =>
   });
   assert.deepEqual(layoutProblems(sim('Q1.b'), {}), []);
   assert.deepEqual(layoutProblems(sim('Q1.x'), {}), ['Q1.x']);
+});
+
+test('nmosPins: gate on the left, drain up, source down', () => {
+  assert.deepEqual(nmosPins({ at: [100, 100] }), { g: [70, 100], d: [112, 68], s: [112, 132] });
+});
+
+test('layoutProblems accepts an nmos symbol drawn for a current-source element', () => {
+  const sim = {
+    layout: {
+      w: 200, h: 200,
+      parts: [{ el: 'M1', draw: 'nmos', at: [100, 100] }, { el: 'RD', draw: 'resistor', a: [112, 20], b: [112, 68] }],
+      wires: [{ pts: [[112, 132], [112, 180]], flow: [{ el: 'M1', sign: 1 }] }],
+    },
+    controls: [{ id: 'V', label: 'V', min: 1, max: 2, step: 1, value: 1, unit: 'V' }],
+    build: (c) => ({ elements: [
+      { id: 'V1', type: 'V', n1: 'a', n2: 'gnd', value: 12 },
+      { id: 'RD', type: 'R', n1: 'a', n2: 'd', value: 1000 },
+      { id: 'M1', type: 'I', n1: 'd', n2: 'gnd', value: c.V * 1e-3 }] }),
+  };
+  assert.deepEqual(layoutProblems(sim, {}), []);
 });
