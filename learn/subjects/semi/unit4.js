@@ -167,7 +167,7 @@ function curvesScene(vgs, vds) {
     shapes.push(plot(inMA(g), 0, VDS_MAX, { tone: 'muted', width: 1.5, n: 120 }), { ...curveLabel(g), tone: 'muted' });
   }
   if (vgs > SMALL.vth + 0.75) shapes.push({ ...curveLabel(vgs), tone: 'accent' });
-  else shapes.push({ type: 'text', at: [3, 5.2], text: `VGS = ${vgs} V: below threshold, off`, anchor: 'middle', tone: 'accent' });
+  else shapes.push({ type: 'text', at: [4.4, 8.0], text: `VGS = ${vgs} V: off`, anchor: 'middle', tone: 'accent' });
   shapes.push(plot(inMA(vgs), 0, VDS_MAX, { tone: 'accent', width: 3, n: 120 }), { type: 'circle', at: [vds, inMA(vgs)(vds)], tone: 'wrong' });
   return { x: [0, 6.2], y: [0, 13.5], axes: { x: 'VDS (V)', y: 'ID (mA)' }, shapes };
 }
