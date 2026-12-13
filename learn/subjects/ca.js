@@ -1,8 +1,9 @@
-// Circuit Analysis: the first course, with Units 1 (Basics), 2 (KVL & KCL) and 3 (Nodal & mesh)
-// playable.
+// Circuit Analysis: the first course, with Units 1 (Basics), 2 (KVL & KCL), 3 (Nodal & mesh) and
+// 4 (Thevenin & Norton) playable.
 import unit1 from './ca/unit1.js';
 import unit2 from './ca/unit2.js';
 import unit3 from './ca/unit3.js';
+import unit4 from './ca/unit4.js';
 
 export default {
   id: 'ca',
@@ -13,7 +14,7 @@ export default {
     unit1,
     unit2,
     unit3,
-    { id: 'ca-u4', title: 'Thevenin & Norton', lessons: [] },
+    unit4,
     { id: 'ca-u5', title: 'Op amps', lessons: [] },
     { id: 'ca-u6', title: 'Capacitors & inductors', lessons: [] },
     { id: 'ca-u7', title: 'Phasors', lessons: [] },
