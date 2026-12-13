@@ -1,8 +1,9 @@
-// Robotics: Units 1 (Moving & sensing), 2 (Motors & drivers) and 3 (Kinematics) are playable;
-// later units are "Coming soon".
+// Robotics: Units 1 (Moving & sensing), 2 (Motors & drivers), 3 (Kinematics) and 4 (PID control)
+// are playable; later units are "Coming soon".
 import unit1 from './robo/unit1.js';
 import unit2 from './robo/unit2.js';
 import unit3 from './robo/unit3.js';
+import unit4 from './robo/unit4.js';
 
 export default {
   id: 'robo',
@@ -13,7 +14,7 @@ export default {
     unit1,
     unit2,
     unit3,
-    { id: 'robo-u4', title: 'PID control', lessons: [] },
+    unit4,
     { id: 'robo-u5', title: 'Path planning', lessons: [] },
   ],
 };
