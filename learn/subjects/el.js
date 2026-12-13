@@ -4,6 +4,7 @@ import unit1 from './el/unit1.js';
 import unit2 from './el/unit2.js';
 import unit3 from './el/unit3.js';
 import unit4 from './el/unit4.js';
+import unit5 from './el/unit5.js';
 
 export default {
   id: 'el',
@@ -15,6 +16,6 @@ export default {
     unit2,
     unit3,
     unit4,
-    { id: 'el-u5', title: 'Sensors', lessons: [] },
+    unit5,
   ],
 };

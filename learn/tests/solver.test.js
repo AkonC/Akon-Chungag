@@ -145,6 +145,21 @@ test('op amp clips at the rail', () => {
   assert.equal(hi.mode.U1, 'high');
 });
 
+// An op amp with no feedback is a comparator: it skips the linear mode (which has no solution
+// without feedback) and sits on whichever rail its inputs point to.
+const comparator = (vplus, vminus) => ({ elements: [
+  V('VP', 'p', 'gnd', vplus), V('VM', 'm', 'gnd', vminus), R('RL', 'out', 'gnd', 1000),
+  { id: 'U1', type: 'OA', plus: 'p', minus: 'm', out: 'out', lo: 0, hi: 5, comparator: true }] });
+
+test('a comparator sits on the rail its inputs point to', () => {
+  const hi = solveDC(comparator(1.5, 1.2));
+  assert.equal(hi.mode.U1, 'high');
+  assert.ok(near(hi.v.out, 5));
+  const lo = solveDC(comparator(1.5, 1.8));
+  assert.equal(lo.mode.U1, 'low');
+  assert.ok(near(lo.v.out, 0));
+});
+
 test('two LEDs in parallel paths: the lower forward voltage takes the current', () => {
   const s = solveDC({ elements: [
     V('V1', 'a', 'gnd', 5), R('R1', 'a', 'n', 100),

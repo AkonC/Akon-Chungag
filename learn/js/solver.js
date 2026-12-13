@@ -9,6 +9,7 @@
 //   { id, type: 'D', n1, n2, vf }             diode/LED, n1 = anode: conducting it drops vf,
 //                                             blocking it carries nothing
 //   { id, type: 'OA', plus, minus, out, lo, hi }  ideal op amp, output to ground, clipped to [lo, hi]
+//     (comparator: true for one with no feedback: it never runs linear, only sits on a rail)
 //   { id, type: 'Q', c, b, e, beta, vbe = 0.7, vsat = 0.2 }  npn BJT, large-signal model:
 //                                             cutoff (nothing flows), active (B–E drops vbe and
 //                                             I_C = beta·I_B), saturation (B–E drops vbe, C–E vsat)
@@ -200,6 +201,7 @@ function misfit(el, s, mode) {
     return null;
   }
   const out = s.v[el.out].re, diff = s.v[el.plus].re - s.v[el.minus].re;
+  if (el.comparator) return m === 'low' && diff > 1e-9 ? ['high', diff] : m === 'high' && diff < -1e-9 ? ['low', -diff] : null;
   if (m === 'linear' && out > el.hi + 1e-9) return ['high', out - el.hi];
   if (m === 'linear' && out < el.lo - 1e-9) return ['low', el.lo - out];
   if (m === 'high' && diff < -1e-9) return ['linear', -diff];
@@ -215,7 +217,7 @@ export function solve(circuit) {
     if (el.type === 'R' && !(el.value > 0)) throw new Error(`Resistor ${el.id} must be > 0 Ω`);
     if (el.type === 'S') mode[el.id] = el.closed ? 'closed' : 'open';
     if (el.type === 'D') mode[el.id] = 'off'; // diodes start blocking and turn on one at a time
-    if (el.type === 'OA') mode[el.id] = 'linear';
+    if (el.type === 'OA') mode[el.id] = el.comparator ? 'low' : 'linear';
     if (el.type === 'Q') {
       if (!(el.beta > 0)) throw new Error(`Transistor ${el.id} needs beta > 0`);
       mode[el.id] = 'cutoff'; // like diodes, transistors start off
