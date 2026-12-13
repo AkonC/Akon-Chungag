@@ -1,5 +1,5 @@
-// Electronics: Units 1 (First circuits), 2 (Diodes & LEDs), 3 (Transistors as switches) and 4
-// (Capacitors in practice) are playable; later units are "Coming soon".
+// Electronics: Units 1 (First circuits), 2 (Diodes & LEDs), 3 (Transistors as switches),
+// 4 (Capacitors in practice) and 5 (Sensors) are playable.
 import unit1 from './el/unit1.js';
 import unit2 from './el/unit2.js';
 import unit3 from './el/unit3.js';
