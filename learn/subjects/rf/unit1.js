@@ -1,6 +1,6 @@
 // RF & Wireless, Unit 1: frequency and wavelength, decibels, AM and FM.
 import { plot } from '../../js/scene.js';
-import { formatValue as num } from '../../js/answer.js';
+import { formatValue as num, minus } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbooks this unit is checked against. Lesson text is our own wording.
@@ -167,7 +167,7 @@ const decibels = {
     {
       type: 'numeric',
       gen: (rng) => ({ d: pick(rng, [-10, 20, 30]) }),
-      text: (v) => `A signal is ${v.d} dBm. What is its power?`,
+      text: (v) => `A signal is ${minus(v.d)} dBm. What is its power?`,
       answer: (v) => fromDbm(v.d) / 1000,
       unit: 'W',
       hint: 'Undo the log: P = 1 mW × 10<sup>dBm/10</sup>.',
@@ -184,11 +184,11 @@ const decibels = {
     {
       type: 'numeric',
       gen: (rng) => ({ p: pick(rng, [-10, -15, -5]), g: pick(rng, [23, 26, 30]), l: pick(rng, [2, 3, 6]) }),
-      text: (v) => `A ${v.p} dBm signal goes through a ${v.g} dB amplifier, then a cable that loses ${v.l} dB. What power comes out, in dBm?`,
+      text: (v) => `A ${minus(v.p)} dBm signal goes through a ${v.g} dB amplifier, then a cable that loses ${v.l} dB. What power comes out, in dBm?`,
       answer: (v) => v.p + v.g - v.l,
       unit: 'dBm',
       hint: 'In dB, gains add and losses subtract.',
-      solution: (v) => [`${v.p} dBm + ${v.g} dB − ${v.l} dB = <b>${v.p + v.g - v.l} dBm</b>`],
+      solution: (v) => [`${minus(v.p)} dBm + ${v.g} dB − ${v.l} dB = <b>${minus(v.p + v.g - v.l)} dBm</b>`],
     },
     {
       type: 'sim-task',

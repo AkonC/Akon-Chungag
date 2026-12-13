@@ -1,7 +1,7 @@
 // Calculus II, Unit 3: using integrals: charge as the area under a current, the average
 // value of a waveform, and its RMS value (the DC that heats a resistor the same).
 import { plot } from '../../js/scene.js';
-import { formatValue as num, article } from '../../js/answer.js';
+import { formatValue as num, article, minus } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbooks this unit is checked against (cited, never copied). Lesson text is our own wording.
@@ -185,7 +185,6 @@ const avgSim = (key) => ({
 });
 const balanced = (c, key) => Math.abs(c.h - waveAvg(key)) <= AVG_STEP / 2 + 1e-9;
 
-const minus = (n) => String(n).replace('-', '−'); // −2, not the hyphen in -2
 const STEPS = [5, 12].flatMap((V1) => [3, 7].flatMap((t1) => [1, -2].flatMap((V2) => [2, 5].map((t2) => ({ V1, t1, V2, t2 })))));
 const RECTIFIED = ['full', 'half'].flatMap((kind) => [6, 15, 24, 170].map((Vp) => ({ kind, Vp })));
 export const AVG_TASKS = ['half', 'ramp', 'pulse'];

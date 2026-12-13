@@ -1,5 +1,8 @@
 // Robotics, Unit 1: sensors and actuators, a two-link arm's forward kinematics, P control.
-import { formatValue as num } from '../../js/answer.js';
+import { formatValue as num, minus } from '../../js/answer.js';
+
+// An angle in a worked line: 45°, or (−45°) with brackets when negative.
+const deg = (a) => (a < 0 ? `(${minus(a)}°)` : `${a}°`);
 import { pick } from '../../js/random.js';
 
 // The textbook this unit is checked against (cited, never copied). Lesson text is our own wording.
@@ -190,12 +193,12 @@ const forwardKinematics = {
         const t1 = pick(rng, [0, 30, 60, 90]);
         return { t1, t2: pick(rng, t1 === 90 ? [30, 60, 90] : [0, 30, 60, 90]) }; // (90°, 0°) would put the tip on x = 0
       },
-      text: (v) => `An arm has L<sub>1</sub> = 1 m and L<sub>2</sub> = 0.5 m. With θ<sub>1</sub> = ${v.t1}° and θ<sub>2</sub> = ${v.t2}°, what is the tip's x coordinate?`,
+      text: (v) => `An arm has L<sub>1</sub> = 1 m and L<sub>2</sub> = 0.5 m. With θ<sub>1</sub> = ${minus(v.t1)}° and θ<sub>2</sub> = ${minus(v.t2)}°, what is the tip's x coordinate?`,
       answer: (v) => fk(1, 0.5, v.t1, v.t2).x,
       unit: 'm',
       tol: { relTol: 0.01, absTol: 0.005 },
       hint: 'x = L<sub>1</sub> cos θ<sub>1</sub> + L<sub>2</sub> cos(θ<sub>1</sub> + θ<sub>2</sub>). Link 2 points at θ<sub>1</sub> + θ<sub>2</sub>.',
-      solution: (v) => [`θ<sub>1</sub> + θ<sub>2</sub> = ${v.t1 + v.t2}°`, `x = 1 × cos ${v.t1}° + 0.5 × cos ${v.t1 + v.t2}° = <b>${num(fk(1, 0.5, v.t1, v.t2).x, 'm')}</b>`],
+      solution: (v) => [`θ<sub>1</sub> + θ<sub>2</sub> = ${minus(v.t1 + v.t2)}°`, `x = 1 × cos ${deg(v.t1)} + 0.5 × cos ${deg(v.t1 + v.t2)} = <b>${num(fk(1, 0.5, v.t1, v.t2).x, 'm')}</b>`],
     },
     {
       type: 'choice',
@@ -222,16 +225,16 @@ const forwardKinematics = {
       },
       goal: { check: (s, c, v) => near(s.x, v.tx, 0.01) && near(s.y, v.ty, 0.01) },
       hint: 'The tip\'s distance from joint 1 depends only on θ₂ (the bend). Set the bend first, then swing the whole arm with θ₁.',
-      solution: (v) => [`One answer: θ<sub>1</sub> = <b>${v.a}°</b>, θ<sub>2</sub> = <b>${v.b}°</b>`, `x = cos ${v.a}° + cos ${v.a + v.b}° = ${num(v.tx)}, y = sin ${v.a}° + sin ${v.a + v.b}° = ${num(v.ty)}`],
+      solution: (v) => [`One answer: θ<sub>1</sub> = <b>${minus(v.a)}°</b>, θ<sub>2</sub> = <b>${minus(v.b)}°</b>`, `x = cos ${deg(v.a)} + cos ${deg(v.a + v.b)} = ${num(v.tx)}, y = sin ${deg(v.a)} + sin ${deg(v.a + v.b)} = ${num(v.ty)}`],
     },
     {
       type: 'numeric',
       gen: (rng) => ({ t1: pick(rng, [20, 45, 60, 110]), t2: pick(rng, [-30, 25, 40, 70]) }),
-      text: (v) => `The tip's <b>orientation</b> φ is the direction link 2 points, measured from the x-axis. With θ<sub>1</sub> = ${v.t1}° and θ<sub>2</sub> = ${v.t2}°, what is φ?`,
+      text: (v) => `The tip's <b>orientation</b> φ is the direction link 2 points, measured from the x-axis. With θ<sub>1</sub> = ${minus(v.t1)}° and θ<sub>2</sub> = ${minus(v.t2)}°, what is φ?`,
       answer: (v) => v.t1 + v.t2,
       unit: '°',
       hint: 'Joint 1 turns everything after it, so link 2 points at θ₁ plus its own turn θ₂.',
-      solution: (v) => [`φ = θ<sub>1</sub> + θ<sub>2</sub> = ${v.t1}° + (${v.t2}°) = <b>${v.t1 + v.t2}°</b>`],
+      solution: (v) => [`φ = θ<sub>1</sub> + θ<sub>2</sub> = ${minus(v.t1)}° + ${deg(v.t2)} = <b>${minus(v.t1 + v.t2)}°</b>`],
     },
   ],
 };

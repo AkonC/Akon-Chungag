@@ -1,6 +1,6 @@
 // Analog Electronics, Unit 3: BJT amplifiers. Voltage-divider bias on the circuit solver, then
 // the small-signal model and the common-emitter amplifier on scene sims.
-import { formatSI as fmt, near } from '../../js/answer.js';
+import { formatSI as fmt, near, minus } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 import { plot } from '../../js/scene.js';
 import { solveDC } from '../../js/solver.js';
@@ -335,7 +335,7 @@ const ce = {
       hint: 'r′e = 26 mV / I<sub>C</sub>, then A<sub>v</sub> = −r<sub>C</sub> / (r′e + r<sub>E</sub>). Don’t forget the sign.',
       solution: (v) => [
         `r′e = 26 mV / ${fmt(v.ic, 'A')} = ${fmt(re(v.ic), 'Ω')}`,
-        `A<sub>v</sub> = −${fmt(v.rc, 'Ω')} / (${fmt(re(v.ic), 'Ω')} + ${fmt(v.rE, 'Ω')}) = <b>${Number(avOf(v.rc, v.ic, v.rE).toPrecision(3))}</b>`,
+        `A<sub>v</sub> = −${fmt(v.rc, 'Ω')} / (${fmt(re(v.ic), 'Ω')} + ${fmt(v.rE, 'Ω')}) = <b>${minus(Number(avOf(v.rc, v.ic, v.rE).toPrecision(3)))}</b>`,
       ],
     },
     {
@@ -354,7 +354,7 @@ const ce = {
     {
       type: 'numeric',
       gen: (rng) => ({ av: pick(rng, [-20, -35, -50]), vin: pick(rng, [0.01, 0.025, 0.04]) }),
-      text: (v) => `An amplifier with A<sub>v</sub> = ${v.av} gets a ${fmt(v.vin, 'V')} peak input. What is the output’s peak (ignoring its sign)?`,
+      text: (v) => `An amplifier with A<sub>v</sub> = ${minus(v.av)} gets a ${fmt(v.vin, 'V')} peak input. What is the output’s peak (ignoring its sign)?`,
       answer: (v) => Math.abs(v.av) * v.vin,
       unit: 'V',
       hint: 'Output peak = |A<sub>v</sub>| × input peak.',
@@ -376,7 +376,7 @@ const ce = {
     {
       type: 'sim-task',
       gen: (rng) => pick(rng, [{ av: -55, rsw: 30 }, { av: -44, rsw: 40 }, { av: -11, rsw: 190 }]),
-      text: (v) => `Set the swamping resistor for a gain of <b>${v.av}</b>, then press Check.`,
+      text: (v) => `Set the swamping resistor for a gain of <b>${minus(v.av)}</b>, then press Check.`,
       sim: ceSim,
       goal: { check: (s, c, v) => near(s.gain, v.av, 1e-6) },
       hint: 'r′e + r<sub>E</sub> = 2.2 kΩ / |A<sub>v</sub>|, and r′e = 10 Ω.',

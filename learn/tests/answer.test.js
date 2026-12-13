@@ -85,7 +85,7 @@ test('formatSI', () => {
   assert.equal(formatSI(12, 'V'), '12.0 V');
   assert.equal(formatSI(150, 'Ω'), '150 Ω');
   assert.equal(formatSI(0, 'A'), '0 A');
-  assert.equal(formatSI(-0.0045, 'W'), '-4.50 mW');
+  assert.equal(formatSI(-0.0045, 'W'), '−4.50 mW'); // a minus sign, not a hyphen
   assert.equal(formatSI(1e-5, 'F'), '10.0 µF');
   assert.equal(formatSI(0.000999, 'A'), '999 µA');
   assert.equal(formatSI(2.5), '2.50');
@@ -145,7 +145,9 @@ test('formatValue: SI prefixes only for electrical units', () => {
   assert.equal(formatValue(4095, ''), '4095');
   assert.equal(formatValue(65536, ''), '65536');
   assert.equal(formatValue(1234.5, ''), '1230');
-  assert.equal(formatValue(-0.5, 'm/s²'), '-0.5 m/s²');
+  assert.equal(formatValue(-0.5, 'm/s²'), '−0.5 m/s²');
+  assert.equal(formatValue(-3), '−3');
+  assert.equal(parseNumber(formatValue(-0.5, 'm/s²'), 'm/s²'), -0.5); // what is shown types back
   assert.equal(formatValue(0, ''), '0');
   for (const [v, u] of [[1 / 3, ''], [8 / 3, ''], [20.41, 'm'], [0.0022, 'A'], [7.5, 'm/s²']]) {
     assert.equal(checkNumeric(formatValue(v, u), v, { unit: u }).status, 'correct', `${v} ${u}`);
@@ -221,10 +223,22 @@ test('formatSci writes powers of ten as maths (for worked solutions)', async () 
   assert.equal(formatSci(1500), '1.5×10³');
   assert.equal(formatSci(-0.000212), '−2.12×10⁻⁴');
   assert.equal(formatSci(9.996e-8), '1×10⁻⁷');
+  assert.equal(formatSci(0), '0'); // not 0×10⁰
+  assert.equal(formatSci(Infinity), 'Infinity');
 });
 
 test('article picks "an" for numbers read with a vowel sound', async () => {
   const { article } = await import('../js/answer.js');
   for (const n of ['8', '80', '8.20 kΩ', '820', '11.0 V', '18', '11000', 8]) assert.equal(article(n), 'an', String(n));
   for (const n of ['1', '50', '110', '180', '1.5', '100', '5', 1100]) assert.equal(article(n), 'a', String(n));
+});
+
+test('minus and paren write negatives for worked lines', async () => {
+  const { minus, paren } = await import('../js/answer.js');
+  assert.equal(minus(-2), '−2');
+  assert.equal(minus(2.5), '2.5');
+  assert.equal(paren(-0.5), '(−0.5)');
+  assert.equal(paren(3), '3');
+  assert.equal(paren('−4.19'), '(−4.19)'); // already formatted
+  assert.equal(paren('-1'), '(−1)');
 });

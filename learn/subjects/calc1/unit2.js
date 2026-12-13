@@ -1,7 +1,7 @@
 // Calculus I, Unit 2: the derivatives of sin, cos and eˣ, the product and quotient rules,
 // and the chain rule.
 import { plot } from '../../js/scene.js';
-import { formatValue as num } from '../../js/answer.js';
+import { formatValue as num, minus, paren } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbook this unit is checked against (read from the authors' PreTeXt source).
@@ -189,35 +189,35 @@ const product = {
     {
       type: 'numeric',
       gen: (rng) => ({ a: pick(rng, [1, 2, 3]) }),
-      text: (v) => `What is the derivative of (x² + 1)(3x − 2) at x = ${v.a}?`,
+      text: (v) => `What is the derivative of (x² + 1)(3x − 2) at x = ${minus(v.a)}?`,
       answer: (v) => 9 * v.a * v.a - 4 * v.a + 3,
       unit: '',
       hint: 'Use f = x² + 1 and g = 3x − 2: (fg)′ = f·g′ + g·f′.',
       solution: (v) => [
         '(fg)′ = (x² + 1) × 3 + (3x − 2) × 2x',
-        `At x = ${v.a}: ${v.a * v.a + 1} × 3 + ${3 * v.a - 2} × ${2 * v.a} = <b>${9 * v.a * v.a - 4 * v.a + 3}</b>`,
+        `At x = ${minus(v.a)}: ${v.a * v.a + 1} × 3 + ${paren(3 * v.a - 2)} × ${paren(2 * v.a)} = <b>${minus(9 * v.a * v.a - 4 * v.a + 3)}</b>`,
       ],
     },
     {
       type: 'numeric',
       gen: (rng) => ({ a: pick(rng, [0, 1, 3]) }),
-      text: (v) => `What is the derivative of (3x + 1)/(x + 2) at x = ${v.a}? (A fraction like 5/4 is fine.)`,
+      text: (v) => `What is the derivative of (3x + 1)/(x + 2) at x = ${minus(v.a)}? (A fraction like 5/4 is fine.)`,
       answer: (v) => 5 / (v.a + 2) ** 2,
       unit: '',
       hint: 'Top f = 3x + 1, bottom g = x + 2: (f/g)′ = (g·f′ − f·g′)/g².',
       solution: (v) => [
         '(f/g)′ = [(x + 2) × 3 − (3x + 1) × 1]/(x + 2)² = 5/(x + 2)²',
-        `At x = ${v.a}: 5/${(v.a + 2) ** 2} = <b>${num(5 / (v.a + 2) ** 2)}</b>`,
+        `At x = ${minus(v.a)}: 5/${(v.a + 2) ** 2} = <b>${num(5 / (v.a + 2) ** 2)}</b>`,
       ],
     },
     {
       type: 'numeric',
       gen: (rng) => pick(rng, TABLES),
-      text: (v) => `f(2) = ${v.f}, f′(2) = ${v.fp}, g(2) = ${v.g} and g′(2) = ${v.gp}. What is (fg)′(2)?`,
+      text: (v) => `f(2) = ${minus(v.f)}, f′(2) = ${minus(v.fp)}, g(2) = ${minus(v.g)} and g′(2) = ${minus(v.gp)}. What is (fg)′(2)?`,
       answer: (v) => v.f * v.gp + v.g * v.fp,
       unit: '',
       hint: 'The product rule only needs these four numbers: f·g′ + g·f′.',
-      solution: (v) => [`(fg)′(2) = f(2)·g′(2) + g(2)·f′(2)`, `= ${v.f} × ${v.gp} + ${v.g} × ${v.fp} = <b>${v.f * v.gp + v.g * v.fp}</b>`],
+      solution: (v) => [`(fg)′(2) = f(2)·g′(2) + g(2)·f′(2)`, `= ${minus(v.f)} × ${paren(v.gp)} + ${paren(v.g)} × ${paren(v.fp)} = <b>${minus(v.f * v.gp + v.g * v.fp)}</b>`],
     },
     {
       type: 'choice',
@@ -282,25 +282,25 @@ const chain = {
     {
       type: 'numeric',
       gen: (rng) => ({ a: pick(rng, [1, 2, -1]) }),
-      text: (v) => `What is the derivative of (x² + 1)³ at x = ${v.a}?`,
+      text: (v) => `What is the derivative of (x² + 1)³ at x = ${minus(v.a)}?`,
       answer: (v) => 6 * v.a * (v.a * v.a + 1) ** 2,
       unit: '',
       hint: 'Outside: u³, with derivative 3u². Inside: u = x² + 1, with derivative 2x.',
       solution: (v) => [
         'd/dx (x² + 1)³ = 3(x² + 1)² × 2x',
-        `At x = ${v.a}: 3 × ${(v.a * v.a + 1) ** 2} × ${2 * v.a} = <b>${6 * v.a * (v.a * v.a + 1) ** 2}</b>`,
+        `At x = ${minus(v.a)}: 3 × ${(v.a * v.a + 1) ** 2} × ${paren(2 * v.a)} = <b>${minus(6 * v.a * (v.a * v.a + 1) ** 2)}</b>`,
       ],
     },
     {
       type: 'numeric',
       gen: (rng) => ({ a: pick(rng, [4, -4, 3]) }),
-      text: (v) => `What is the derivative of √(x² + 9) at x = ${v.a}? Give a decimal.`,
+      text: (v) => `What is the derivative of √(x² + 9) at x = ${minus(v.a)}? Give a decimal.`,
       answer: (v) => v.a / Math.sqrt(v.a * v.a + 9),
       unit: '',
       hint: 'Outside: √u, with derivative 1/(2√u). Inside: x² + 9, with derivative 2x.',
       solution: (v) => [
         'd/dx √(x² + 9) = 2x/(2√(x² + 9)) = x/√(x² + 9)',
-        `At x = ${v.a}: ${v.a}/√${v.a * v.a + 9} = <b>${num(v.a / Math.sqrt(v.a * v.a + 9))}</b>`,
+        `At x = ${minus(v.a)}: ${minus(v.a)}/√${v.a * v.a + 9} = <b>${num(v.a / Math.sqrt(v.a * v.a + 9))}</b>`,
       ],
     },
     {

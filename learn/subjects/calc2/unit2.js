@@ -1,6 +1,6 @@
 // Calculus II, Unit 2: substitution, integration by parts, and numerical integration.
 import { plot } from '../../js/scene.js';
-import { formatValue as num } from '../../js/answer.js';
+import { formatValue as num, minus } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbook this unit is checked against (read from the authors' PreTeXt source).
@@ -163,7 +163,7 @@ const parts = {
       solution: (v) => [
         'u = x, dv = e^(x/2) dx, so du = dx and v = 2e^(x/2)',
         `∫ = [2x·e^(x/2)]₀^${v.a} − ∫₀^${v.a} 2e^(x/2) dx = [(2x − 4)e^(x/2)]₀^${v.a}`,
-        `= ${2 * v.a - 4} × e^${num(v.a / 2)} + 4 = <b>${num((2 * v.a - 4) * Math.exp(v.a / 2) + 4)}</b>`,
+        `= ${minus(2 * v.a - 4)} × e^${num(v.a / 2)} + 4 = <b>${num((2 * v.a - 4) * Math.exp(v.a / 2) + 4)}</b>`,
       ],
     },
     {

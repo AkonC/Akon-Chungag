@@ -1,6 +1,6 @@
 // Calculus III, Unit 2: directional derivatives, the gradient, and tangent planes.
 // Every lesson uses f(x, y) = x² + 2y², a bowl with oval level curves.
-import { formatValue as num } from '../../js/answer.js';
+import { formatValue as num, minus, paren } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbook this unit is checked against (read from the authors' PreTeXt source).
@@ -102,7 +102,7 @@ const directional = {
       answer: (v) => 4 * v.u[0] + 4 * v.u[1],
       unit: '',
       hint: 'D_u f = ∇f · u, with ∇f(2, 1) = (4, 4).',
-      solution: (v) => [`∇f(2, 1) = (4, 4)`, `(4, 4) · ${vec(...v.u)} = 4 × ${num(v.u[0])} + 4 × ${num(v.u[1])} = <b>${num(4 * v.u[0] + 4 * v.u[1])}</b>`],
+      solution: (v) => [`∇f(2, 1) = (4, 4)`, `(4, 4) · ${vec(...v.u)} = 4 × ${paren(num(v.u[0]))} + 4 × ${paren(num(v.u[1]))} = <b>${num(4 * v.u[0] + 4 * v.u[1])}</b>`],
     },
     {
       type: 'numeric',
@@ -113,7 +113,7 @@ const directional = {
       hint: 'That vector is not a unit vector: divide it by its length first.',
       solution: (v) => {
         const L = Math.hypot(...v.w);
-        return [`|${vec(...v.w)}| = √${v.w[0] ** 2 + v.w[1] ** 2} ≈ ${num(L)}, so u = ${vec(...v.w)}/${num(L)}`, `D<sub>u</sub>f = (4 × ${v.w[0]} + 4 × ${v.w[1]})/${num(L)} = <b>${num((4 * v.w[0] + 4 * v.w[1]) / L)}</b>`];
+        return [`|${vec(...v.w)}| = √${v.w[0] ** 2 + v.w[1] ** 2} ≈ ${num(L)}, so u = ${vec(...v.w)}/${num(L)}`, `D<sub>u</sub>f = (4 × ${paren(v.w[0])} + 4 × ${paren(v.w[1])})/${num(L)} = <b>${num((4 * v.w[0] + 4 * v.w[1]) / L)}</b>`];
       },
     },
     {
@@ -229,7 +229,7 @@ const gradient = {
       sim: gradSim,
       goal: { check: (s, c, v) => near(2 * c.x, v.g[0]) && near(4 * c.y, v.g[1]) },
       hint: '∇f = (2x, 4y), so x = f_x/2 and y = f_y/4.',
-      solution: (v) => ['∇f = (2x, 4y)', `x = ${v.g[0]}/2 = ${num(v.g[0] / 2)}, y = ${v.g[1]}/4 = ${num(v.g[1] / 4)}: move to <b>${vec(v.g[0] / 2, v.g[1] / 4)}</b>`],
+      solution: (v) => ['∇f = (2x, 4y)', `x = ${minus(v.g[0])}/2 = ${num(v.g[0] / 2)}, y = ${minus(v.g[1])}/4 = ${num(v.g[1] / 4)}: move to <b>${vec(v.g[0] / 2, v.g[1] / 4)}</b>`],
     },
   ],
 };
@@ -304,7 +304,7 @@ const planes = {
       answer: (v) => linear(...v.d),
       unit: '',
       hint: 'L = 6 + 4(x − 2) + 4(y − 1).',
-      solution: (v) => [`Δx = ${num(v.d[0])}, Δy = ${num(v.d[1])}`, `L = 6 + 4 × ${num(v.d[0])} + 4 × ${num(v.d[1])} = <b>${num(linear(...v.d))}</b>`],
+      solution: (v) => [`Δx = ${num(v.d[0])}, Δy = ${num(v.d[1])}`, `L = 6 + 4 × ${paren(num(v.d[0]))} + 4 × ${paren(num(v.d[1]))} = <b>${num(linear(...v.d))}</b>`],
     },
     {
       type: 'numeric',
@@ -333,7 +333,7 @@ const planes = {
       sim: planeSim,
       goal: { check: (s, c, v) => near(linear(c.dx, c.dy), v.t) },
       hint: 'L = 6 + 4Δx + 4Δy, so you need Δx + Δy = (L − 6)/4.',
-      solution: (v) => [`4Δx + 4Δy = ${v.t} − 6 = ${v.t - 6}`, `Any point with Δx + Δy = <b>${num((v.t - 6) / 4)}</b>, for example Δx = ${num((v.t - 6) / 4)}, Δy = 0`],
+      solution: (v) => [`4Δx + 4Δy = ${v.t} − 6 = ${minus(v.t - 6)}`, `Any point with Δx + Δy = <b>${num((v.t - 6) / 4)}</b>, for example Δx = ${num((v.t - 6) / 4)}, Δy = 0`],
     },
   ],
 };

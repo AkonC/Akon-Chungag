@@ -1,6 +1,6 @@
 // Physics, Unit 3: electric fields: Coulomb's law, the field of point charges by
 // superposition, and the uniform field (and potential) between two plates.
-import { formatValue as num, formatSci as sci } from '../../js/answer.js';
+import { formatValue as num, formatSci as sci, paren } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // The free textbook this unit is checked against (cited, never copied). Lesson text is our own wording.
@@ -138,7 +138,7 @@ const coulombLesson = {
       hint: 'F in µN is 89.9 × q₁q₂ / R² with q in nC and R in cm. Pick a distance, then the charge product you need.',
       solution: (v) => {
         const k = forceSetting(v);
-        return [`For example q₁ = ${sign(k.q1)} nC, q₂ = ${sign(k.q2)} nC, R = ${k.R} cm`, `F = 89.9 × ${String(k.q1 * k.q2).replace('-', '−')} / ${k.R}² = <b>${num(forceMicro(k.q1, k.q2, k.R), 'µN').replace('-', '−')}</b>`];
+        return [`For example q₁ = ${sign(k.q1)} nC, q₂ = ${sign(k.q2)} nC, R = ${k.R} cm`, `F = 89.9 × ${paren(k.q1 * k.q2)} / ${k.R}² = <b>${num(forceMicro(k.q1, k.q2, k.R), 'µN')}</b>`];
       },
     },
   ],

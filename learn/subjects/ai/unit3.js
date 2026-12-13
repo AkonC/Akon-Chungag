@@ -1,7 +1,7 @@
 // AI & Machine Learning, Unit 3: neural networks: a single neuron and its activation, a hidden
 // layer that solves XOR, and backpropagation through one neuron.
 import { plot } from '../../js/scene.js';
-import { formatValue as num } from '../../js/answer.js';
+import { formatValue as num, minus, paren } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbook this unit is checked against. Lesson text is our own wording.
@@ -71,7 +71,7 @@ const SIG_CASES = [
   { x: [1, 1], w: [1, 1], b: -3 },
 ];
 const zOf = (v) => v.x[0] * v.w[0] + v.x[1] * v.w[1] + v.b;
-const zLine = (v) => `z = ${v.w[0]}×${v.x[0]} + ${v.w[1]}×${v.x[1]} + ${v.b} = ${num(zOf(v))}`;
+const zLine = (v) => `z = ${minus(v.w[0])} × ${paren(v.x[0])} + ${paren(v.w[1])} × ${paren(v.x[1])} + ${paren(v.b)} = ${num(zOf(v))}`;
 const OUT_TASKS = [
   { sig: false, out: 2, text: 'a ReLU output of 2' },
   { sig: false, out: 3.5, text: 'a ReLU output of 3.5' },
@@ -99,7 +99,7 @@ const neuronLesson = {
     {
       type: 'numeric',
       gen: (rng) => pick(rng, RELU_CASES),
-      text: (v) => `A ReLU neuron has weights w = (${v.w.join(', ')}) and bias b = ${v.b}. What does it output for the input x = (${v.x.join(', ')})?`,
+      text: (v) => `A ReLU neuron has weights w = (${v.w.map(minus).join(', ')}) and bias b = ${minus(v.b)}. What does it output for the input x = (${v.x.map(minus).join(', ')})?`,
       answer: (v) => relu(zOf(v)),
       unit: '',
       hint: 'Work out z = w₁x₁ + w₂x₂ + b, then apply max(z, 0).',
@@ -108,7 +108,7 @@ const neuronLesson = {
     {
       type: 'numeric',
       gen: (rng) => pick(rng, SIG_CASES),
-      text: (v) => `A sigmoid neuron has weights w = (${v.w.join(', ')}) and bias b = ${v.b}. What does it output for x = (${v.x.join(', ')})?`,
+      text: (v) => `A sigmoid neuron has weights w = (${v.w.map(minus).join(', ')}) and bias b = ${minus(v.b)}. What does it output for x = (${v.x.map(minus).join(', ')})?`,
       answer: (v) => sigmoid(zOf(v)),
       unit: '',
       hint: 'z first, then σ(z) = 1/(1 + e<sup>−z</sup>).',
@@ -205,11 +205,11 @@ const xorLesson = {
     {
       type: 'numeric',
       gen: (rng) => pick(rng, FORWARD),
-      text: (v) => `Hidden neuron 2 has a = ${v.a}, b = ${v.b}, c = ${v.c}. What does the network output, o = h₁ + h₂, for the input (${v.x.join(', ')})?`,
+      text: (v) => `Hidden neuron 2 has a = ${minus(v.a)}, b = ${minus(v.b)}, c = ${minus(v.c)}. What does the network output, o = h₁ + h₂, for the input (${v.x.join(', ')})?`,
       answer: (v) => xorNet(v.a, v.b, v.c, ...v.x),
       unit: '',
       hint: 'h₁ = ReLU(x₁ − x₂), h₂ = ReLU(a·x₁ + b·x₂ + c), then add.',
-      solution: (v) => { const [h1, h2] = hidden(v.a, v.b, v.c, ...v.x); return [`h₁ = ReLU(${v.x[0]} − ${v.x[1]}) = ${num(h1)}`, `h₂ = ReLU(${v.a}×${v.x[0]} + ${v.b}×${v.x[1]} + ${v.c}) = ${num(h2)}`, `o = ${num(h1)} + ${num(h2)} = <b>${num(h1 + h2)}</b>`]; },
+      solution: (v) => { const [h1, h2] = hidden(v.a, v.b, v.c, ...v.x); return [`h₁ = ReLU(${v.x[0]} − ${v.x[1]}) = ${num(h1)}`, `h₂ = ReLU(${minus(v.a)} × ${v.x[0]} + ${paren(v.b)} × ${v.x[1]} + ${paren(v.c)}) = ${num(h2)}`, `o = ${num(h1)} + ${num(h2)} = <b>${num(h1 + h2)}</b>`]; },
     },
     {
       type: 'numeric',
@@ -231,7 +231,7 @@ const xorLesson = {
     {
       type: 'sim-task',
       gen: (rng) => pick(rng, C_TASKS),
-      text: (v) => `Another solution: set the bias c = <b>${v.c}</b>, then find a and b that get all four corners right, and press Check.`,
+      text: (v) => `Another solution: set the bias c = <b>${minus(v.c)}</b>, then find a and b that get all four corners right, and press Check.`,
       sim: xorSim({ a: 0, b: 0, c: 0.5 }),
       goal: { check: (s, c, v) => near(c.c, v.c) && s.right === 4 },
       hint: 'h₂ must be above 0.5 at (0, 1), so b + c > 0.5, but at most 0.5 at (1, 1), so a + b + c ≤ 0.5. A negative a helps.',
@@ -301,20 +301,20 @@ const backpropLesson = {
     {
       type: 'numeric',
       gen: (rng) => pick(rng, GRADS),
-      text: (v) => `A sigmoid neuron with b = 0 and weight w = ${v.w} sees the input x = ${v.x} with target t = ${v.t}. Using L = ½(a − t)², what is dL/dw?`,
+      text: (v) => `A sigmoid neuron with b = 0 and weight w = ${minus(v.w)} sees the input x = ${minus(v.x)} with target t = ${v.t}. Using L = ½(a − t)², what is dL/dw?`,
       answer: (v) => neuronGrad(v.w, 0, v.x, v.t).grad,
       unit: '',
       hint: 'Forward: z = w·x, a = σ(z). Backward: multiply (a − t), a(1 − a) and x.',
-      solution: (v) => { const g = neuronGrad(v.w, 0, v.x, v.t); return [`z = ${v.w} × ${v.x} = ${num(v.w * v.x)}, a = σ(z) = ${num(g.a)}`, `a − t = ${num(g.a - v.t)}, a(1 − a) = ${num(g.a * (1 - g.a))}`, `dL/dw = ${num(g.a - v.t)} × ${num(g.a * (1 - g.a))} × ${v.x} = <b>${num(g.grad)}</b>`]; },
+      solution: (v) => { const g = neuronGrad(v.w, 0, v.x, v.t); return [`z = ${minus(v.w)} × ${paren(v.x)} = ${num(v.w * v.x)}, a = σ(z) = ${num(g.a)}`, `a − t = ${num(g.a - v.t)}, a(1 − a) = ${num(g.a * (1 - g.a))}`, `dL/dw = ${num(g.a - v.t)} × ${num(g.a * (1 - g.a))} × ${paren(v.x)} = <b>${num(g.grad)}</b>`]; },
     },
     {
       type: 'numeric',
       gen: (rng) => pick(rng, STEPS),
-      text: (v) => `Backprop gives dL/dw = ${v.g} at w = ${v.w}. With a learning rate η = ${v.eta}, what is w after one gradient-descent step?`,
+      text: (v) => `Backprop gives dL/dw = ${minus(v.g)} at w = ${minus(v.w)}. With a learning rate η = ${v.eta}, what is w after one gradient-descent step?`,
       answer: (v) => v.w - v.eta * v.g,
       unit: '',
       hint: 'w ← w − η·dL/dw.',
-      solution: (v) => [`w − η·dL/dw = ${v.w} − ${v.eta} × ${v.g < 0 ? `(${v.g})` : v.g} = <b>${num(v.w - v.eta * v.g)}</b>`],
+      solution: (v) => [`w − η·dL/dw = ${minus(v.w)} − ${v.eta} × ${paren(v.g)} = <b>${num(v.w - v.eta * v.g)}</b>`],
     },
     {
       type: 'choice',
@@ -327,11 +327,11 @@ const backpropLesson = {
     {
       type: 'sim-task',
       gen: (rng) => pick(rng, T_TASKS),
-      text: (v) => `The target is now t = σ(${v.t}) = <b>${num(sigmoid(v.t))}</b>. Find the w where backprop's slope is zero, then press Check.`,
+      text: (v) => `The target is now t = σ(${minus(v.t)}) = <b>${num(sigmoid(v.t))}</b>. Find the w where backprop's slope is zero, then press Check.`,
       sim: backpropSim(0),
       goal: { check: (s) => near(s.grad, 0) },
       hint: 'The slope is zero where a = t. Here a = σ(w), so…',
-      solution: (v) => [`a = σ(w) equals t = σ(${v.t}) when <b>w = ${v.t}</b>.`],
+      solution: (v) => [`a = σ(w) equals t = σ(${minus(v.t)}) when <b>w = ${minus(v.t)}</b>.`],
     },
   ],
 };

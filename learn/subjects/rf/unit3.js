@@ -1,6 +1,6 @@
 // RF & Wireless, Unit 3: transmission lines: characteristic impedance, reflection at a
 // mismatched load, and the standing wave and its ratio (SWR).
-import { formatValue as num, article } from '../../js/answer.js';
+import { formatValue as num, article, paren } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // The sources this unit is checked against (cited, never copied). Lesson text is our own wording.
@@ -217,7 +217,7 @@ const reflectLesson = {
       sim: reflectSim(50),
       goal: { check: (s, c, v) => near(s.g, v.g) },
       hint: 'Rearrange Γ = (Z<sub>L</sub> − Z₀)/(Z<sub>L</sub> + Z₀): Z<sub>L</sub> = Z₀(1 + Γ)/(1 − Γ).',
-      solution: (v) => [`Z<sub>L</sub> = 50 × (1 + ${num(v.g)}) / (1 − ${num(v.g)}) = <b>${ohm((Z0 * (1 + v.g)) / (1 - v.g))}</b>`],
+      solution: (v) => [`Z<sub>L</sub> = 50 × (1 + ${paren(num(v.g))}) / (1 − ${paren(num(v.g))}) = <b>${ohm((Z0 * (1 + v.g)) / (1 - v.g))}</b>`],
     },
   ],
 };

@@ -7,7 +7,7 @@ import { createLogic, truthTable, truthTableHTML, tableRow } from './logic.js';
 import { solveDC } from './solver.js';
 import { simKind, simState, simControls, startCtrl } from './sim-state.js';
 import { formatValue, isSIUnit } from './answer.js';
-import { h } from './dom.js';
+import { h, labelNodes, spokenLabel } from './dom.js';
 import { highlight } from './code.js';
 import { sharedPython } from './python.js';
 import { createProgram } from './program.js';
@@ -50,7 +50,7 @@ function mountSim(parent, sim, vals, onChange = () => {}) {
       const btn = h('button', {
         class: 'toggle', type: 'button', 'aria-pressed': String(ctrl[c.id]), 'data-control': c.id,
         onclick: () => { ctrl[c.id] = !ctrl[c.id]; btn.setAttribute('aria-pressed', String(ctrl[c.id])); recompute(); },
-      }, h('span', { class: 'toggle-track', 'aria-hidden': 'true' }), h('span', {}, c.label));
+      }, h('span', { class: 'toggle-track', 'aria-hidden': 'true' }), h('span', {}, labelNodes(c.label)));
       return h('div', { class: 'control control-toggle' }, btn);
     }
     if (c.type === 'step') {
@@ -59,26 +59,26 @@ function mountSim(parent, sim, vals, onChange = () => {}) {
       const add = h('button', {
         class: 'btn btn-ghost step-add', type: 'button', 'data-control': c.id,
         onclick: () => { if (ctrl[c.id] < c.max) { ctrl[c.id] += 1; sync(); recompute(); } },
-      }, c.button ?? `＋ ${c.label}`);
+      }, c.button ?? ['＋ ', labelNodes(c.label)]);
       const reset = h('button', {
         class: 'btn btn-ghost step-reset', type: 'button',
         onclick: () => { ctrl[c.id] = c.value; sync(); recompute(); },
       }, 'Reset');
       sync();
-      return h('div', { class: 'control control-step' }, h('span', { class: 'control-head' }, h('span', {}, c.label), count), h('div', { class: 'step-buttons' }, add, reset));
+      return h('div', { class: 'control control-step' }, h('span', { class: 'control-head' }, h('span', {}, labelNodes(c.label)), count), h('div', { class: 'step-buttons' }, add, reset));
     }
     const out = h('output', {}, formatValue(c.value, c.unit ?? ''));
     const input = h('input', {
-      type: 'range', min: c.min, max: c.max, step: c.step, value: c.value, 'aria-label': c.label,
+      type: 'range', min: c.min, max: c.max, step: c.step, value: c.value, 'aria-label': spokenLabel(c.label),
       'data-control': c.id,
       oninput: () => { ctrl[c.id] = Number(input.value); out.textContent = formatValue(ctrl[c.id], c.unit ?? ''); recompute(); },
     });
-    return h('label', { class: 'control' }, h('span', { class: 'control-head' }, h('span', {}, c.label), out), input);
+    return h('label', { class: 'control' }, h('span', { class: 'control-head' }, h('span', {}, labelNodes(c.label)), out), input);
   }
 
   const readouts = (sim.readouts ?? []).map((r) => {
     const value = h('span', { class: 'readout-value' }, '—');
-    return { r, value, node: h('div', { class: 'readout' }, h('span', { class: 'readout-label' }, `${r.label} =`), value) };
+    return { r, value, node: h('div', { class: 'readout' }, h('span', { class: 'readout-label' }, labelNodes(r.label), ' ='), value) };
   });
   if (readouts.length) wrap.append(h('div', { class: 'readouts' }, readouts.map((x) => x.node)));
 

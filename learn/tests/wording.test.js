@@ -49,18 +49,18 @@ test('every lesson file\'s NB is a no-break space', async () => {
   }
 });
 
-// A negative number is written with a real minus sign (−2), and adding one reads as a
-// subtraction ("1.2 − 0.07", not "1.2 + -0.07"). Checked for the maths and physics third units;
-// their first two units still write "-2" with a hyphen.
-const MATHS = ['calc1', 'calc2', 'calc3', 'phys'];
-const thirdUnits = function* () { for (const [id, line] of lines(MATHS)) if (id.includes('-u3-')) yield [id, line]; };
-test('maths and physics third units write negatives with a minus sign, not a hyphen', () => {
-  for (const [id, line] of thirdUnits()) assert.doesNotMatch(line, /(^|[\s(×=+/])-\d/, `${id}: ${line}`);
+// A negative number is written with a real minus sign (−2), never a hyphen (-2), in every
+// subject. Adding, subtracting or multiplying by one brackets it: "2 × (−1)", not "2 × −1";
+// "1.2 − 0.07", not "1.2 + -0.07"; "4 − (−1.5)", not "4 − -1.5".
+test('negatives are written with a minus sign, not a hyphen', () => {
+  for (const [id, line] of lines(ALL)) assert.doesNotMatch(line, /(^|[\s(\[⟨,×=+/])-\d/, `${id}: ${line}`);
 });
 
-test('maths and physics third units never add a negative ("+ −0.07")', () => {
-  for (const [id, line] of thirdUnits()) assert.doesNotMatch(line, /\+ [-−]\d/, `${id}: ${line}`);
+test('a negative after +, − or × is bracketed', () => {
+  for (const [id, line] of lines(ALL)) assert.doesNotMatch(line, /(\+|−|×) ?[-−]\d/, `${id}: ${line}`);
 });
+
+const MATHS = ['calc1', 'calc2', 'calc3', 'phys'];
 
 // The worked solution ends on the answer the checker shows, digit for digit: rounding
 // (30/√2)² gives 56.2 W while 30²/(2 × 8) gives 56.3 W, and a learner sees both.
@@ -70,7 +70,7 @@ test('a maths or physics solution\'s bold result matches the shown answer', () =
       for (const step of lesson.steps.filter((s) => s.type === 'numeric')) {
         for (let seed = 1; seed <= 25; seed++) {
           const v = step.gen(makeRng(seed));
-          const bold = [...step.solution(v).join(' ').matchAll(/<b>(.*?)<\/b>/g)].map((m) => plain(m[1]).trim().replace('−', '-'));
+          const bold = [...step.solution(v).join(' ').matchAll(/<b>(.*?)<\/b>/g)].map((m) => plain(m[1]).trim());
           if (bold.length) assert.equal(bold.at(-1), formatValue(step.answer(v), step.unit || ''), lesson.id);
         }
       }

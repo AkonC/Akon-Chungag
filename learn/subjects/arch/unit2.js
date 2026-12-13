@@ -1,4 +1,5 @@
 // Computer Architecture, Unit 2: two's complement; subtraction and overflow; inside the ALU.
+import { minus } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbooks this unit is checked against. Lesson text is our own wording.
@@ -10,7 +11,6 @@ const LIEC_URL = 'https://www.ibiblio.org/kuphaldt/electricCircuits/Digital/';
 const EXACT = { relTol: 0 }; // whole-number answers
 const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const bin4 = (n) => (n & 15).toString(2).padStart(4, '0');
-const minus = (n) => String(n).replace('-', '−'); // a typographic minus for display
 
 // ---- The arithmetic ----
 // The signed value of an n-bit pattern u: the top bit's place value is negative.

@@ -2,7 +2,7 @@
 // a charging capacitor (related rates), and the tangent line as an estimate (linear
 // approximation, the "small signal" idea of electronics).
 import { plot } from '../../js/scene.js';
-import { formatValue as num, article } from '../../js/answer.js';
+import { formatValue as num, article, minus } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbooks this unit is checked against (cited, never copied). Lesson text is our own wording.
@@ -271,9 +271,9 @@ export function largestSmallSignal(bound) {
 }
 
 // Perfect squares small enough that √a alone is more than 1 % off: the slope has to be used.
+const sensorOut = (v) => v.f0 + v.m * (v.T - 25);
 const ROOTS = [9, 16, 25].flatMap((a) => [0.6, 1.5, -2].map((d) => ({ a, d })));
 const at = (v) => Number((v.a + v.d).toFixed(1)); // the number under the root, as written
-const minus = (n) => String(n).replace('-', '−');
 const SENSORS = [0.75, 1.2].flatMap((f0) => [0.01, 0.02].flatMap((m) => [31, 40, 18].map((T) => ({ f0, m, T }))));
 export const ERROR_BOUNDS = [0.5, 2, 5];
 
@@ -319,7 +319,7 @@ const linear = {
       answer: (v) => v.f0 + v.m * (v.T - 25),
       unit: 'V',
       hint: 'L(T) = f(25) + f′(25)·(T − 25).',
-      solution: (v) => [`L(${v.T}) = ${v.f0} + ${v.m} × (${v.T} − 25)`, `= ${v.f0} ${v.T < 25 ? '−' : '+'} ${num(Math.abs(v.m * (v.T - 25)))} = <b>${num(v.f0 + v.m * (v.T - 25), 'V')}</b>`],
+      solution: (v) => [`L(${v.T}) = ${v.f0} + ${v.m} × (${v.T} − 25)`, `= ${v.f0} ${v.T < 25 ? '−' : '+'} ${num(Math.abs(v.m * (v.T - 25)))} = ${sensorOut(v) < 1 ? `${Number(sensorOut(v).toFixed(3))} V = ` : ''}<b>${num(sensorOut(v), 'V')}</b>`],
     },
     {
       type: 'choice',

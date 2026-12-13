@@ -1,6 +1,6 @@
 // AI & Machine Learning, Unit 1: fitting a line, gradient descent, a linear classifier.
 import { plot } from '../../js/scene.js';
-import { formatValue as num } from '../../js/answer.js';
+import { formatValue as num, minus, paren } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbook this unit is checked against. Lesson text is our own wording.
@@ -64,11 +64,11 @@ const fitLine = {
     {
       type: 'numeric',
       gen: (rng) => ({ w: pick(rng, [2, 3, -1]), b: pick(rng, [1, 0.5]), x: pick(rng, [2, 4]) }),
-      text: (v) => `A model ŷ = w·x + b has w = ${v.w} and b = ${v.b}. What does it predict for x = ${v.x}?`,
+      text: (v) => `A model ŷ = w·x + b has w = ${minus(v.w)} and b = ${minus(v.b)}. What does it predict for x = ${minus(v.x)}?`,
       answer: (v) => v.w * v.x + v.b,
       unit: '',
       hint: 'Multiply x by the weight, then add the bias.',
-      solution: (v) => [`ŷ = ${v.w} × ${v.x} + ${v.b} = <b>${num(v.w * v.x + v.b)}</b>`],
+      solution: (v) => [`ŷ = ${minus(v.w)} × ${paren(v.x)} + ${paren(v.b)} = <b>${num(v.w * v.x + v.b)}</b>`],
     },
     {
       type: 'numeric',
@@ -80,7 +80,7 @@ const fitLine = {
       answer: (v) => 0.5 * (v.yhat - v.y) ** 2,
       unit: '',
       hint: 'Find the error ŷ − y, square it, then halve it.',
-      solution: (v) => [`ŷ − y = ${v.yhat} − ${v.y} = ${num(v.yhat - v.y)}`, `l = ½ × (${num(v.yhat - v.y)})² = <b>${num(0.5 * (v.yhat - v.y) ** 2)}</b>`],
+      solution: (v) => [`ŷ − y = ${minus(v.yhat)} − ${paren(v.y)} = ${num(v.yhat - v.y)}`, `l = ½ × (${num(v.yhat - v.y)})² = <b>${num(0.5 * (v.yhat - v.y) ** 2)}</b>`],
     },
     {
       type: 'choice',
@@ -100,7 +100,7 @@ const fitLine = {
       sim: fitSim((v) => linePts(v.w, v.b)),
       goal: { check: (s) => near(s.L, 0) },
       hint: 'Read the slope from two dots (rise over run) for w, and where the line crosses x = 0 for b.',
-      solution: (v) => [`The dots rise ${v.w} for each step of 1 in x, and at x = 0 they are at ${v.b}.`, `w = <b>${v.w}</b>, b = <b>${v.b}</b>`],
+      solution: (v) => [`The dots rise ${minus(v.w)} for each step of 1 in x, and at x = 0 they are at ${minus(v.b)}.`, `w = <b>${minus(v.w)}</b>, b = <b>${minus(v.b)}</b>`],
     },
   ],
 };
@@ -151,11 +151,11 @@ const gradientDescent = {
     {
       type: 'numeric',
       gen: (rng) => ({ x: pick(rng, [3, -2, 5]), eta: pick(rng, [0.1, 0.25]) }),
-      text: (v) => `f(x) = x², so f′(x) = 2x. From x = ${v.x} with learning rate η = ${v.eta}, where does one step of gradient descent land?`,
+      text: (v) => `f(x) = x², so f′(x) = 2x. From x = ${minus(v.x)} with learning rate η = ${v.eta}, where does one step of gradient descent land?`,
       answer: (v) => v.x - v.eta * 2 * v.x,
       unit: '',
       hint: 'x − η·f′(x), with f′(x) = 2x.',
-      solution: (v) => [`f′(${v.x}) = ${2 * v.x}`, `x ← ${v.x} − ${v.eta} × ${2 * v.x} = <b>${num(v.x - v.eta * 2 * v.x)}</b>`],
+      solution: (v) => [`f′(${minus(v.x)}) = ${minus(2 * v.x)}`, `x ← ${minus(v.x)} − ${v.eta} × ${paren(2 * v.x)} = <b>${num(v.x - v.eta * 2 * v.x)}</b>`],
     },
     {
       type: 'choice',
@@ -271,11 +271,11 @@ const linearClassifier = {
     {
       type: 'numeric',
       gen: (rng) => ({ w1: pick(rng, [1, 2, -1]), w2: pick(rng, [0.5, -2, 3]), b: pick(rng, [-0.75, 0.25]), x1: pick(rng, [1, 3]), x2: pick(rng, [2, -1]) }),
-      text: (v) => `A linear classifier has w₁ = ${v.w1}, w₂ = ${v.w2} and b = ${v.b}. What score does it give the point (x₁, x₂) = (${v.x1}, ${v.x2})?`,
+      text: (v) => `A linear classifier has w₁ = ${minus(v.w1)}, w₂ = ${minus(v.w2)} and b = ${minus(v.b)}. What score does it give the point (x₁, x₂) = (${minus(v.x1)}, ${minus(v.x2)})?`,
       answer: (v) => v.w1 * v.x1 + v.w2 * v.x2 + v.b,
       unit: '',
       hint: 'Score = w₁x₁ + w₂x₂ + b.',
-      solution: (v) => [`${v.w1} × ${v.x1} + ${v.w2} × (${v.x2}) + ${v.b} = <b>${num(v.w1 * v.x1 + v.w2 * v.x2 + v.b)}</b>`],
+      solution: (v) => [`${minus(v.w1)} × ${paren(v.x1)} + ${paren(v.w2)} × ${paren(v.x2)} + ${paren(v.b)} = <b>${num(v.w1 * v.x1 + v.w2 * v.x2 + v.b)}</b>`],
     },
     {
       type: 'choice',

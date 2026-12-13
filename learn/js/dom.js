@@ -11,3 +11,10 @@ export function h(tag, attrs = {}, ...children) {
   for (const c of children.flat()) if (c != null && c !== false) node.append(c);
   return node;
 }
+
+// Slider and readout labels are plain text, where "R_L" means R with a subscript L. The parts
+// alternate: plain text at even indices, a subscript at odd ones ("load R_L" → ['load R', 'L', '']).
+export const subscriptParts = (label) => String(label).split(/_([A-Za-z0-9]+)/);
+export const spokenLabel = (label) => String(label).replace(/_/g, ' ');
+// The label as nodes: its subscripts in <sub>.
+export const labelNodes = (label) => subscriptParts(label).map((p, i) => (i % 2 ? h('sub', {}, p) : p));

@@ -1,6 +1,6 @@
 // Robotics, Unit 3: the kinematics of a wheeled robot: wheel speed, the differential drive,
 // and odometry (dead reckoning from wheel encoders).
-import { formatValue as num } from '../../js/answer.js';
+import { formatValue as num, minus, paren } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // The textbook this unit is checked against (cited, never copied). Lesson text is our own wording.
@@ -115,7 +115,7 @@ const wheelLesson = {
     {
       type: 'numeric',
       gen: (rng) => pick(rng, ROLLS),
-      text: (v) => `A wheel's encoder gives 360 counts a turn, and the wheel's radius is 30${NB}mm. Since the last reading it has counted <b>${v.c}</b>. How far has the wheel rolled?`,
+      text: (v) => `A wheel's encoder gives 360 counts a turn, and the wheel's radius is 30${NB}mm. Since the last reading it has counted <b>${minus(v.c)}</b>. How far has the wheel rolled?`,
       answer: (v) => R * rad(v.c),
       unit: 'm',
       hint: 'Counts ÷ 360 is the number of turns; each turn rolls one circumference, 2πr.',
@@ -214,20 +214,20 @@ const driveLesson = {
     {
       type: 'numeric',
       gen: (rng) => pick(rng, TURNS),
-      text: (v) => `The same robot (r = 30${NB}mm, wheels 120${NB}mm apart) has u<sub>L</sub> = <b>${v.uL} rad/s</b> and u<sub>R</sub> = <b>${v.uR} rad/s</b>. What is its turning rate ω? (Left turns are positive.)`,
+      text: (v) => `The same robot (r = 30${NB}mm, wheels 120${NB}mm apart) has u<sub>L</sub> = <b>${minus(v.uL)} rad/s</b> and u<sub>R</sub> = <b>${minus(v.uR)} rad/s</b>. What is its turning rate ω? (Left turns are positive.)`,
       answer: (v) => diffDrive(v.uL, v.uR, R, D).w,
       unit: 'rad/s',
       hint: 'ω = r(u<sub>R</sub> − u<sub>L</sub>)/(2d), with 2d = 0.12 m.',
-      solution: (v) => [`ω = 0.03 × (${v.uR} − ${v.uL < 0 ? `(${v.uL})` : v.uL}) / 0.12 = <b>${num(diffDrive(v.uL, v.uR, R, D).w, 'rad/s')}</b>`],
+      solution: (v) => [`ω = 0.03 × (${minus(v.uR)} − ${paren(v.uL)}) / 0.12 = <b>${num(diffDrive(v.uL, v.uR, R, D).w, 'rad/s')}</b>`],
     },
     {
       type: 'numeric',
       gen: (rng) => pick(rng, RADII),
-      text: (v) => `With u<sub>L</sub> = <b>${v.uL} rad/s</b> and u<sub>R</sub> = <b>${v.uR} rad/s</b>, the robot drives round a circle. How far is the circle's centre from the middle of the axle? (Turning radius = v/ω.)`,
+      text: (v) => `With u<sub>L</sub> = <b>${minus(v.uL)} rad/s</b> and u<sub>R</sub> = <b>${minus(v.uR)} rad/s</b>, the robot drives round a circle. How far is the circle's centre from the middle of the axle? (Turning radius = v/ω.)`,
       answer: (v) => { const m = diffDrive(v.uL, v.uR, R, D); return m.v / m.w; },
       unit: 'm',
       hint: 'Work out v and ω first, then divide.',
-      solution: (v) => { const m = diffDrive(v.uL, v.uR, R, D); return [`v = 0.03 × (${v.uL} + ${v.uR}) / 2 = ${num(m.v, 'm/s')}`, `ω = 0.03 × (${v.uR} − ${v.uL}) / 0.12 = ${num(m.w, 'rad/s')}`, `radius = v/ω = <b>${num(m.v / m.w, 'm')}</b>`]; },
+      solution: (v) => { const m = diffDrive(v.uL, v.uR, R, D); return [`v = 0.03 × (${minus(v.uL)} + ${paren(v.uR)}) / 2 = ${num(m.v, 'm/s')}`, `ω = 0.03 × (${minus(v.uR)} − ${paren(v.uL)}) / 0.12 = ${num(m.w, 'rad/s')}`, `radius = v/ω = <b>${num(m.v / m.w, 'm')}</b>`]; },
     },
     {
       type: 'choice',
@@ -240,11 +240,11 @@ const driveLesson = {
     {
       type: 'sim-task',
       gen: (rng) => pick(rng, DRIVE_TARGETS),
-      text: (v) => `Set the wheels so the robot drives at <b>v = ${v.v} m/s</b> while turning at <b>ω = ${v.w} rad/s</b>, then press Check.`,
+      text: (v) => `Set the wheels so the robot drives at <b>v = ${v.v} m/s</b> while turning at <b>ω = ${minus(v.w)} rad/s</b>, then press Check.`,
       sim: driveSim({ uL: 0, uR: 0 }),
       goal: { check: (s, c, v) => near(s.v, v.v) && near(s.w, v.w) },
       hint: 'u<sub>L</sub> + u<sub>R</sub> = 2v/r and u<sub>R</sub> − u<sub>L</sub> = 2dω/r. Solve the pair.',
-      solution: (v) => { const u = wheelsFor(v); return [`u<sub>L</sub> + u<sub>R</sub> = 2 × ${v.v} / 0.03 = ${num(u.uL + u.uR)}`, `u<sub>R</sub> − u<sub>L</sub> = 0.12 × ${v.w} / 0.03 = ${num(u.uR - u.uL)}`, `So <b>u<sub>L</sub> = ${num(u.uL)}</b> and <b>u<sub>R</sub> = ${num(u.uR)}</b> rad/s.`]; },
+      solution: (v) => { const u = wheelsFor(v); return [`u<sub>L</sub> + u<sub>R</sub> = 2 × ${v.v} / 0.03 = ${num(u.uL + u.uR)}`, `u<sub>R</sub> − u<sub>L</sub> = 0.12 × ${paren(v.w)} / 0.03 = ${num(u.uR - u.uL)}`, `So <b>u<sub>L</sub> = ${num(u.uL)}</b> and <b>u<sub>R</sub> = ${num(u.uR)}</b> rad/s.`]; },
     },
   ],
 };
@@ -352,20 +352,20 @@ const odometryLesson = {
     {
       type: 'numeric',
       gen: (rng) => pick(rng, ARCS),
-      text: (v) => `Since the last reading the left encoder counted <b>${v.cL}</b> and the right <b>${v.cR}</b> (360 a turn, r = 30${NB}mm). How far did the middle of the axle travel along its arc?`,
+      text: (v) => `Since the last reading the left encoder counted <b>${minus(v.cL)}</b> and the right <b>${minus(v.cR)}</b> (360 a turn, r = 30${NB}mm). How far did the middle of the axle travel along its arc?`,
       answer: (v) => (R * (rad(v.cL) + rad(v.cR))) / 2,
       unit: 'm',
       hint: 'Turn each count into radians (× 2π/360), then use r(Δθ<sub>L</sub> + Δθ<sub>R</sub>)/2.',
-      solution: (v) => [`Δθ<sub>L</sub> = ${num(rad(v.cL))} rad, Δθ<sub>R</sub> = ${num(rad(v.cR))} rad`, `distance = 0.03 × (${num(rad(v.cL))} + ${num(rad(v.cR))}) / 2 = <b>${num((R * (rad(v.cL) + rad(v.cR))) / 2, 'm')}</b>`],
+      solution: (v) => [`Δθ<sub>L</sub> = ${num(rad(v.cL))} rad, Δθ<sub>R</sub> = ${num(rad(v.cR))} rad`, `distance = 0.03 × (${num(rad(v.cL))} + ${paren(num(rad(v.cR)))}) / 2 = <b>${num((R * (rad(v.cL) + rad(v.cR))) / 2, 'm')}</b>`],
     },
     {
       type: 'numeric',
       gen: (rng) => pick(rng, SPINS),
-      text: (v) => `The left encoder counted <b>${v.cL}</b> and the right <b>${v.cR}</b>. By how many degrees did the robot's heading change? (Left is positive.)`,
+      text: (v) => `The left encoder counted <b>${minus(v.cL)}</b> and the right <b>${minus(v.cR)}</b>. By how many degrees did the robot's heading change? (Left is positive.)`,
       answer: (v) => deg((R * (rad(v.cR) - rad(v.cL))) / (2 * D)),
       unit: '°',
       hint: 'Δφ = r(Δθ<sub>R</sub> − Δθ<sub>L</sub>)/(2d) in radians; × 180/π for degrees. Here r/(2d) = 0.25.',
-      solution: (v) => [`Δθ<sub>R</sub> − Δθ<sub>L</sub> = 2π × (${v.cR} − ${v.cL < 0 ? `(${v.cL})` : v.cL}) / 360 = ${num(rad(v.cR - v.cL))} rad`, `Δφ = 0.25 × ${num(rad(v.cR - v.cL))} = ${num(0.25 * rad(v.cR - v.cL))} rad = <b>${num(deg(0.25 * rad(v.cR - v.cL)), '°')}</b>`],
+      solution: (v) => [`Δθ<sub>R</sub> − Δθ<sub>L</sub> = 2π × (${minus(v.cR)} − ${paren(v.cL)}) / 360 = ${num(rad(v.cR - v.cL))} rad`, `Δφ = 0.25 × ${paren(num(rad(v.cR - v.cL)))} = ${num(0.25 * rad(v.cR - v.cL))} rad = <b>${num(deg(0.25 * rad(v.cR - v.cL)), '°')}</b>`],
     },
     {
       type: 'sim',
@@ -388,7 +388,7 @@ const odometryLesson = {
       sim: stepSim({ cL: 0, cR: 0 }),
       goal: { check: (s, c, v) => { const p = poseOf(v); return near(s.x, p.x) && near(s.y, p.y) && near(s.turn, deg(p.phi)); } },
       hint: 'Heading change in degrees is (counts<sub>R</sub> − counts<sub>L</sub>)/4 for this robot; forward distance needs counts<sub>L</sub> + counts<sub>R</sub>.',
-      solution: (v) => [`Left encoder <b>${v.cL}</b>, right encoder <b>${v.cR}</b>.`, `Heading change = (${v.cR} − ${v.cL < 0 ? `(${v.cL})` : v.cL})/4 = ${num((v.cR - v.cL) / 4, '°')}.`],
+      solution: (v) => [`Left encoder <b>${minus(v.cL)}</b>, right encoder <b>${minus(v.cR)}</b>.`, `Heading change = (${minus(v.cR)} − ${paren(v.cL)})/4 = ${num((v.cR - v.cL) / 4, '°')}.`],
     },
   ],
 };

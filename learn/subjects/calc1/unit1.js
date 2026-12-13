@@ -1,6 +1,6 @@
 // Calculus I, Unit 1: limits, the derivative as a slope, the power rule.
 import { plot } from '../../js/scene.js';
-import { formatValue as num } from '../../js/answer.js';
+import { formatValue as num, paren } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbook this unit is checked against. Lesson text is our own wording.
@@ -165,7 +165,7 @@ const derivative = {
       },
       goal: { check: (s, c, v) => near(c.m, 2 * v.a) },
       hint: 'Line it up so it touches the curve at the point without cutting through it.',
-      solution: (v) => [`For f(x) = x², f′(a) = 2a`, `f′(${num(v.a)}) = 2 × ${num(v.a)} = <b>${num(2 * v.a)}</b>`],
+      solution: (v) => [`For f(x) = x², f′(a) = 2a`, `f′(${num(v.a)}) = 2 × ${paren(num(v.a))} = <b>${num(2 * v.a)}</b>`],
     },
     {
       type: 'explain',

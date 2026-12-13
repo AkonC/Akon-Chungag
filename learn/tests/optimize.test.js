@@ -66,3 +66,12 @@ test('the tangent-line question rejects √a alone and accepts the tangent and t
     assert.equal(checkNumeric(String(Math.sqrt(v.a + v.d)), want).status, 'correct', `calculator √${v.a + v.d}`);
   }
 });
+
+// The sensor sum stays in volts until the end: "0.75 + 0.06 = 0.81 V = 810 mV", not "= 810 mV".
+test('the sensor solution adds in volts before changing to millivolts', () => {
+  const step = unit3.lessons[2].steps.find((s) => s.type === 'numeric' && String(s.hint).startsWith('L(T)'));
+  const last = step.solution({ f0: 0.75, m: 0.01, T: 31 }).at(-1).replace(/<[^>]+>/g, '');
+  assert.match(last, /0\.75 \+ 0\.06 = 0\.81 V = 810 mV/);
+  const big = step.solution({ f0: 1.2, m: 0.01, T: 40 }).at(-1).replace(/<[^>]+>/g, '');
+  assert.match(big, /1\.2 \+ 0\.15 = 1\.35 V$/);
+});

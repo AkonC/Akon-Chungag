@@ -1,6 +1,6 @@
 // Circuit Analysis, Unit 3: node-voltage analysis, mesh-current analysis and superposition,
 // all on one two-source circuit (the kind ECE 2342 solves by hand).
-import { formatSI as fmt, near } from '../../js/answer.js';
+import { formatSI as fmt, near, minus, paren } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbook this unit is checked against. Lesson text is our own wording.
@@ -185,8 +185,8 @@ const mesh = {
       solution: (v) => {
         const a = 2 + v.R3 / 1000, r = v.R3 / 1000, d = 1 + v.R3 / 1000; // kΩ
         return [
-          `In kΩ and mA: ${a}·I1 − ${r}·I2 = 12 and ${r}·I1 − ${d}·I2 = ${v.V2}`,
-          `From the second: I2 = (${r}·I1 − ${v.V2}) / ${d}`,
+          `In kΩ and mA: ${a}·I1 − ${r}·I2 = 12 and ${r}·I1 − ${d}·I2 = ${minus(v.V2)}`,
+          `From the second: I2 = (${r}·I1 − ${paren(v.V2)}) / ${d}`,
           `Substituting: I1 = <b>${fmt(meshI1(12, v.V2, 2000, 1000, v.R3), 'A')}</b>`,
         ];
       },
@@ -194,11 +194,11 @@ const mesh = {
     {
       type: 'numeric',
       gen: (rng) => ({ I1: pick(rng, [4, 5, 6]), I2: pick(rng, [1, -1.5, 2.5]) }),
-      text: (v) => `Two clockwise mesh currents share a resistor: I1 = ${v.I1} mA and I2 = ${v.I2} mA. What current does the shared resistor carry, in I1’s direction?`,
+      text: (v) => `Two clockwise mesh currents share a resistor: I1 = ${minus(v.I1)} mA and I2 = ${minus(v.I2)} mA. What current does the shared resistor carry, in I1’s direction?`,
       answer: (v) => (v.I1 - v.I2) / 1000,
       unit: 'A',
       hint: 'Inside the shared resistor the two clockwise currents run in opposite directions.',
-      solution: (v) => [`I1 − I2 = ${v.I1} − (${v.I2}) = <b>${fmt((v.I1 - v.I2) / 1000, 'A')}</b>`],
+      solution: (v) => [`I1 − I2 = ${minus(v.I1)} − ${paren(v.I2)} = <b>${fmt((v.I1 - v.I2) / 1000, 'A')}</b>`],
     },
     {
       type: 'sim-task',

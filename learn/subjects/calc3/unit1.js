@@ -1,6 +1,6 @@
 // Calculus III, Unit 1: vectors in the plane, level curves, partial derivatives.
 import { plot } from '../../js/scene.js';
-import { formatValue as num } from '../../js/answer.js';
+import { formatValue as num, minus, paren } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 
 // Free textbook this unit is checked against. Lesson text is our own wording.
@@ -194,16 +194,16 @@ const levelCurves = {
       },
       goal: { check: (s, c, v) => c.c === v.px + 2 * v.py },
       hint: 'The point is on the level curve f = c exactly when f(point) = c. Put the point into f.',
-      solution: (v) => [`c = f(${num(v.px)}, ${num(v.py)}) = ${num(v.px)} + 2 × ${num(v.py)} = <b>${num(v.px + 2 * v.py)}</b>`],
+      solution: (v) => [`c = f(${num(v.px)}, ${num(v.py)}) = ${num(v.px)} + 2 × ${paren(num(v.py))} = <b>${num(v.px + 2 * v.py)}</b>`],
     },
     {
       type: 'numeric',
       gen: (rng) => ({ a: pick(rng, [1, 2, 3]), b: pick(rng, [-2, -1, 5]) }),
-      text: (v) => `f(x, y) = x² − y. Which level c does the level curve through (${v.a}, ${v.b}) have?`,
+      text: (v) => `f(x, y) = x² − y. Which level c does the level curve through (${minus(v.a)}, ${minus(v.b)}) have?`,
       answer: (v) => v.a * v.a - v.b,
       unit: '',
       hint: 'The level through a point is the value of f at that point.',
-      solution: (v) => [`c = f(${v.a}, ${v.b}) = ${v.a}² − (${v.b})`, `c = <b>${v.a * v.a - v.b}</b>`],
+      solution: (v) => [`c = f(${minus(v.a)}, ${minus(v.b)}) = ${paren(v.a)}² − ${paren(v.b)}`, `c = <b>${minus(v.a * v.a - v.b)}</b>`],
     },
     {
       type: 'choice',
@@ -252,20 +252,20 @@ const partials = {
     {
       type: 'numeric',
       gen: (rng) => ({ a: pick(rng, [1, 2, 3]), b: pick(rng, [1, 2, 4, -1]) }),
-      text: (v) => `f(x, y) = x²y. What is ∂f/∂x at (${v.a}, ${v.b})?`,
+      text: (v) => `f(x, y) = x²y. What is ∂f/∂x at (${minus(v.a)}, ${minus(v.b)})?`,
       answer: (v) => 2 * v.a * v.b,
       unit: '',
       hint: 'Treat y as a constant: the derivative of x²·(constant) is 2x·(constant).',
-      solution: (v) => [`∂f/∂x = 2xy`, `At (${v.a}, ${v.b}): 2 × ${v.a} × ${v.b} = <b>${2 * v.a * v.b}</b>`],
+      solution: (v) => [`∂f/∂x = 2xy`, `At (${minus(v.a)}, ${minus(v.b)}): 2 × ${paren(v.a)} × ${paren(v.b)} = <b>${minus(2 * v.a * v.b)}</b>`],
     },
     {
       type: 'numeric',
       gen: (rng) => ({ a: pick(rng, [1, 2, 3]), b: pick(rng, [1, 2, -2]) }),
-      text: (v) => `f(x, y) = x²y + 3y². What is ∂f/∂y at (${v.a}, ${v.b})?`,
+      text: (v) => `f(x, y) = x²y + 3y². What is ∂f/∂y at (${minus(v.a)}, ${minus(v.b)})?`,
       answer: (v) => v.a * v.a + 6 * v.b,
       unit: '',
       hint: 'Now treat x as the constant. d/dy (x²y) = x² and d/dy (3y²) = 6y.',
-      solution: (v) => [`∂f/∂y = x² + 6y`, `At (${v.a}, ${v.b}): ${v.a * v.a} + 6 × (${v.b}) = <b>${v.a * v.a + 6 * v.b}</b>`],
+      solution: (v) => [`∂f/∂y = x² + 6y`, `At (${minus(v.a)}, ${minus(v.b)}): ${v.a * v.a} + 6 × ${paren(v.b)} = <b>${minus(v.a * v.a + 6 * v.b)}</b>`],
     },
     {
       type: 'choice',

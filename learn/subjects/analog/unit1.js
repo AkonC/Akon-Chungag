@@ -1,6 +1,6 @@
 // Analog Electronics, Unit 1: voltage dividers and loading; the inverting op-amp amplifier;
 // the RC low-pass filter.
-import { formatSI as fmt } from '../../js/answer.js';
+import { formatSI as fmt, minus, paren } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 import { opampPins } from '../../js/schematic.js';
 
@@ -195,11 +195,11 @@ const inverting = {
     {
       type: 'numeric',
       gen: (rng) => ({ ri: pick(rng, [1000, 2200, 4700]), rf: pick(rng, [4700, 10000, 22000]), vin: pick(rng, [0.1, 0.2, 0.3, -0.2]) }),
-      text: (v) => `An inverting amplifier has R<sub>i</sub> = ${fmt(v.ri, 'Ω')} and R<sub>f</sub> = ${fmt(v.rf, 'Ω')}. The input is ${v.vin} V. What is V<sub>out</sub>?`,
+      text: (v) => `An inverting amplifier has R<sub>i</sub> = ${fmt(v.ri, 'Ω')} and R<sub>f</sub> = ${fmt(v.rf, 'Ω')}. The input is ${minus(v.vin)} V. What is V<sub>out</sub>?`,
       unit: 'V',
       answer: (v) => -(v.rf / v.ri) * v.vin,
       hint: 'V<sub>out</sub> = −(R<sub>f</sub> / R<sub>i</sub>) · V<sub>in</sub>. Mind the sign.',
-      solution: (v) => [`Gain = −${fmt(v.rf, 'Ω')} / ${fmt(v.ri, 'Ω')} = ${r2(-v.rf / v.ri)}.`, `V<sub>out</sub> = ${r2(-v.rf / v.ri)} × ${v.vin} = <b>${fmt(-(v.rf / v.ri) * v.vin, 'V')}</b>.`],
+      solution: (v) => [`Gain = −${fmt(v.rf, 'Ω')} / ${fmt(v.ri, 'Ω')} = ${minus(r2(-v.rf / v.ri))}.`, `V<sub>out</sub> = ${minus(r2(-v.rf / v.ri))} × ${paren(v.vin)} = <b>${fmt(-(v.rf / v.ri) * v.vin, 'V')}</b>.`],
     },
     {
       type: 'sim',
@@ -218,11 +218,11 @@ const inverting = {
     {
       type: 'sim-task',
       gen: (rng) => ({ t: pick(rng, TARGETS) }),
-      text: (v) => `The readouts are hidden. Set V<sub>in</sub> and R<sub>f</sub> so V<sub>out</sub> = <b>${v.t} V</b> (within 0.05 V), then press Check.`,
+      text: (v) => `The readouts are hidden. Set V<sub>in</sub> and R<sub>f</sub> so V<sub>out</sub> = <b>${minus(v.t)} V</b> (within 0.05 V), then press Check.`,
       sim: { layout: ampLayout(), controls: ampControls(0.5, 1000), build: (c) => ampCircuit(c) },
       goal: { check: (s, c, v) => Math.abs(s.v.out - v.t) <= 0.05 },
       hint: 'Pick an input with the opposite sign, then a gain that scales it to the target.',
-      solution: (v) => [`For example V<sub>in</sub> = ${v.t < 0 ? 1 : -1} V with R<sub>f</sub> = ${fmt(Math.abs(v.t) * 1000, 'Ω')} gives ${v.t} V.`],
+      solution: (v) => [`For example V<sub>in</sub> = ${v.t < 0 ? 1 : '−1'} V with R<sub>f</sub> = ${fmt(Math.abs(v.t) * 1000, 'Ω')} gives ${minus(v.t)} V.`],
     },
   ],
 };

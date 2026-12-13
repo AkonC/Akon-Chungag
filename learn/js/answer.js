@@ -117,16 +117,21 @@ export function formatSI(value, unit = '', digits = 3) {
   // choose the prefix after rounding, so 999.6 becomes 1.00 k rather than 1.00e+3
   if (Number(scale(abs, -exp).toPrecision(digits)) >= 1000 && exp < 9) exp += 3;
   const mantissa = scale(abs, -exp).toPrecision(digits);
-  return `${value < 0 ? '-' : ''}${mantissa}${tail(PREFIX_FOR_EXP[exp])}`;
+  return `${value < 0 ? '−' : ''}${mantissa}${tail(PREFIX_FOR_EXP[exp])}`; // U+2212, which parseNumber reads back
 }
+
+// A number as text with a minus sign (−2), not a hyphen (-2); paren() also brackets a negative
+// for use after +, − or × ("2 × (−1)").
+export const minus = (n) => String(n).replace(/^-/, '−');
+export const paren = (n) => { const t = minus(n); return t.startsWith('−') ? `(${t})` : t; }; // a number or formatted text
 
 // How every readout, slider value and shown answer is written: SI prefixes for electrical
 // units, otherwise 3 significant figures with the unit after it ("2.5", "1230 m", "45°").
 export function formatValue(value, unit = '') {
   if (isSIUnit(unit)) return formatSI(value, unit);
   // a plain whole number is a count (a code, an address): rounding it would change it
-  if (!unit && Number.isInteger(value)) return String(value);
-  const n = Number.isFinite(value) ? String(Number(value.toPrecision(3))) : String(value);
+  if (!unit && Number.isInteger(value)) return minus(value);
+  const n = Number.isFinite(value) ? minus(Number(value.toPrecision(3))) : String(value);
   if (!unit) return n;
   return unit === '°' ? `${n}°` : `${n} ${unit}`;
 }
@@ -135,6 +140,7 @@ export function formatValue(value, unit = '') {
 // ("7.54×10⁻⁸"), never a program's "7.54e-8". Only for text, not for answers to type back.
 const SUPERSCRIPT = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 export function formatSci(value) {
+  if (value === 0 || !Number.isFinite(value)) return String(value);
   const [mantissa, exp] = Math.abs(value).toExponential(2).split('e');
   const sup = String(Number(exp)).replace(/./g, (ch) => SUPERSCRIPT[ch]);
   return `${value < 0 ? '−' : ''}${Number(mantissa)}×10${sup}`;
