@@ -1,7 +1,8 @@
-// Physics: Units 1 (Motion & force) and 2 (Energy & work) are playable;
+// Physics: Units 1 (Motion & force), 2 (Energy & work) and 3 (Electric fields) are playable;
 // later units are "Coming soon".
 import unit1 from './phys/unit1.js';
 import unit2 from './phys/unit2.js';
+import unit3 from './phys/unit3.js';
 
 export default {
   id: 'phys',
@@ -11,7 +12,7 @@ export default {
   units: [
     unit1,
     unit2,
-    { id: 'phys-u3', title: 'Electric fields', lessons: [] },
+    unit3,
     { id: 'phys-u4', title: 'Magnetism', lessons: [] },
     { id: 'phys-u5', title: 'Waves', lessons: [] },
   ],
