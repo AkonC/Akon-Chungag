@@ -58,6 +58,13 @@ function sequentialReach(sim, vals, check) {
 
 function goalReachable(step, controls, vals) {
   if (isSequential(step.sim, vals)) return sequentialReach(step.sim, vals, (s, c) => step.goal.check(s, c, vals));
+  // A grid too big to search (over 5000 settings, like four 16-step sliders) names a setting
+  // that meets the goal: goal.reach(vals) must sit on every control's grid and pass the check.
+  if (step.goal.reach) {
+    const ctrl = { ...startCtrl(controls), ...step.goal.reach(vals) };
+    for (const c of controls) assert.ok(controlGrid(c).includes(ctrl[c.id]), `goal.reach puts ${c.id} at ${ctrl[c.id]}, off its grid`);
+    return step.goal.check(simState(step.sim, ctrl, vals), ctrl, vals);
+  }
   for (const ctrl of controlSettings(controls)) {
     if (step.goal.check(simState(step.sim, ctrl, vals), ctrl, vals)) return true;
   }
