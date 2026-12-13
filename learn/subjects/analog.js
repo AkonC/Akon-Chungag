@@ -1,8 +1,9 @@
-// Analog Electronics: Units 1 (Dividers, op amps & filters), 2 (Diode circuits) and 3 (BJT amplifiers) are playable;
-// later units are "Coming soon".
+// Analog Electronics: Units 1 (Dividers, op amps & filters), 2 (Diode circuits), 3 (BJT amplifiers) and
+// 4 (MOSFET amplifiers) are playable; later units are "Coming soon".
 import unit1 from './analog/unit1.js';
 import unit2 from './analog/unit2.js';
 import unit3 from './analog/unit3.js';
+import unit4 from './analog/unit4.js';
 
 export default {
   id: 'analog',
@@ -13,7 +14,7 @@ export default {
     unit1,
     unit2,
     unit3,
-    { id: 'analog-u4', title: 'MOSFET amplifiers', lessons: [] },
+    unit4,
     { id: 'analog-u5', title: 'Frequency response', lessons: [] },
   ],
 };
