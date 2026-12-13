@@ -224,6 +224,18 @@ function checkCode(step, vals) {
   assert.ok(starter.error || !outputMatches(starter.out, resolve(step.expect, vals)), 'the starter code already passes');
 }
 
+// The keys each step type may carry: the ones the player and the lesson runner read.
+const COMMON = ['type', 'text', 'gen'];
+const STEP_KEYS = {
+  explain: [...COMMON, 'figure', 'listing'],
+  sim: [...COMMON, 'sim', 'goal'],
+  'sim-task': [...COMMON, 'sim', 'goal', 'hint', 'solution'],
+  choice: [...COMMON, 'figure', 'listing', 'asks', 'options', 'answer', 'hint', 'why'],
+  numeric: [...COMMON, 'figure', 'listing', 'asks', 'unit', 'answer', 'tol', 'hint', 'solution'],
+  text: [...COMMON, 'figure', 'listing', 'accept', 'caseSensitive', 'expect', 'hint', 'why'],
+  code: [...COMMON, 'starter', 'files', 'expect', 'solution', 'hint', 'fallback'],
+};
+
 const units = subjects.flatMap((s) => s.units);
 for (const unit of units) for (const lesson of unit.lessons) {
   test(`${lesson.id} cites the textbook sections it is based on`, () => {
@@ -239,6 +251,11 @@ for (const unit of units) for (const lesson of unit.lessons) {
     assert.ok(lesson.steps.length >= 5 && lesson.steps.length <= 9, `${lesson.steps.length} steps`);
     assert.ok(lesson.steps.some((s) => s.type === 'sim' || s.type === 'sim-task'), 'needs an interactive step');
     assert.ok(lesson.steps.every((s) => STEP_TYPES.has(s.type)));
+    // the player ignores a key it doesn't read, so a misspelt one (tolerance for tol) fails silently
+    lesson.steps.forEach((s, k) => {
+      const extra = Object.keys(s).filter((key) => !STEP_KEYS[s.type].includes(key));
+      assert.deepEqual(extra, [], `step ${k + 1} (${s.type}) has keys nothing reads`);
+    });
   });
 
   lesson.steps.forEach((step, k) => test(`${lesson.id} step ${k + 1} (${step.type})`, () => {
