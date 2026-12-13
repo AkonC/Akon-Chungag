@@ -459,3 +459,58 @@ data I/O, data structures, arrays).
 - RF "Modulation" goes past unit 1's AM/FM introduction to bandwidth and digital schemes.
 - Power "Motor drives" teaches the drive electronics (H-bridge, PWM ripple, braking);
   Robotics unit 2 already has the motor's back-emf and speed–torque curve.
+
+## Round 5: fifth units, Calculus last (added 2026-12-13)
+
+Akon: "Keep going leave calc 1 to 3 for last". Round 5 gives a fifth unit to every subject
+that has one planned; Calculus II and III come last, and Calculus I, Digital Logic and
+Semiconductors are already complete at four units. Same rules as rounds 3 and 4: 3 lessons
+of 5–9 steps, a live sim or sim-task in each, our own words and numbers, cited sections, no
+book problems, the same content and wording tests, and no re-teaching of units 1–4.
+
+**Temple pages** (Undergraduate Bulletin ECE course list, `bulletin.temple.edu/courses/ece/`,
+read again 2026-12-13): ECE 2342 (operational amplifiers), ECE 3312 Microelectronics I (op
+amps, gain and bandwidth), ECE 4722 Power Electronics (converters), ECE 3612 Processor
+Systems (interrupts, timers), ECE 5622 Introduction to Computer Architecture (caches and
+memory systems; a graduate-level course), ECE 1111 (memory management, pointers), ECE 3822
+(Python), ECE 3432 (autonomous movement, sensor integration), ECE 3712/3722 (wave
+propagation, antennas), ECE 4527 Machine Learning and Pattern Recognition, ECE 3614 (PCB
+manufacturing).
+
+**Unit 5 per subject** (titles are the existing placeholders):
+
+| Subject | Unit 5 | Temple course it serves | Lessons |
+|---|---|---|---|
+| Circuit Analysis | Op amps | ECE 2342 | the ideal rules and the non-inverting amplifier (and follower), the summing amplifier, the difference amplifier |
+| Electronics | Sensors | ECE 1012, 3432 | a thermistor in a divider, a light-sensing switch, a bridge for small changes |
+| Analog | Frequency response | ECE 3312, 2352 | decibels and Bode plots, a coupling capacitor's low cut-off, op-amp gain–bandwidth |
+| Power | Thermal design | ECE 4722 | thermal resistance and junction temperature, heatsinks in series, conduction and switching loss |
+| Architecture | Pipelines & caches | ECE 3612, 5622 | pipelining and throughput, hazards and stalls, caches and hit rate |
+| Embedded | Interrupts | ECE 3612 | polling vs interrupts, latency and short handlers, shared data (volatile, critical sections) |
+| Python | Plotting data | ECE 3822, 1111 | scaling data to a chart, binning into a histogram, smoothing with a moving average |
+| C++ | Pointers & references | ECE 1111 | addresses and pointers, pointers over arrays, references and nullptr |
+| Robotics | Path planning | ECE 3432 | grid maps and breadth-first search, costs and Dijkstra, A* and a heuristic |
+| RF & Wireless | Link budgets | ECE 3722, 4512 | free-space path loss, received power and sensitivity, noise and link margin |
+| AI & ML | Clustering | ECE 4527 | distance and nearest centre, k-means steps, choosing k |
+| PCB Design | Manufacturing files | ECE 3614 | Gerber layers, drill files, assembly files (BOM and placement) |
+| Physics | Waves | PHYS 1062, ECE 3712 | a travelling wave, superposition and standing waves, electromagnetic waves |
+| Calculus II | Taylor series | MATH 1042 | planned in the last stage |
+| Calculus III | Line & surface integrals | ECE 3712 | planned in the last stage |
+
+- **Build order:** 20 circuits (CA, EL, Analog, Power); 21 digital and code (Arch,
+  Embedded, Python, C++); 22 advanced and physics (Robotics, RF, AI, PCB, Physics);
+  23 Calculus II and III.
+- **Sources stay free and readable here**, never OpenStax; each stage's plan names its own.
+
+### Calls made without Akon's input (round 5)
+
+- Keeping every placeholder unit title, and not inventing fifth units for the three
+  subjects that have none planned.
+- Physics moves into stage 22 so that only Calculus is left for the end.
+- Circuit Analysis "Op amps" doesn't repeat Analog unit 1's inverting amplifier: it adds
+  the non-inverting amplifier, the summer and the difference amplifier, solved with the
+  ideal rules.
+- Architecture's caches come from a graduate-level Temple course (ECE 5622); the lessons
+  keep to hit rate and average access time.
+- Python "Plotting data" prints its charts as text and lets the lesson draw the data:
+  matplotlib would be a download of tens of megabytes in the browser.
