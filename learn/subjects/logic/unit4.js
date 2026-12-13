@@ -227,7 +227,7 @@ const modNSim = {
     { label: 'output frequency', unit: 'Hz', get: (s) => s.fout },
   ],
 };
-const MOD_TASKS = [3, 4, 6, 8, 16];
+const MOD_TASKS = [3, 4, 5, 8, 16]; // not 6, the sim's own goal
 
 const modN = {
   id: 'logic-u4-l2',
@@ -261,16 +261,16 @@ const modN = {
     },
     {
       type: 'sim',
-      text: `A mod-N counter’s top bit makes one cycle for every N clock pulses, so it divides the clock by N. With a <b>48 kHz</b> clock, set N for a <b>4 kHz</b> output.`,
+      text: `A mod-N counter’s top bit makes one cycle for every N clock pulses, so it divides the clock by N. With a <b>48 kHz</b> clock, set N for an <b>8 kHz</b> output.`,
       sim: modNSim,
       goal: {
-        check: (s, c) => c.n === 12,
-        done: '48 kHz ÷ 12 = 4 kHz. A count of 0 to 11 needs 4 flip-flops: 3 hold only 8 counts.',
+        check: (s, c) => c.n === 6,
+        done: '48 kHz ÷ 6 = 8 kHz. A count of 0 to 5 needs 3 flip-flops: 2 hold only 4 counts.',
       },
     },
     {
       type: 'numeric',
-      gen: (rng) => ({ n: pick(rng, [5, 6, 9, 10, 12, 20, 25, 60, 100]) }),
+      gen: (rng) => ({ n: pick(rng, [5, 6, 9, 20, 25, 60, 100]) }),
       text: (v) => `How many flip-flops does a <b>mod-${v.n}</b> counter need?`,
       answer: (v) => flipFlopsFor(v.n),
       tol: EXACT,

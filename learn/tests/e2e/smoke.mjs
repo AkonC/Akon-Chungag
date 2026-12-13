@@ -189,10 +189,10 @@ try {
   assert.equal(await page.locator('.tile .soon').count(), 0);
   const caTile = page.locator('a.tile[href="#subject-ca"]');
   // lessons per subject: 3 per built unit (every subject has two; stages 11 to 14 add a third;
-  // stage 16 adds a fourth to the circuit subjects)
+  // stage 16 adds a fourth to the circuit subjects, stage 17 to the digital and programming ones)
   const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
-  const FOUR_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power']);
+  const FOUR_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp']);
   const total = (id) => (FOUR_UNITS.has(id) ? 12 : THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
@@ -603,6 +603,27 @@ try {
       throw e;
     }
   }
+  // 3i12. The digital and programming fourth units play to the end (stage 17): six CLK taps
+  // count to 3, four to the mod-3 counter's 2, then N = 6; X and two clock pulses hold the
+  // Moore machine; ADD R3, R1, R2; mode 3 with #8; the loop's line 7 (the step slider's 22nd
+  // setting); K at 19200 baud; CS low and 8 clocks; a read from 0x48; a threshold of 600.
+  // The trace sims press their step button, and the code steps run their reference answers.
+  const CLK = { pad: 'CLK' };
+  const stage17Units = {
+    'logic-u4-l1': [CLK, CLK, CLK, CLK, CLK, CLK], 'logic-u4-l2': [CLK, CLK, CLK, CLK, 6], 'logic-u4-l3': [{ pad: 'X' }, CLK, CLK, CLK],
+    'arch-u4-l1': [{ i: 0, v: 1 }, { i: 1, v: 3 }, { i: 2, v: 1 }, { i: 3, v: 2 }], 'arch-u4-l2': [{ i: 0, v: 3 }, { i: 1, v: 8 }], 'arch-u4-l3': [22],
+    'emb-u4-l1': [{ i: 0, v: 4 }, { i: 1, v: 11 }, { i: 2, v: 19200 }], 'emb-u4-l2': [{ flip: 0 }, 8], 'emb-u4-l3': [{ i: 0, v: 4 }, { i: 1, v: 8 }, { flip: 0 }],
+    'py-u4-l1': [], 'py-u4-l2': [], 'py-u4-l3': [],
+    'cpp-u4-l1': [], 'cpp-u4-l2': [], 'cpp-u4-l3': [600],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage17Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
   for (const id of FOUR_UNITS) {
     await page.goto(`${BASE}#subject-${id}`);
     await page.locator('.unit-card').first().waitFor();
@@ -908,6 +929,16 @@ try {
     ['semi-u4-l2', 'drain-curves', 'input[type=range]'], ['analog-u4-l1', 'gate-bias', 'input[type=range]'], ['power-u4-l1', 'h-bridge', 'button.toggle']]) {
     assert.equal(await playLesson(narrow, id, { until: (p) => p.locator(`.step ${until}`).count() }), 'until');
     assert.ok(await fits(), `${name} sim fits at 320px`);
+    await shot(narrow, `${name}-320`);
+  }
+
+  // stage 17: the counter (logic pads), the instruction encoder, the UART frame, a program
+  // reading a data file (with the file shown) and a C++ vector trace fit at 320 px
+  for (const [id, name, until] of [['logic-u4-l1', 'counter', '.lg-pad'], ['arch-u4-l1', 'encoder', 'input[type=range]'],
+    ['emb-u4-l1', 'uart-frame', 'input[type=range]'], ['py-u4-l3', 'file-program', '.program-files .prog-file'], ['cpp-u4-l2', 'vector-trace', '.program']]) {
+    assert.equal(await playLesson(narrow, id, { until: (p) => p.locator(`.step ${until}`).count() }), 'until');
+    assert.ok(await fits(), `${name} sim fits at 320px`);
+    if (name === 'file-program') assert.ok(await narrow.locator('.step .program-files .prog-file').first().isVisible(), 'the data file shows beside the program');
     await shot(narrow, `${name}-320`);
   }
 

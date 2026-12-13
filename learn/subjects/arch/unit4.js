@@ -314,7 +314,8 @@ const branches = {
   id: 'arch-u4-l3',
   title: 'Branches and loops',
   sources: [
-    { title: DIS, where: '§9.4 Conditional Control and Loops (cmp, the condition codes and b.gt; §9.4.3 loops)', url: dis('C9-ARM64/conditional_control_loops.html') },
+    { title: DIS, where: '§9.4.1 Preliminaries (cmp subtracts and sets the condition-code flags; b.gt, branch if greater than)', url: dis('C9-ARM64/preliminaries.html') },
+    { title: DIS, where: '§9.4.3 Loops in Assembly (a compare, then a conditional branch back to the top)', url: dis('C9-ARM64/loops.html') },
     { title: MODEL, where: '§2.15–2.16 Examples: looping (a counter, a compare and a conditional jump back)', url: MODEL_URL },
   ],
   steps: [

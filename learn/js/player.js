@@ -299,7 +299,7 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
       h('p', { class: 'code-keys muted', id: 'code-keys' }, 'Tab indents. To leave the editor by keyboard, press Esc, then Tab.'),
       h('div', { class: 'code-actions' }, runBtn, resetBtn),
       h('div', { class: 'code-output-wrap' }, h('span', { class: 'code-output-label' }, 'Output'), outPre));
-    code = { editor, outPre, runBtn, status, ready: false, busy: false };
+    code = { editor, outPre, runBtn, status, files, ready: false, busy: false };
 
     sharedPython().start().then(() => {
       if (mine !== renderCount || !code) return;
@@ -326,7 +326,7 @@ export function mountRun(container, { run, title, mode = 'lesson', onXp = () => 
     c.runBtn.disabled = true;
     refreshPrimary();
     c.outPre.replaceChildren(h('span', { class: 'muted' }, 'Running…'));
-    const r = await sharedPython().run(c.editor.value, { files: resolve(step.files, vals) });
+    const r = await sharedPython().run(c.editor.value, { files: c.files });
     if (mine !== renderCount) return;
     c.busy = false;
     c.runBtn.disabled = false;
