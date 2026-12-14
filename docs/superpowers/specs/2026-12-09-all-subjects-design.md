@@ -515,3 +515,38 @@ manufacturing).
   keep to hit rate and average access time.
 - Python "Plotting data" prints its charts as text and lets the lesson draw the data:
   matplotlib would be a download of tens of megabytes in the browser.
+
+## Round 6: the last "Coming soon" units (added 2026-12-14)
+
+Akon: "Finish circuit analysis then c+++". Round 6 builds the five units still marked
+"Coming soon": Circuit Analysis units 6–9, as the first spec's curriculum planned them
+(`2026-12-09-circuits-learning-app-design.md`, "Curriculum (v1)"), then C++ unit 6. After
+it every subject has all its planned units. Same rules as rounds 3–5: 3 lessons of 5–9
+steps, a live sim or sim-task in each, our own words and numbers, cited sections, no book
+problems, the same content and wording tests, no re-teaching.
+
+**Temple pages** (Undergraduate Bulletin, `bulletin.temple.edu/courses/ece/`, read
+2026-12-14): ECE 2312 (inductors, capacitors, first-order circuits), ECE 2322 (sinusoidal
+steady-state analysis, AC power), ECE 2342 (phasor methods, complex impedance, AC power),
+ECE 1111 (objects, data structures).
+
+| Subject | Unit | Temple course | Lessons |
+|---|---|---|---|
+| Circuit Analysis | 6 Capacitors & inductors | ECE 2312, 2342 | the capacitor (i = C dv/dt, energy, series and parallel), the inductor (v = L di/dt, energy, series and parallel), RC and RL transients (any start and end, τ from the Thevenin resistance) |
+| Circuit Analysis | 7 Phasors | ECE 2322, 2342 | sinusoids (amplitude, frequency, phase), the rotating phasor and adding sinusoids, complex numbers in polar and rectangular form |
+| Circuit Analysis | 8 Impedance & AC analysis | ECE 2322, 2342 | impedance of R, L and C against frequency, series and parallel impedance and the AC divider, AC nodal analysis and the Thevenin equivalent |
+| Circuit Analysis | 9 AC power | ECE 2322, 2342 | instantaneous and average power, complex power and the power triangle, power-factor correction |
+| C++ | 6 Classes | ECE 1111 | a struct with members, a class with private data and methods, constructors |
+
+- **Engine (stage 24):** the solver gains capacitors and inductors: open and short at DC,
+  impedances 1/(jωC) and jωL in a new AC solve, chosen when the circuit names ω. The
+  schematic gains capacitor, inductor and AC-source symbols; in an AC circuit the dots
+  swing back and forth, slowed to a visible pace, each branch at its own phase.
+- **Build order:** 24 the engine with Circuit Analysis units 6 and 7; 25 units 8 and 9; 26
+  C++ unit 6.
+- **No re-teaching:** Electronics unit 4 (RC charging, τ = RC, 63 %, 5τ), Calculus I unit 4
+  (a capacitor's voltage from its current), Calculus II unit 3 (RMS), Analog unit 5
+  (decibels, the low cut-off), Electronics unit 3 (the flyback diode). Build on those.
+- **Sources:** Kuphaldt, *Lessons In Electric Circuits* Vol. I ch. 13, 15, 16 and Vol. II
+  (AC) on ibiblio; Fiore's AC circuit analysis text on Engineering LibreTexts; for C++, the
+  same books as units 1–5. Never OpenStax.
