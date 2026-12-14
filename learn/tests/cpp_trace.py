@@ -9,6 +9,9 @@ far} for each line about to run in the program's own code, then {"line": null, .
   declaration line has run in this call (so a for loop's i shows when the loop comes back
   to the for line, not the first time); a parameter from the start of its call.
 - A reference shows its value and, when it names a variable shown, "(refers to n)".
+- A pointer shows what it points at, since real addresses change from run to run: "→ n" (a
+  variable shown), "→ a[2]" (an element of an array shown), "→ past the end of a",
+  "nullptr", or "→ (somewhere else)". A char pointer is left as gdb prints it.
 - A std::vector shows as its elements, {4, 5, 6} ({} when empty): gdb's "std::vector of
   length N, capacity M = " prefix is dropped (the capacity depends on the library).
 - Not stops: a function's header line and closing brace (gdb stops on them, Python doesn't),
@@ -66,13 +69,29 @@ def frame_vars(fr, done):
     return sorted(out, key=lambda x: x[0])
 
 
+def pointer_text(v, where, arrays):
+    """What a pointer points at, by name, since real addresses change from run to run."""
+    target = v.type.strip_typedefs().target().strip_typedefs().unqualified()
+    if target.code == gdb.TYPE_CODE_FUNC or str(target) in ('char', 'signed char', 'unsigned char'):
+        return None  # left as gdb prints it
+    addr = int(v)
+    if addr == 0:
+        return 'nullptr'
+    size = target.sizeof
+    for name, (base, n, esize) in arrays.items():
+        if esize == size and target.code != gdb.TYPE_CODE_ARRAY and base <= addr <= base + n * esize \
+                and (addr - base) % esize == 0:
+            i = (addr - base) // esize
+            return f'→ past the end of {name}' if i == n else f'→ {name}[{i}]'
+    return f'→ {where[addr]}' if addr in where else '→ (somewhere else)'
+
+
 def state(fr, calls):
-    shown, where = {}, {}
+    items = []  # (label, value, address, is_reference), globals first, then each call outermost first
     for sym in fr.find_sal().symtab.global_block():
         if sym.is_variable and sym.symtab is not None and os.path.basename(sym.symtab.filename) == NAME:
             v = sym.value()
-            shown[sym.name] = text_of(v)
-            where[int(v.address)] = sym.name
+            items.append((sym.name, v, int(v.address), False))
     stack, f = [], fr
     while f is not None:
         if ours(f):
@@ -85,13 +104,24 @@ def state(fr, calls):
             here = f.find_sal().line
             done[here] = done.get(here, 0) - 1
         for _, name, v, addr, ref in frame_vars(f, done):
-            label = name if fn == 'main' else f'{name} (in {fn})'
+            items.append((name if fn == 'main' else f'{name} (in {fn})', v, addr, ref))
+    where, arrays = {}, {}
+    for label, v, addr, ref in items:
+        if not ref and addr is not None:
+            where[addr] = label
+            t = v.type.strip_typedefs()
+            if t.code == gdb.TYPE_CODE_ARRAY and t.target().sizeof > 0:
+                arrays[label] = (addr, t.sizeof // t.target().sizeof, t.target().sizeof)
+    shown = {}
+    for label, v, addr, ref in items:
+        text = None
+        if v.type.strip_typedefs().code == gdb.TYPE_CODE_PTR:
+            text = pointer_text(v, where, arrays)
+        if text is None:
             text = text_of(v)
-            if ref and addr in where:
-                text = f'{text} (refers to {where[addr]})'
-            shown[label] = text
-            if not ref and addr is not None:
-                where[addr] = label
+        if ref and addr in where:
+            text = f'{text} (refers to {where[addr]})'
+        shown[label] = text
     return shown
 
 

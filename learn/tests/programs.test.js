@@ -182,3 +182,14 @@ test('a C++ vector is traced as its elements', { skip: !HAVE_GDB && 'gdb not fou
   assert.ok(shown.includes('{4, 5, 6}'), `a full vector shows its elements: ${shown}`);
   assert.ok(!shown.some((t) => /std::vector/.test(t ?? '')), 'no "std::vector of length" prefix');
 });
+
+test('a C++ pointer shows what it points at', { skip: !HAVE_GDB && 'gdb not found' }, () => {
+  const src = 'int main() {\n  int v = 5;\n  int* p = &v;\n  int a[3] = {7, 8, 9};\n  int* q = a;\n  q = q + 3;\n  int* z = nullptr;\n  return 0;\n}\n';
+  const frames = traceCpp(src);
+  const seen = (name) => frames.map((f) => f.vars?.[name]).filter((t) => t !== undefined);
+  assert.ok(seen('p').includes('→ v'), `p points at v: ${seen('p')}`);
+  assert.ok(seen('q').includes('→ a[0]'), `q starts at a[0]: ${seen('q')}`);
+  assert.ok(seen('q').includes('→ past the end of a'), `q + 3 is past the end of a: ${seen('q')}`);
+  assert.ok(seen('z').includes('nullptr'), `z is null: ${seen('z')}`);
+  for (const f of frames) for (const t of Object.values(f.vars ?? {})) assert.doesNotMatch(t, /0x/, 'no raw addresses');
+});
