@@ -7,7 +7,7 @@ const DOT_GAP = 20;
 const SYMBOL = 40; // length of the symbol in the middle of a part
 
 // Every part symbol the schematic can draw; layoutProblems reports any other name.
-export const SYMBOLS = new Set(['resistor', 'battery', 'isource', 'bulb', 'switch', 'led', 'diode', 'zener', 'opamp', 'npn', 'nmos']);
+export const SYMBOLS = new Set(['resistor', 'battery', 'isource', 'bulb', 'switch', 'led', 'diode', 'zener', 'opamp', 'npn', 'nmos', 'capacitor', 'inductor']);
 
 export function polylineLength(pts) {
   let len = 0;
@@ -53,6 +53,13 @@ function drawSymbol(g, draw, len) {
     for (let k = 0; k < 6; k++) pts.push([s0 + (k + 0.5) * (SYMBOL / 6), k % 2 ? 8 : -8]);
     pts.push([s1, 0]);
     el('polyline', { points: pts.map((p) => p.join(',')).join(' '), ...wire, 'stroke-linejoin': 'round' }, g);
+  } else if (draw === 'capacitor') {
+    const mid = len / 2; // two equal plates, 10 apart
+    lead(0, mid - 5); lead(mid + 5, len);
+    for (const x of [mid - 5, mid + 5]) el('line', { x1: x, y1: -14, x2: x, y2: 14, ...wire }, g);
+  } else if (draw === 'inductor') {
+    lead(0, s0); lead(s1, len); // four humps of the coil, each a half circle
+    el('path', { d: `M${s0},0 ${'a5,5 0 0 1 10,0 '.repeat(4)}`, ...wire }, g);
   } else if (draw === 'battery') {
     const mid = len / 2;
     lead(0, mid - 4); lead(mid + 4, len);
@@ -117,7 +124,7 @@ function prefersReducedMotion() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-const UNIT = { R: 'Ω', V: 'V', I: 'A' };
+const UNIT = { R: 'Ω', V: 'V', I: 'A', C: 'F', L: 'H' };
 
 export function createSchematic(container, layout, { dotScale = 8000, maxBulbW = 1, ledFull = 0.02 } = {}) {
   const svg = el('svg', {

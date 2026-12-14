@@ -262,3 +262,36 @@ test('an LED behind an open switch solves: no current, and the gap takes the res
   assert.equal(s.i.RC, 0);
   assert.ok(close(s.vd.S1, 7));
 });
+
+// ---- Stage 24: capacitors and inductors at DC ----
+test('a capacitor at DC is open: no current, the whole source across it', () => {
+  const s = solveDC({ elements: [
+    V('V1', 'a', 'gnd', 9), R('R1', 'a', 'b', 1000),
+    { id: 'C1', type: 'C', n1: 'b', n2: 'gnd', value: 10e-6 }] });
+  assert.equal(s.i.C1, 0);
+  assert.equal(s.i.R1, 0);
+  assert.ok(near(s.vd.C1, 9));
+});
+
+test('an inductor at DC is a short: V/R flows and it drops nothing', () => {
+  const s = solveDC({ elements: [
+    V('V1', 'a', 'gnd', 6), R('R1', 'a', 'b', 200),
+    { id: 'L1', type: 'L', n1: 'b', n2: 'gnd', value: 5e-3 }] });
+  assert.ok(near(s.i.L1, 0.03));
+  assert.equal(s.vd.L1, 0);
+});
+
+test('a node reached only through a capacitor still solves, at 0 A', () => {
+  const s = solveDC({ elements: [
+    V('V1', 'a', 'gnd', 5), R('R1', 'a', 'x', 100),
+    { id: 'C1', type: 'C', n1: 'x', n2: 'y', value: 1e-6 }, R('R2', 'y', 'gnd', 100)] });
+  assert.equal(s.i.C1, 0);
+  assert.equal(s.v.y, 0);
+  assert.ok(near(s.v.x, 5));
+});
+
+test('a capacitor or inductor needs a value above 0', () => {
+  for (const type of ['C', 'L']) {
+    assert.throws(() => solveDC({ elements: [V('V1', 'a', 'gnd', 5), R('R1', 'a', 'b', 100), { id: 'X1', type, n1: 'b', n2: 'gnd', value: 0 }] }), /must be > 0/);
+  }
+});

@@ -10,6 +10,8 @@
 //                                             blocking it carries nothing
 //   { id, type: 'OA', plus, minus, out, lo, hi }  ideal op amp, output to ground, clipped to [lo, hi]
 //     (comparator: true for one with no feedback: it never runs linear, only sits on a rail)
+//   { id, type: 'C', n1, n2, value }          capacitor (farads, > 0): at DC an open circuit
+//   { id, type: 'L', n1, n2, value }          inductor (henries, > 0): at DC a short (a 0 V branch)
 //   { id, type: 'Q', c, b, e, beta, vbe = 0.7, vsat = 0.2 }  npn BJT, large-signal model:
 //                                             cutoff (nothing flows), active (B–E drops vbe and
 //                                             I_C = beta·I_B), saturation (B–E drops vbe, C–E vsat)
@@ -26,7 +28,7 @@ const ONE = new Complex(1, 0);
 const isGround = (n) => n === 'gnd' || n === '0';
 const SINGULAR = 'Circuit cannot be solved (floating node or short circuit)';
 const UNSTABLE = 'Circuit has no stable state';
-const TYPES = new Set(['R', 'V', 'I', 'S', 'D', 'OA', 'Q']);
+const TYPES = new Set(['R', 'V', 'I', 'S', 'D', 'OA', 'Q', 'C', 'L']);
 const VBE = 0.7, VSAT = 0.2; // a BJT's defaults
 
 function gaussianSolve(A, b) {
@@ -61,7 +63,9 @@ const nodesOf = (el) => (el.type === 'OA' ? [el.plus, el.minus, el.out] : el.typ
 // Pairs of nodes an element ties together. `all` = as wired (switches closed, diodes on);
 // otherwise as the present mode has them. An op amp ties its output to ground.
 function links(el, mode, all) {
-  if (el.type === 'R' || el.type === 'V') return [[el.n1, el.n2]];
+  if (el.type === 'R' || el.type === 'V' || el.type === 'L') return [[el.n1, el.n2]];
+  // a capacitor carries nothing at DC, but a node behind it is still wired, so it gets tied
+  if (el.type === 'C') return all ? [[el.n1, el.n2]] : [];
   if (el.type === 'S' || el.type === 'D') return all || mode[el.id] === 'closed' || mode[el.id] === 'on' ? [[el.n1, el.n2]] : [];
   if (el.type === 'OA') return [[el.out, 'gnd']];
   if (el.type === 'Q') {
@@ -85,7 +89,7 @@ function groundSet(elements, mode, all) {
   return { find, root: find('gnd') };
 }
 
-// Nodes cut off only by an open switch or a blocking diode: one node of each cut-off piece
+// Nodes cut off only by an open switch, a blocking diode or a capacitor: one node of each cut-off piece
 // gets tied to ground. Nothing else connects that piece, so the tie carries no current; it
 // just gives the piece a voltage. A node not wired to ground at all is left alone (and fails).
 function islandTies(elements, mode) {
@@ -104,7 +108,7 @@ function islandTies(elements, mode) {
 function linearSolve(elements, mode, ties) {
   const nodeIndex = new Map();
   for (const el of elements) for (const n of nodesOf(el)) if (!isGround(n) && !nodeIndex.has(n)) nodeIndex.set(n, nodeIndex.size);
-  const isBranch = (el) => el.type === 'V' || el.type === 'OA'
+  const isBranch = (el) => el.type === 'V' || el.type === 'OA' || el.type === 'L'
     || (el.type === 'S' && mode[el.id] === 'closed') || (el.type === 'D' && mode[el.id] === 'on');
   // A BJT that conducts has a B–E branch ('<id>.b', carrying I_B); in saturation also a C–E
   // branch ('<id>', carrying I_C).
@@ -215,6 +219,7 @@ export function solve(circuit) {
   for (const el of elements) {
     if (!TYPES.has(el.type)) throw new Error(`Unknown element type ${el.type} (${el.id})`);
     if (el.type === 'R' && !(el.value > 0)) throw new Error(`Resistor ${el.id} must be > 0 Ω`);
+    if ((el.type === 'C' || el.type === 'L') && !(el.value > 0)) throw new Error(`${el.type === 'C' ? 'Capacitor' : 'Inductor'} ${el.id} must be > 0`);
     if (el.type === 'S') mode[el.id] = el.closed ? 'closed' : 'open';
     if (el.type === 'D') mode[el.id] = 'off'; // diodes start blocking and turn on one at a time
     if (el.type === 'OA') mode[el.id] = el.comparator ? 'low' : 'linear';

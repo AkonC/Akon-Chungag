@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { polylineLength, pointAt, dotSpeed, opampPins, npnPins, nmosPins } from '../js/schematic.js';
+import { polylineLength, pointAt, dotSpeed, opampPins, npnPins, nmosPins, SYMBOLS } from '../js/schematic.js';
 import { seriesLoop, ledLoop } from '../js/layouts.js';
 import { layoutProblems } from '../js/sim-state.js';
 
@@ -130,4 +130,19 @@ test('layoutProblems accepts an nmos symbol drawn for a current-source element',
       { id: 'M1', type: 'I', n1: 'd', n2: 'gnd', value: c.V * 1e-3 }] }),
   };
   assert.deepEqual(layoutProblems(sim, {}), []);
+});
+
+test('the schematic draws capacitors and inductors', () => {
+  assert.ok(SYMBOLS.has('capacitor') && SYMBOLS.has('inductor'));
+  const L = seriesLoop({ load: 'C1', loadDraw: 'capacitor' });
+  const sim = {
+    layout: L,
+    controls: [{ id: 'V', label: 'V', min: 1, max: 2, step: 1, value: 1, unit: 'V' }],
+    build: (c) => ({ elements: [
+      { id: 'V1', type: 'V', n1: 'a', n2: 'gnd', value: c.V },
+      { id: 'C1', type: 'C', n1: 'a', n2: 'gnd', value: 1e-6 }] }),
+  };
+  assert.deepEqual(layoutProblems(sim, {}), []);
+  const coil = { ...sim, layout: seriesLoop({ load: 'C1', loadDraw: 'inductor' }) };
+  assert.deepEqual(layoutProblems(coil, {}), []);
 });
