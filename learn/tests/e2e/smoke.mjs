@@ -195,12 +195,13 @@ try {
   // stage 18 to robotics, RF, AI and PCB, stage 19 to the maths and physics subjects: now all 18;
   // stage 20 adds a fifth to circuit analysis, electronics, analog and power, stage 21 to
   // architecture, embedded, Python and C++, stage 22 to robotics, RF, AI, PCB and physics, stage 23
-  // to Calculus II and III)
+  // to Calculus II and III; stage 24 adds Circuit Analysis units 6 and 7)
   const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const FOUR_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const FIVE_UNITS = new Set(['ca', 'el', 'analog', 'power', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc2', 'calc3', 'phys']);
-  const total = (id) => (FIVE_UNITS.has(id) ? 15 : FOUR_UNITS.has(id) ? 12 : THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
+  const SEVEN_UNITS = new Set(['ca']);
+  const total = (id) => (SEVEN_UNITS.has(id) ? 21 : FIVE_UNITS.has(id) ? 15 : FOUR_UNITS.has(id) ? 12 : THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
     assert.equal(await page.locator(`a.tile[href="#subject-${id}"] .tile-count`).innerText(), `0/${total(id)}`, `${id} tile`);
@@ -750,6 +751,30 @@ try {
       throw e;
     }
   }
+  // 3i19. Circuit Analysis units 6 and 7 play to the end (stage 24): 6 µF on the 1 V/ms ramp
+  // (6 mA); the 20 mH coil on a 0.6 A/ms ramp (12 V); R1 = 6 kΩ, R2 = 3 kΩ (4 V, τ = 2 ms); a 90°
+  // lead; the arrow at φ = 90°, ωt = 180° (−3 V), then the 2.5 V wave at 90° (6.5 V); the point
+  // 2.5 − j6. (Each target was checked against its goal.)
+  const stage24Units = {
+    'ca-u6-l1': [6], 'ca-u6-l2': [{ i: 1, v: 0.6 }], 'ca-u6-l3': [6000, { i: 1, v: 3000 }],
+    'ca-u7-l1': [{ i: 1, v: 90 }], 'ca-u7-l2': [90, { i: 1, v: 180 }], 'ca-u7-l3': [2.5, { i: 1, v: -6 }],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage24Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
+  for (const u of [6, 7]) {
+    await page.goto(`${BASE}#subject-ca`);
+    await page.locator('.unit-card').first().waitFor();
+    assert.equal(await page.locator('.unit-card').nth(u - 1).locator('a.lesson').count(), 3, `ca unit ${u} is playable`);
+    await page.goto(`${BASE}#practice-ca-u${u}`);
+    await page.locator('.step-text').waitFor();
+    assert.equal(await page.evaluate(() => location.hash), `#practice-ca-u${u}`, `ca-u${u} Practice opens`);
+  }
   for (const id of FIVE_UNITS) {
     await page.goto(`${BASE}#subject-${id}`);
     await page.locator('.unit-card').first().waitFor();
@@ -1110,6 +1135,13 @@ try {
 
   // stage 23: the Taylor polynomials of cos and the loop round two wires fit at 320 px
   for (const [id, name] of [['calc2-u5-l1', 'taylor-cos'], ['calc3-u5-l2', 'ampere-loop']]) {
+    assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
+    assert.ok(await fits(), `${name} sim fits at 320px`);
+    await shot(narrow, `${name}-320`);
+  }
+
+  // stage 24: the RC divider's transient and the rotating phasor fit at 320 px
+  for (const [id, name] of [['ca-u6-l3', 'rc-transient'], ['ca-u7-l2', 'rotating-phasor']]) {
     assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);

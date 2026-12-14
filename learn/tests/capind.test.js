@@ -38,3 +38,23 @@ test('the divider RC: 12 V through R1 to C ∥ R2 settles at 12·R2/(R1+R2) with
   assert.deepEqual(dividerRC(3, 6), { vf: 8, tau: 2 });
   assert.deepEqual(dividerRC(5, 5), { vf: 6, tau: 2.5 });
 });
+
+// The response pulse (amber) must be visible at each sim's start: at least 0.3 scene units tall
+// (about 10 px at phone width), and never taller than its panel at the sliders' ends.
+test('the ramp scenes draw a visible pulse that stays inside its panel', async () => {
+  const { default: unit } = await import('../subjects/ca/unit6.js');
+  for (const k of [0, 1]) {
+    const sim = unit.lessons[k].steps[1].sim;
+    const at = (pick) => Object.fromEntries(sim.controls.map((c) => [c.id, pick(c)]));
+    const pulse = (ctrl) => {
+      const p = sim.draw(ctrl).shapes.find((s) => s.type === 'polyline' && s.tone === 'amber').points;
+      return p[1][1] - p[0][1];
+    };
+    assert.ok(Math.abs(pulse(at((c) => c.value))) >= 0.3, `${unit.lessons[k].id} start pulse`);
+    for (const end of [(c) => c.min, (c) => c.max]) {
+      const ctrl = at((c) => c.value);
+      for (const c of sim.controls) ctrl[c.id] = end(c);
+      assert.ok(Math.abs(pulse(ctrl)) <= 2.2, `${unit.lessons[k].id} pulse inside its panel`);
+    }
+  }
+});

@@ -8,6 +8,8 @@ import { plot } from '../../js/scene.js';
 // Free textbooks this unit is checked against. Lesson text is our own wording.
 const LIEC1 = 'Kuphaldt, Lessons In Electric Circuits, Vol. I (DC)';
 const DC = 'https://www.ibiblio.org/kuphaldt/electricCircuits/DC/';
+const ELL = 'Ellingson, Electromagnetics, Vol. 1';
+const ell = (page) => `https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electro-Optics/Book%3A_Electromagnetics_I_(Ellingson)/${page}`;
 
 const NB = ' '; // a no-break space, so "6 mA" never wraps at phone width
 const tidy = (x) => Number(x.toPrecision(6));
@@ -98,7 +100,8 @@ const RAMP = 2, SPAN = 4;
 const TOP = 7.2, BOT = 2.3, H_TOP = 2.2, H_BOT = 1.8;
 function rampScene(top, bottom) {
   const yt = (x) => TOP + (x / top.max) * H_TOP;
-  const yb = (x) => BOT + (x / bottom.max) * H_BOT;
+  // past its full scale the pulse stops at the panel's edge; its label still gives the value
+  const yb = (x) => BOT + Math.max(-1, Math.min(1, x / bottom.max)) * H_BOT;
   const end = top.slope * RAMP;
   return {
     x: [-0.15, SPAN + 0.15],
@@ -113,7 +116,7 @@ function rampScene(top, bottom) {
       { type: 'polyline', points: [[0, TOP], [RAMP, yt(end)], [SPAN, yt(end)]], tone: 'accent', width: 3 },
       { type: 'polyline', points: [[0, BOT], [0, yb(bottom.value)], [RAMP, yb(bottom.value)], [RAMP, BOT], [SPAN, BOT]], tone: 'amber', width: 3 },
       { type: 'text', at: [0, 9.9], text: top.title, tone: 'accent' },
-      { type: 'text', at: [0, 4.75], text: bottom.title, tone: 'amber' },
+      { type: 'text', at: [SPAN, 4.75], text: bottom.title, anchor: 'end', tone: 'amber' },
       { type: 'text', at: [SPAN, yt(end)], text: top.say(end), anchor: 'end', dy: end >= 0 ? -8 : 20, tone: 'accent' },
       { type: 'text', at: [RAMP / 2, yb(bottom.value)], text: bottom.say(bottom.value), anchor: 'middle', dy: bottom.value >= 0 ? -8 : 20, tone: 'amber' },
       { type: 'text', at: [RAMP, 0.3], text: '2 ms', dx: 5, tone: 'muted' },
@@ -133,7 +136,7 @@ const capSim = {
   compute: (c) => ({ i: capCurrent(c.C, c.k) / 1000, w: energy(c.C, c.k * RAMP) }),
   draw: (c) => rampScene(
     { title: 'voltage across C', max: 6, slope: c.k, say: (v) => `v = ${num(v, 'V')}` },
-    { title: 'current into C', max: 30, value: capCurrent(c.C, c.k), say: (i) => `i = ${num(i / 1000, 'A')}` },
+    { title: 'current into C', max: 15, value: capCurrent(c.C, c.k), say: (i) => `i = ${num(i / 1000, 'A')}` },
   ),
   readouts: [
     { label: 'i during the ramp', unit: 'A', get: (s) => s.i },
@@ -170,7 +173,10 @@ export const CAP_TASKS = [
 const capacitor = {
   id: 'ca-u6-l1',
   title: 'The capacitor',
-  sources: [{ title: LIEC1, where: 'ch. 13, “Capacitors and calculus”, “Series and parallel capacitors”', url: `${DC}DC_13.html` }],
+  sources: [
+    { title: LIEC1, where: 'ch. 13, “Capacitors and calculus”, “Series and parallel capacitors”', url: `${DC}DC_13.html` },
+    { title: ELL, where: '§5.22 Capacitance (C = Q/V); §5.25 Electrostatic Energy (½CV²)', url: ell('05%3A_Electrostatics/5.25%3A_Electrostatic_Energy') },
+  ],
   steps: [
     {
       type: 'explain',
@@ -249,12 +255,12 @@ const indSim = {
   kind: 'scene',
   controls: [
     { id: 'L', label: 'Inductance L', min: 10, max: 100, step: 10, value: 20, unit: 'mH' },
-    { id: 'k', label: 'Current slope', min: -1, max: 1, step: 0.1, value: 0.1, unit: 'A/ms' },
+    { id: 'k', label: 'Current slope', min: -1, max: 1, step: 0.1, value: 0.2, unit: 'A/ms' },
   ],
   compute: (c) => ({ v: indVoltage(c.L, c.k), w: energy(c.L, c.k * RAMP) }),
   draw: (c) => rampScene(
     { title: 'current through L', max: 2, slope: c.k, say: (i) => `i = ${num(i, 'A')}` },
-    { title: 'voltage across L', max: 100, value: indVoltage(c.L, c.k), say: (v) => `v = ${num(v, 'V')}` },
+    { title: 'voltage across L', max: 20, value: indVoltage(c.L, c.k), say: (v) => `v = ${num(v, 'V')}` },
   ),
   readouts: [
     { label: 'v during the ramp', unit: 'V', get: (s) => s.v },
@@ -291,7 +297,10 @@ export const IND_TASKS = [
 const inductor = {
   id: 'ca-u6-l2',
   title: 'The inductor',
-  sources: [{ title: LIEC1, where: 'ch. 15, “Inductors and calculus”, “Series and parallel inductors”', url: `${DC}DC_15.html` }],
+  sources: [
+    { title: LIEC1, where: 'ch. 15, “Inductors and calculus”, “Series and parallel inductors”', url: `${DC}DC_15.html` },
+    { title: ELL, where: '§7.15 Magnetic Energy (½LI²)', url: ell('07%3A_Magnetostatics/7.15%3A_Magnetic_Energy') },
+  ],
   steps: [
     {
       type: 'explain',

@@ -10,6 +10,8 @@ import { Complex } from '../../js/complex.js';
 // Free textbooks this unit is checked against. Lesson text is our own wording.
 const LIEC2 = 'Kuphaldt, Lessons In Electric Circuits, Vol. II (AC)';
 const AC = 'https://www.ibiblio.org/kuphaldt/electricCircuits/AC/';
+const FIORE = 'Fiore, AC Electrical Circuit Analysis: A Practical Approach';
+const fiore = (page) => `https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/AC_Electrical_Circuit_Analysis%3A_A_Practical_Approach_(Fiore)/01%3A_Fundamentals/${page}`;
 
 const NB = ' '; // a no-break space, so "5 ms" never wraps at phone width
 const RAD = Math.PI / 180;
@@ -92,7 +94,10 @@ const sampleAngle = (v) => 360 * v.f * (v.t / 1000) + v.phi;
 const sinusoids = {
   id: 'ca-u7-l1',
   title: 'Sinusoids',
-  sources: [{ title: LIEC2, where: 'ch. 1, “What is alternating current (AC)?”, “Measurements of AC magnitude”, “AC phase”', url: `${AC}AC_1.html` }],
+  sources: [
+    { title: LIEC2, where: 'ch. 1, “What is alternating current (AC)?”, “Measurements of AC magnitude”, “AC phase”; ch. 3, “AC inductor circuits” (ω = 2πf)', url: `${AC}AC_1.html` },
+    { title: FIORE, where: '§1.2 Sinusoidal Waveforms', url: fiore('1.2%3A_Sinusoidal_Waveforms') },
+  ],
   steps: [
     {
       type: 'explain',
@@ -242,7 +247,10 @@ export const SUM_TASKS = [180, 60, 120, 150];
 const rotating = {
   id: 'ca-u7-l2',
   title: 'The rotating phasor',
-  sources: [{ title: LIEC2, where: 'ch. 2, “Vectors and AC waveforms”, “Simple vector addition”, “Complex vector addition”', url: `${AC}AC_2.html` }],
+  sources: [
+    { title: LIEC2, where: 'ch. 2, “Vectors and AC waveforms”, “Simple vector addition”, “Complex vector addition”', url: `${AC}AC_2.html` },
+    { title: FIORE, where: '§1.2 Sinusoidal Waveforms (the rotating vector); §1.6 Phasor Diagrams', url: fiore('1.6%3A_Phasor_Diagrams') },
+  ],
   steps: [
     {
       type: 'explain',
@@ -375,7 +383,10 @@ export const PLANE_TASKS = [
 const complexNumbers = {
   id: 'ca-u7-l3',
   title: 'Complex numbers: polar & rectangular',
-  sources: [{ title: LIEC2, where: 'ch. 2, “Polar and rectangular notation”, “Complex number arithmetic”', url: `${AC}AC_2.html` }],
+  sources: [
+    { title: LIEC2, where: 'ch. 2, “Polar and rectangular notation”, “Complex number arithmetic”', url: `${AC}AC_2.html` },
+    { title: FIORE, where: '§1.4 Complex Numbers', url: fiore('1.4%3A_Complex_Numbers') },
+  ],
   steps: [
     {
       type: 'explain',
