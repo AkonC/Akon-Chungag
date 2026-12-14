@@ -194,11 +194,11 @@ try {
   // stage 16 adds a fourth to the circuit subjects, stage 17 to the digital and programming ones,
   // stage 18 to robotics, RF, AI and PCB, stage 19 to the maths and physics subjects: now all 18;
   // stage 20 adds a fifth to circuit analysis, electronics, analog and power, stage 21 to
-  // architecture, embedded, Python and C++)
+  // architecture, embedded, Python and C++, stage 22 to robotics, RF, AI, PCB and physics)
   const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const FOUR_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
-  const FIVE_UNITS = new Set(['ca', 'el', 'analog', 'power', 'arch', 'emb', 'py', 'cpp']);
+  const FIVE_UNITS = new Set(['ca', 'el', 'analog', 'power', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'phys']);
   const total = (id) => (FIVE_UNITS.has(id) ? 15 : FOUR_UNITS.has(id) ? 12 : THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
@@ -712,6 +712,27 @@ try {
       throw e;
     }
   }
+  // 3i17. The robotics, RF, AI, PCB and physics fifth units play to the end (stage 22): the
+  // breadth-first wave stepped to 16 (it reaches G at 12), then the door at row 3; mud 3 wide;
+  // η = 2; 13 km at 1800 MHz; 12 dBi on each antenna at 10 dBm; NF 6 dB on 600 kHz, then 12 dBi at 25 km; the third centre
+  // at (8, 8); 3 rounds, then start pick 2; k = 3; the paste layer alone (switches flipped in
+  // turn); the 3.2 mm hole at (4, 4); U1 at (22, 14) turned 90°; 5 Hz at 0.5 s; the reflection at
+  // 0.25 s, then 60 Hz; 1500 MHz with εr = 4. (Each target was checked against its goal.)
+  const stage22Units = {
+    'robo-u5-l1': [16, 3], 'robo-u5-l2': [3], 'robo-u5-l3': [2],
+    'rf-u5-l1': [{ i: 0, v: 1800 }, { i: 1, v: 13 }], 'rf-u5-l2': [{ i: 1, v: 12 }], 'rf-u5-l3': [{ i: 1, v: 6 }, { i: 0, v: 600 }, { i: 1, v: 25 }, { i: 0, v: 12 }],
+    'ai-u5-l1': [{ i: 0, v: 8 }, { i: 1, v: 8 }], 'ai-u5-l2': [3, 2], 'ai-u5-l3': [3],
+    'pcb-u5-l1': [], 'pcb-u5-l2': [{ i: 0, v: 4 }, { i: 1, v: 4 }], 'pcb-u5-l3': [{ i: 0, v: 22 }, { i: 1, v: 14 }, { i: 2, v: 90 }],
+    'phys-u5-l1': [5, { i: 1, v: 0.5 }], 'phys-u5-l2': [60, { flip: 0 }, { i: 0, v: 0.25 }], 'phys-u5-l3': [{ i: 0, v: 1500 }, { i: 1, v: 4 }],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage22Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
   for (const id of FIVE_UNITS) {
     await page.goto(`${BASE}#subject-${id}`);
     await page.locator('.unit-card').first().waitFor();
@@ -1059,6 +1080,13 @@ try {
       for (let k = 0; k < 7; k++) await narrow.locator('.step .step-add').click();
       assert.match(await narrow.locator('.step .program-vars').innerText(), /→ codes\[2\]/, 'the pointer shows what it points at');
     }
+    assert.ok(await fits(), `${name} sim fits at 320px`);
+    await shot(narrow, `${name}-320`);
+  }
+
+  // stage 22: the search grid, the link-budget staircase and the two waves adding fit at 320 px
+  for (const [id, name] of [['robo-u5-l1', 'bfs-grid'], ['rf-u5-l2', 'link-staircase'], ['phys-u5-l2', 'superposition']]) {
+    assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);
   }

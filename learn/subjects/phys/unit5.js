@@ -187,13 +187,13 @@ const standingLesson = {
   steps: [
     {
       type: 'explain',
-      text: `When two waves pass through the same place, the medium's displacement is simply the <b>sum</b> of the two. This is <b>superposition</b>: each wave carries on as if the other weren't there. Send a wave down a string to a fixed end and it reflects back. The string then carries two waves of the same wavelength travelling opposite ways, and their sum is a pattern that vibrates in place without travelling: a <b>standing wave</b>.`,
+      text: `When two waves pass through the same place, the medium's displacement is simply the <b>sum</b> of the two. This is <b>superposition</b>. Send a wave down a string to a fixed end and it reflects back. The string then carries two waves of the same wavelength travelling opposite ways, and their sum is a pattern that vibrates in place without travelling: a <b>standing wave</b>.`,
     },
     {
       type: 'sim',
       text: `The blue dashed wave travels right (λ = 2${NB}m, f = 1${NB}Hz) and the thick line is the total. Switch on the reflected wave (amber), the same wave travelling left, and step through time. Find a moment when the total is <b>flat everywhere</b>.`,
       sim: superSim,
-      goal: { check: (s, c) => c.refl && s.peak < 1e-9, done: 'At t = 0.25 s (and 0.75 s) the two waves are exactly opposite at every point, so they cancel along the whole string. Half a period later the string bulges again. Some points (the nodes, every 1 m here) never move at all.' },
+      goal: { check: (s, c) => c.refl && s.peak < 1e-9, done: 'At t = 0.25 s (and 0.75 s) the two waves are exactly opposite at every point, so they cancel along the whole string. A quarter of a period later the string bulges as far as it can. Some points (the nodes, every 1 m here) never move at all.' },
     },
     {
       type: 'explain',
@@ -276,7 +276,7 @@ const emLesson = {
   steps: [
     {
       type: 'explain',
-      text: `Radio, light and X-rays are all <b>electromagnetic waves</b>: an electric field E and a magnetic field H rising and falling together as they travel. Far from the source, in a plane wave, <b>E, H and the direction of travel are all perpendicular</b> to one another, and the wave moves the way E × H points. In free space every frequency travels at the same speed, <b>c ≈ 3.00 × 10⁸${NB}m/s</b>. In a material with relative permittivity ε<sub>r</sub> it is slower: <b>v = c/√ε<sub>r</sub></b>. Then λ = v/f, as for any wave.`,
+      text: `Radio waves and light are both <b>electromagnetic waves</b>: an electric field E and a magnetic field H travelling together. Far from the source, in a plane wave, <b>E, H and the direction of travel are all perpendicular</b> to one another, and the wave moves the way E × H points. In free space every frequency travels at the same speed, <b>c ≈ 3.00 × 10⁸${NB}m/s</b>. In a material with relative permittivity ε<sub>r</sub> it is slower: <b>v = c/√ε<sub>r</sub></b>. Then λ = v/f, as for any wave.`,
     },
     {
       type: 'sim',
