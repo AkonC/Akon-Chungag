@@ -303,7 +303,8 @@ test('findLesson and findUnit stay inside one subject', () => {
   assert.equal(findLesson('ca-u5-l3').next.id, 'ca-u6-l1');
   assert.equal(findLesson('ca-u6-l3').next.id, 'ca-u7-l1');
   assert.equal(findLesson('ca-u7-l3').next.id, 'ca-u8-l1');
-  assert.equal(findLesson('ca-u8-l3').next, null); // the last playable lesson
+  assert.equal(findLesson('ca-u8-l3').next.id, 'ca-u9-l1');
+  assert.equal(findLesson('ca-u9-l3').next, null); // the last playable lesson
   assert.equal(findLesson('u1-l1'), null); // old ids are upgraded by the router, not here
   assert.equal(findLesson('nope'), null);
   for (const s of subjects) for (const u of s.units) for (const l of u.lessons) {
