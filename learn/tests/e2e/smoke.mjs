@@ -195,13 +195,13 @@ try {
   // stage 18 to robotics, RF, AI and PCB, stage 19 to the maths and physics subjects: now all 18;
   // stage 20 adds a fifth to circuit analysis, electronics, analog and power, stage 21 to
   // architecture, embedded, Python and C++, stage 22 to robotics, RF, AI, PCB and physics, stage 23
-  // to Calculus II and III; stage 24 adds Circuit Analysis units 6 and 7)
+  // to Calculus II and III; stage 24 adds Circuit Analysis units 6 and 7, stage 25 units 8 and 9)
   const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const FOUR_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const FIVE_UNITS = new Set(['ca', 'el', 'analog', 'power', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc2', 'calc3', 'phys']);
-  const SEVEN_UNITS = new Set(['ca']);
-  const total = (id) => (SEVEN_UNITS.has(id) ? 21 : FIVE_UNITS.has(id) ? 15 : FOUR_UNITS.has(id) ? 12 : THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
+  const NINE_UNITS = new Set(['ca']);
+  const total = (id) => (NINE_UNITS.has(id) ? 27 : FIVE_UNITS.has(id) ? 15 : FOUR_UNITS.has(id) ? 12 : THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
     assert.equal(await page.locator(`a.tile[href="#subject-${id}"] .tile-count`).innerText(), `0/${total(id)}`, `${id} tile`);
@@ -213,7 +213,7 @@ try {
   await caTile.click();
   await page.locator('.unit-card').first().waitFor();
   assert.equal(await page.locator('.unit-card').first().locator('a.lesson').count(), 3);
-  assert.ok((await page.locator('.coming-soon').count()) >= 1, 'coming soon units');
+  assert.equal(await page.locator('.coming-soon').count(), 0, 'every Circuit Analysis unit is playable (stage 25)');
   assert.equal(await page.locator('a.back').count(), 1);
   await shot(page, 'subject-375');
 
@@ -767,7 +767,29 @@ try {
       throw e;
     }
   }
-  for (const u of [6, 7]) {
+  // 3i20. Circuit Analysis units 8 and 9 play to the end (stage 25): X_L = X_C at ω = 1000 rad/s;
+  // R = 400 Ω (8 V across R); C = 1.5 µF (|v_n| = 4.8 V); θ = 60° (5 W); R = 40 Ω, X = 30 Ω
+  // (200 VA at 0.8 lagging); C = 50 µF (PF above 0.95). (Each target was checked against its goal.)
+  const stage25Units = {
+    'ca-u8-l1': [1000], 'ca-u8-l2': [400], 'ca-u8-l3': [1.5e-6],
+    'ca-u9-l1': [60], 'ca-u9-l2': [40, { i: 1, v: 30 }], 'ca-u9-l3': [50e-6],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage25Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
+  // an AC circuit's dots swing: the coil figure's dots are somewhere else a moment later
+  await page.goto(`${BASE}#lesson-ca-u8-l1`);
+  await page.locator('.schematic .dot').first().waitFor();
+  const dotsAt = () => page.evaluate(() => [...document.querySelectorAll('.schematic .dot')].map((d) => `${d.getAttribute('cx')},${d.getAttribute('cy')}`).join(' '));
+  const dotsBefore = await dotsAt();
+  await page.waitForTimeout(400);
+  assert.notEqual(await dotsAt(), dotsBefore, 'AC dots move');
+  for (const u of [6, 7, 8, 9]) {
     await page.goto(`${BASE}#subject-ca`);
     await page.locator('.unit-card').first().waitFor();
     assert.equal(await page.locator('.unit-card').nth(u - 1).locator('a.lesson').count(), 3, `ca unit ${u} is playable`);
@@ -1142,6 +1164,13 @@ try {
 
   // stage 24: the RC divider's transient and the rotating phasor fit at 320 px
   for (const [id, name] of [['ca-u6-l3', 'rc-transient'], ['ca-u7-l2', 'rotating-phasor']]) {
+    assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
+    assert.ok(await fits(), `${name} sim fits at 320px`);
+    await shot(narrow, `${name}-320`);
+  }
+
+  // stage 25: the AC series circuit, the power triangle and the PF-correction circuit fit at 320 px
+  for (const [id, name] of [['ca-u8-l2', 'ac-series'], ['ca-u9-l2', 'power-triangle'], ['ca-u9-l3', 'pf-correction']]) {
     assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);
