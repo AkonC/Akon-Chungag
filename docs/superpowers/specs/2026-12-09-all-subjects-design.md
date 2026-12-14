@@ -538,10 +538,11 @@ ECE 1111 (objects, data structures).
 | Circuit Analysis | 9 AC power | ECE 2322, 2342 | instantaneous and average power, complex power and the power triangle, power-factor correction |
 | C++ | 6 Classes | ECE 1111 | a struct with members, a class with private data and methods, constructors |
 
-- **Engine (stage 24):** the solver gains capacitors and inductors: open and short at DC,
-  impedances 1/(jωC) and jωL in a new AC solve, chosen when the circuit names ω. The
-  schematic gains capacitor, inductor and AC-source symbols; in an AC circuit the dots
-  swing back and forth, slowed to a visible pace, each branch at its own phase.
+- **Engine:** stage 24 gives the solver capacitors and inductors at DC (open and short) and
+  the schematic capacitor and inductor symbols. Stage 25 adds an AC solve, chosen when the
+  circuit names ω, with impedances 1/(jωC) and jωL, and an AC-source symbol; in an AC
+  circuit the dots swing back and forth, slowed to a visible pace, each branch at its own
+  phase.
 - **Build order:** 24 the engine with Circuit Analysis units 6 and 7; 25 units 8 and 9; 26
   C++ unit 6.
 - **No re-teaching:** Electronics unit 4 (RC charging, τ = RC, 63 %, 5τ), Calculus I unit 4
