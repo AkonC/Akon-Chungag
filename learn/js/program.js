@@ -6,13 +6,13 @@ import { h } from './dom.js';
 
 const LANGS = new Set(['python', 'cpp']);
 
-// A sim that steps through a recorded run, one frame per press of the step button.
-// frames: [{ line, vars: { name: text }, out }], the last with line: null (finished).
-// files: the data files the program reads ({ name: text }), shown beside it.
 // A variable's name in pieces, split after each "::", so a narrow table can wrap a long
 // "this (in Battery::charge)" between the class and the function instead of mid-word.
 export const scopeParts = (name) => name.split(/(?<=::)/);
 
+// A sim that steps through a recorded run, one frame per press of the step button.
+// frames: [{ line, vars: { name: text }, out }], the last with line: null (finished).
+// files: the data files the program reads ({ name: text }), shown beside it.
 export function traceSim({ lang, src, frames, files, label = 'Lines run', button = '▶ Run one line' }) {
   return {
     kind: 'program', lang, src, frames, ...(files ? { files } : {}),

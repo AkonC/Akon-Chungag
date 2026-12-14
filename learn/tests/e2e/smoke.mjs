@@ -195,13 +195,15 @@ try {
   // stage 18 to robotics, RF, AI and PCB, stage 19 to the maths and physics subjects: now all 18;
   // stage 20 adds a fifth to circuit analysis, electronics, analog and power, stage 21 to
   // architecture, embedded, Python and C++, stage 22 to robotics, RF, AI, PCB and physics, stage 23
-  // to Calculus II and III; stage 24 adds Circuit Analysis units 6 and 7, stage 25 units 8 and 9)
+  // to Calculus II and III; stage 24 adds Circuit Analysis units 6 and 7, stage 25 units 8 and 9,
+  // stage 26 C++ unit 6)
   const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const FOUR_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const FIVE_UNITS = new Set(['ca', 'el', 'analog', 'power', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc2', 'calc3', 'phys']);
   const NINE_UNITS = new Set(['ca']);
-  const total = (id) => (NINE_UNITS.has(id) ? 27 : FIVE_UNITS.has(id) ? 15 : FOUR_UNITS.has(id) ? 12 : THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
+  const SIX_UNITS = new Set(['cpp']);
+  const total = (id) => (NINE_UNITS.has(id) ? 27 : SIX_UNITS.has(id) ? 18 : FIVE_UNITS.has(id) ? 15 : FOUR_UNITS.has(id) ? 12 : THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
     assert.equal(await page.locator(`a.tile[href="#subject-${id}"] .tile-count`).innerText(), `0/${total(id)}`, `${id} tile`);
@@ -797,6 +799,28 @@ try {
     await page.locator('.step-text').waitFor();
     assert.equal(await page.evaluate(() => location.hash), `#practice-ca-u${u}`, `ca-u${u} Practice opens`);
   }
+  // 3i21. C++ unit 6 plays to the end (stage 26): the traces step through; by reference (the
+  // offset lands); charge 0 then use 100 (empty); a duty of 100 (3300 mV). After it no subject
+  // has a "Coming soon" unit.
+  const stage26Units = {
+    'cpp-u6-l1': [{ flip: 0 }], 'cpp-u6-l2': [0, { i: 1, v: 100 }], 'cpp-u6-l3': [100],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage26Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
+  await page.goto(`${BASE}#practice-cpp-u6`);
+  await page.locator('.step-text').waitFor();
+  assert.equal(await page.evaluate(() => location.hash), '#practice-cpp-u6', 'cpp-u6 Practice opens');
+  for (const id of ['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']) {
+    await page.goto(`${BASE}#subject-${id}`);
+    await page.locator('.unit-card').first().waitFor();
+    assert.equal(await page.locator('.coming-soon').count(), 0, `${id} has no "Coming soon" unit (stage 26)`);
+  }
   for (const id of FIVE_UNITS) {
     await page.goto(`${BASE}#subject-${id}`);
     await page.locator('.unit-card').first().waitFor();
@@ -940,9 +964,9 @@ try {
   await legacy.goto(`${BASE}#subject-xyz`);
   await legacy.waitForFunction(() => location.hash === '#home', null, { timeout: 3000 });
   assert.equal(await legacy.locator('.tile').count(), 18, 'unknown subject shows the picker');
-  await legacy.goto(`${BASE}#practice-cpp-u6`); // a unit with no lessons yet
-  await legacy.waitForFunction(() => location.hash === '#subject-cpp', null, { timeout: 3000 });
-  await titleIs(legacy, 'C++');
+  await legacy.goto(`${BASE}#practice-cpp-u99`); // a unit that doesn't exist
+  await legacy.waitForFunction(() => location.hash === '#home', null, { timeout: 3000 });
+  assert.equal(await legacy.locator('.tile').count(), 18, 'unknown unit shows the picker');
 
   // A real double-click (or double-tap) must not skip feedback or a step: the second
   // click lands on whatever button replaced the first one.
@@ -1175,6 +1199,15 @@ try {
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);
   }
+
+  // stage 26: the constructor trace fits at 320 px; inside the constructor this names the
+  // object being built, and a member function's name wraps after "::", not mid-word
+  assert.equal(await playLesson(narrow, 'cpp-u6-l3', { until: (p) => p.locator('.step .program').count() }), 'until');
+  for (let k = 0; k < 2; k++) await narrow.locator('.step .step-add').click();
+  assert.match(await narrow.locator('.step .program-vars').innerText(), /→ status \(being built\)/, 'this names the object being built');
+  assert.equal(await narrow.locator('.step .program-vars wbr').count(), 3, 'each Led::Led name can wrap after ::');
+  assert.ok(await fits(), 'constructor trace fits at 320px');
+  await shot(narrow, 'constructor-trace-320');
 
   // Tile titles never split a word, from phones to laptops
   const wordsSplit = (p) => p.evaluate(() => [...document.querySelectorAll('.tile-title')].filter((el) => {
