@@ -876,9 +876,9 @@ try {
   await legacy.goto(`${BASE}#subject-xyz`);
   await legacy.waitForFunction(() => location.hash === '#home', null, { timeout: 3000 });
   assert.equal(await legacy.locator('.tile').count(), 18, 'unknown subject shows the picker');
-  await legacy.goto(`${BASE}#practice-robo-u5`); // a unit with no lessons yet
-  await legacy.waitForFunction(() => location.hash === '#subject-robo', null, { timeout: 3000 });
-  await titleIs(legacy, 'Robotics');
+  await legacy.goto(`${BASE}#practice-cpp-u6`); // a unit with no lessons yet
+  await legacy.waitForFunction(() => location.hash === '#subject-cpp', null, { timeout: 3000 });
+  await titleIs(legacy, 'C++');
 
   // A real double-click (or double-tap) must not skip feedback or a step: the second
   // click lands on whatever button replaced the first one.
