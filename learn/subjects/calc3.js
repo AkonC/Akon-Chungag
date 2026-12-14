@@ -1,9 +1,10 @@
-// Calculus III: Units 1 (Vectors & surfaces), 2 (Gradients), 3 (Multiple integrals) and 4 (Vector fields)
-// are playable; later units are "Coming soon".
+// Calculus III: Units 1 (Vectors & surfaces), 2 (Gradients), 3 (Multiple integrals), 4 (Vector fields)
+// and 5 (Line & surface integrals) are playable.
 import unit1 from './calc3/unit1.js';
 import unit2 from './calc3/unit2.js';
 import unit3 from './calc3/unit3.js';
 import unit4 from './calc3/unit4.js';
+import unit5 from './calc3/unit5.js';
 
 export default {
   id: 'calc3',
@@ -15,6 +16,6 @@ export default {
     unit2,
     unit3,
     unit4,
-    { id: 'calc3-u5', title: 'Line & surface integrals', lessons: [] },
+    unit5,
   ],
 };
