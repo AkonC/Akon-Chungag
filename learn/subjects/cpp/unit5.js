@@ -47,7 +47,7 @@ const addresses = {
     },
     {
       type: 'sim',
-      text: 'Step through until <code>volts</code> has changed, without any line that names volts on the left of an =.',
+      text: 'Step through until <code>volts</code> changes, and see which line changed it.',
       sim: traceSim({ lang: 'cpp', src: ptrSrc, frames: ptrFrames }),
       goal: {
         check: (s) => s.vars.volts === '9',

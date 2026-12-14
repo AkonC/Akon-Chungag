@@ -44,9 +44,11 @@ const settle = (page) => page.waitForFunction(() => {
 const storedXp = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('circuitpath.v1') ?? '{"xp":0}').xp);
 // A target is a value for the first slider, { i, v } for slider i, { flip: i } to click toggle i,
 // or { pad: id } to tap a logic pad (used, in order, by sims that have that pad).
-const setSlider = (page, target) => (target?.flip !== undefined
-  ? page.locator('.step button.toggle').nth(target.flip).click()
-  : setRange(page, target));
+const setSlider = async (page, target) => {
+  if (target?.flip === undefined) return setRange(page, target);
+  const toggle = page.locator('.step button.toggle').nth(target.flip);
+  if (await toggle.count()) await toggle.click(); // a trace step in the same lesson has none
+};
 const setRange = (page, target) => page.evaluate((t) => {
   const { i, v } = typeof t === 'object' ? t : { i: 0, v: t };
   const el = document.querySelectorAll('.step input[type=range]')[i];
@@ -191,11 +193,12 @@ try {
   // lessons per subject: 3 per built unit (every subject has two; stages 11 to 14 add a third;
   // stage 16 adds a fourth to the circuit subjects, stage 17 to the digital and programming ones,
   // stage 18 to robotics, RF, AI and PCB, stage 19 to the maths and physics subjects: now all 18;
-  // stage 20 adds a fifth to circuit analysis, electronics, analog and power)
+  // stage 20 adds a fifth to circuit analysis, electronics, analog and power, stage 21 to
+  // architecture, embedded, Python and C++)
   const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const FOUR_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
-  const FIVE_UNITS = new Set(['ca', 'el', 'analog', 'power']);
+  const FIVE_UNITS = new Set(['ca', 'el', 'analog', 'power', 'arch', 'emb', 'py', 'cpp']);
   const total = (id) => (FIVE_UNITS.has(id) ? 15 : FOUR_UNITS.has(id) ? 12 : THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
@@ -690,6 +693,25 @@ try {
       throw e;
     }
   }
+  // 3i16. The digital and programming fifth units play to the end (stage 21): a pipelined
+  // 5-stage run of 9 instructions; a 2-instruction gap without forwarding, 95 % accuracy; stride
+  // 4, B 1152 bytes on; interrupts on; a 5 µs handler at 20 kHz; one race with the guard on;
+  // the axis 1.5 to 4; 5 bins; a 4-sample window; no sensor wired. The trace sims press their
+  // step button. (Each target was checked against its goal.)
+  const stage21Units = {
+    'arch-u5-l1': [{ flip: 0 }, { i: 1, v: 5 }, { i: 0, v: 9 }], 'arch-u5-l2': [2, 95], 'arch-u5-l3': [4, 1152],
+    'emb-u5-l1': [{ flip: 0 }], 'emb-u5-l2': [{ i: 0, v: 5 }], 'emb-u5-l3': [{ flip: 0 }, 1],
+    'py-u5-l1': [{ i: 0, v: 1.5 }, { i: 1, v: 4 }], 'py-u5-l2': [5], 'py-u5-l3': [4],
+    'cpp-u5-l1': [], 'cpp-u5-l2': [], 'cpp-u5-l3': [{ flip: 0 }],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage21Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
   for (const id of FIVE_UNITS) {
     await page.goto(`${BASE}#subject-${id}`);
     await page.locator('.unit-card').first().waitFor();
@@ -1025,6 +1047,18 @@ try {
   // stage 20: the non-inverting amp, the strain-gauge bridge and the Bode plot fit at 320 px
   for (const [id, name] of [['ca-u5-l1', 'non-inverting'], ['el-u5-l3', 'strain-bridge'], ['analog-u5-l2', 'bode-cutoff']]) {
     assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
+    assert.ok(await fits(), `${name} sim fits at 320px`);
+    await shot(narrow, `${name}-320`);
+  }
+
+  // stage 21: the pipeline chart, the polling timeline and a pointer trace (stepped until p
+  // points into the array, shown by name) fit at 320 px
+  for (const [id, name, until] of [['arch-u5-l1', 'pipeline', 'input[type=range]'], ['emb-u5-l1', 'polling', 'input[type=range]'], ['cpp-u5-l2', 'pointer-trace', '.program']]) {
+    assert.equal(await playLesson(narrow, id, { until: (p) => p.locator(`.step ${until}`).count() }), 'until');
+    if (name === 'pointer-trace') {
+      for (let k = 0; k < 7; k++) await narrow.locator('.step .step-add').click();
+      assert.match(await narrow.locator('.step .program-vars').innerText(), /→ codes\[2\]/, 'the pointer shows what it points at');
+    }
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);
   }
