@@ -183,7 +183,22 @@ test('a C++ vector is traced as its elements', { skip: !HAVE_GDB && 'gdb not fou
   assert.ok(!shown.some((t) => /std::vector/.test(t ?? '')), 'no "std::vector of length" prefix');
 });
 
-test('a C++ pointer shows what it points at', { skip: !HAVE_GDB && 'gdb not found' }, () => {
+test('a C++ class: objects as gdb prints them, this as the object', { skip: !HAVE_GDB && 'gdb not found' }, () => {
+  const src = `${CPP_HEAD}\nclass Led {\n  int pin;\n  int duty;\n\npublic:\n  Led(int p, int d) : pin(p), duty(d) {\n    if (duty > 100) {\n      duty = 100;\n    }\n  }\n  int level() const {\n    return duty;\n  }\n};\n\nint main() {\n  Led status(13, 120);\n  int v = status.level();\n  cout << v << endl;\n  return 0;\n}\n`;
+  const frames = traceCpp(src);
+  // inside the constructor the object is still being built: its declaration line hasn't finished
+  const ctor = frames.find((f) => f.line === 10);
+  assert.equal(ctor.vars['this (in Led::Led)'], '→ status (being built)');
+  assert.equal(ctor.vars['d (in Led::Led)'], '120');
+  assert.equal(ctor.vars.status, undefined);
+  // a member function's this is the object it was called on
+  const method = frames.find((f) => f.line === 15);
+  assert.equal(method.vars.status, '{pin = 13, duty = 100}');
+  assert.equal(method.vars['this (in Led::level)'], '→ status');
+  for (const f of frames) for (const t of Object.values(f.vars ?? {})) assert.doesNotMatch(t, /0x/, 'no raw addresses');
+});
+
+test('a C++ pointer shows what it points at',{ skip: !HAVE_GDB && 'gdb not found' }, () => {
   const src = 'int main() {\n  int v = 5;\n  int* p = &v;\n  int a[3] = {7, 8, 9};\n  int* q = a;\n  q = q + 3;\n  int* z = nullptr;\n  return 0;\n}\n';
   const frames = traceCpp(src);
   const seen = (name) => frames.map((f) => f.vars?.[name]).filter((t) => t !== undefined);

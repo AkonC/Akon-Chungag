@@ -12,6 +12,10 @@ far} for each line about to run in the program's own code, then {"line": null, .
 - A pointer shows what it points at, since real addresses change from run to run: "→ n" (a
   variable shown), "→ a[2]" (an element of an array shown), "→ past the end of a",
   "nullptr", or "→ (somewhere else)". A char pointer is left as gdb prints it.
+- A struct or class object shows as gdb prints it, {pin = 13, duty = 100}. A member
+  function's this is a pointer, so it shows the object it was called on, "→ status"; in a
+  constructor, whose object is not shown yet (its declaration line hasn't finished),
+  "→ status (being built)".
 - A std::vector shows as its elements, {4, 5, 6} ({} when empty): gdb's "std::vector of
   length N, capacity M = " prefix is dropped (the capacity depends on the library).
 - Not stops: a function's header line and closing brace (gdb stops on them, Python doesn't),
@@ -69,7 +73,23 @@ def frame_vars(fr, done):
     return sorted(out, key=lambda x: x[0])
 
 
-def pointer_text(v, where, arrays):
+def being_built(fr, line, done):
+    """(address, name) of fr's locals declared on the line it is on whose declaration hasn't
+    finished: the objects its call under way (a constructor) is building."""
+    b, out = fr.block(), []
+    while b is not None and not (b.is_global or b.is_static):
+        for sym in b:
+            if sym.is_variable and not sym.is_argument and sym.line == line and done.get(sym.line, 0) < 1:
+                v = sym.value(fr)
+                if v.address is not None:
+                    out.append((int(v.address), sym.name))
+        if b.function is not None:
+            break
+        b = b.superblock
+    return out
+
+
+def pointer_text(v, where, arrays, building):
     """What a pointer points at, by name, since real addresses change from run to run."""
     target = v.type.strip_typedefs().target().strip_typedefs().unqualified()
     if target.code == gdb.TYPE_CODE_FUNC or str(target) in ('char', 'signed char', 'unsigned char'):
@@ -83,7 +103,9 @@ def pointer_text(v, where, arrays):
                 and (addr - base) % esize == 0:
             i = (addr - base) // esize
             return f'→ past the end of {name}' if i == n else f'→ {name}[{i}]'
-    return f'→ {where[addr]}' if addr in where else '→ (somewhere else)'
+    if addr in where:
+        return f'→ {where[addr]}'
+    return f'→ {building[addr]} (being built)' if addr in building else '→ (somewhere else)'
 
 
 def state(fr, calls):
@@ -92,6 +114,7 @@ def state(fr, calls):
         if sym.is_variable and sym.symtab is not None and os.path.basename(sym.symtab.filename) == NAME:
             v = sym.value()
             items.append((sym.name, v, int(v.address), False))
+    building = {}  # address -> label of each object a call under way is building
     stack, f = [], fr
     while f is not None:
         if ours(f):
@@ -103,6 +126,8 @@ def state(fr, calls):
         if f != fr:  # a caller: the line it is on has not finished (its call is under way)
             here = f.find_sal().line
             done[here] = done.get(here, 0) - 1
+            for addr, name in being_built(f, here, done):
+                building[addr] = name if fn == 'main' else f'{name} (in {fn})'
         for _, name, v, addr, ref in frame_vars(f, done):
             items.append((name if fn == 'main' else f'{name} (in {fn})', v, addr, ref))
     where, arrays = {}, {}
@@ -116,7 +141,7 @@ def state(fr, calls):
     for label, v, addr, ref in items:
         text = None
         if v.type.strip_typedefs().code == gdb.TYPE_CODE_PTR:
-            text = pointer_text(v, where, arrays)
+            text = pointer_text(v, where, arrays, building)
         if text is None:
             text = text_of(v)
         if ref and addr in where:
