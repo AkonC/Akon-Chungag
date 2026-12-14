@@ -1,9 +1,10 @@
-// RF & Wireless: Units 1 (Waves & decibels), 2 (Antennas), 3 (Transmission lines) and 4 (Modulation)
-// are playable; later units are "Coming soon".
+// RF & Wireless: Units 1 (Waves & decibels), 2 (Antennas), 3 (Transmission lines), 4 (Modulation)
+// and 5 (Link budgets) are playable; later units are "Coming soon".
 import unit1 from './rf/unit1.js';
 import unit2 from './rf/unit2.js';
 import unit3 from './rf/unit3.js';
 import unit4 from './rf/unit4.js';
+import unit5 from './rf/unit5.js';
 
 export default {
   id: 'rf',
@@ -15,6 +16,6 @@ export default {
     unit2,
     unit3,
     unit4,
-    { id: 'rf-u5', title: 'Link budgets', lessons: [] },
+    unit5,
   ],
 };
