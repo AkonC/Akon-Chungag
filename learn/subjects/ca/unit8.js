@@ -2,7 +2,7 @@
 // impedances in series and parallel and the AC divider, then nodal analysis and the Thévenin
 // equivalent with phasors. Phasors here carry peak values, as in unit 7, and the circuits are
 // solved live in AC (the dots swing at each branch's own phase).
-import { formatSI as fmt, formatValue as num, near, minus } from '../../js/answer.js';
+import { formatSI as fmt, formatValue as num, near, minus, article } from '../../js/answer.js';
 import { pick } from '../../js/random.js';
 import { plot } from '../../js/scene.js';
 import { Complex } from '../../js/complex.js';
@@ -16,6 +16,7 @@ const fiore = (ch, page) => `https://eng.libretexts.org/Bookshelves/Electrical_E
 
 const NB = ' '; // a no-break space, so "40 Ω" never wraps at phone width
 const RAD = Math.PI / 180;
+const cap = (w) => w[0].toUpperCase() + w.slice(1);
 const clean = (x) => (Math.abs(x) < 1e-9 ? 0 : x);
 const ZERO = new Complex(0, 0), ONE = new Complex(1, 0);
 const W = 1000; // rad/s, for the live circuits
@@ -122,8 +123,8 @@ export const reactSim = {
       { type: 'line', from: [c.w, 0], to: [c.w, X_MAX], tone: 'muted', width: 1.5, dash: true },
       { type: 'circle', at: [c.w, s.XL], tone: 'accent' },
       ...(s.XC <= X_MAX ? [{ type: 'circle', at: [c.w, s.XC], tone: 'amber' }] : []),
-      { type: 'text', at: [W_MAX, 182], text: 'coil: X = ωL, 40 mH', anchor: 'end', tone: 'accent' },
-      { type: 'text', at: [W_MAX, 18], text: 'capacitor: X = 1/(ωC), 25 µF', anchor: 'end', tone: 'amber' },
+      { type: 'text', at: [600, 162], text: 'coil: X = ωL, 40 mH', tone: 'accent' },
+      { type: 'text', at: [600, 184], text: 'capacitor: X = 1/(ωC), 25 µF', tone: 'amber' },
     ],
   }),
   readouts: [
@@ -321,7 +322,7 @@ const combine = {
     {
       type: 'numeric',
       gen: (rng) => pick(rng, PAR_PAIRS),
-      text: (v) => `A ${fmt(v.R, 'Ω')} resistor is in parallel with a coil whose reactance is ${fmt(v.X, 'Ω')}. How big is their combined impedance, |Z|?`,
+      text: (v) => `${cap(article(fmt(v.R, 'Ω')))} ${fmt(v.R, 'Ω')} resistor is in parallel with a coil whose reactance is ${fmt(v.X, 'Ω')}. How big is their combined impedance, |Z|?`,
       answer: parMag,
       unit: 'Ω',
       hint: 'Z = (R × jX) / (R + jX). The top\'s size is R·X; the bottom\'s is √(R² + X²).',
@@ -436,7 +437,7 @@ const nodal = {
     {
       type: 'numeric',
       gen: (rng) => pick(rng, TH_CASES),
-      text: (v) => `A ${fmt(v.Vs, 'V')} peak source at 0° drives R1 = ${fmt(v.R, 'Ω')} into node n, with a capacitor of reactance ${fmt(v.X, 'Ω')} from n to ground. What is the Thévenin voltage at n? ${TYPE_IT}`,
+      text: (v) => `${cap(article(fmt(v.Vs, 'V')))} ${fmt(v.Vs, 'V')} peak source at 0° drives R1 = ${fmt(v.R, 'Ω')} into node n, with a capacitor of reactance ${fmt(v.X, 'Ω')} from n to ground. What is the Thévenin voltage at n? ${TYPE_IT}`,
       answer: thV,
       unit: 'V',
       hint: 'With nothing else on n, V<sub>th</sub> = V<sub>s</sub> × (−jX) / (R1 − jX).',
