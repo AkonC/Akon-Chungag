@@ -77,6 +77,14 @@ test('complex numeric answers', () => {
   assert.equal(run.submit('4.33+2.5j').status, 'correct');
 });
 
+test('a complex answer at a negative angle is shown with a minus sign and accepted back', () => {
+  const step = { ...numStep, answer: () => Complex.fromPolar(9.43, -28), unit: 'V' };
+  const run = createRun([step], { rng: makeRng(1) });
+  const w = run.submit('1∠0');
+  assert.equal(w.correctAnswer, '9.43 V∠−28.0°');
+  assert.equal(run.submit(w.correctAnswer).status, 'correct');
+});
+
 test('choice grading and why', () => {
   const run = createRun([choiceStep], { rng: makeRng(1) });
   const w = run.submit(0);

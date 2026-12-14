@@ -60,6 +60,7 @@ const RECT_IMAG = new RegExp(`^([+-]?)(?:(${NUM})j|j(${NUM})?)$`);
 
 export function parseComplex(str) {
   if (typeof str !== 'string' || str.trim() === '') return null;
+  str = str.replace(/\u2212/g, '-'); // a typographic minus sign reads as '-', in the angle too
   const polar = str.split(/∠|<|\/_/);
   if (polar.length === 2) {
     const mag = parseNumber(polar[0]);

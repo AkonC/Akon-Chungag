@@ -1,5 +1,5 @@
 // The lesson state machine: which step we're on, grading, XP. No DOM here.
-import { checkNumeric, checkComplex, checkText, formatSI, formatValue } from './answer.js';
+import { checkNumeric, checkComplex, checkText, formatSI, formatValue, minus } from './answer.js';
 import { escapeHtml } from './code.js';
 import { outputMatches } from './python.js';
 import { Complex } from './complex.js';
@@ -20,7 +20,7 @@ export function buildPractice(unit, rng, n = 8) {
 // The answer shown after a miss. An exact whole number is written in full (159999, not the
 // 3-figure 160000), so typing back what is shown is always right.
 export function shownAnswer(expected, step) {
-  if (expected instanceof Complex) return `${formatSI(expected.abs(), step.unit)}∠${expected.argDeg().toFixed(1)}°`;
+  if (expected instanceof Complex) return `${formatSI(expected.abs(), step.unit)}∠${minus(expected.argDeg().toFixed(1))}°`;
   if (step.tol?.relTol === 0 && Number.isInteger(expected)) {
     const n = String(expected);
     return !step.unit ? n : step.unit === '°' ? `${n}°` : `${n} ${step.unit}`;

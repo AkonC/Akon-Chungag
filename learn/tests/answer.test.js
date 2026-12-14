@@ -37,6 +37,8 @@ test('parseComplex polar and rectangular', () => {
   assert.ok(close(parseComplex('5<30'), 4.330, 2.5));
   assert.ok(close(parseComplex('5 /_ 30°'), 4.330, 2.5));
   assert.ok(close(parseComplex('5∠-30'), 4.330, -2.5));
+  assert.ok(close(parseComplex('5∠−30°'), 4.330, -2.5)); // a typographic minus, as lessons print it
+  assert.ok(close(parseComplex('−3 − j4'), -3, -4));
   assert.ok(close(parseComplex('5 V ∠ 30'), 4.330, 2.5));
   assert.ok(close(parseComplex('4.33+2.5j'), 4.33, 2.5));
   assert.ok(close(parseComplex('4.33 + j2.5'), 4.33, 2.5));

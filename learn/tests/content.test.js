@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS, subjects, findSubject, findUnit, findLesson } from '../subjects/index.js';
 import { resolve, shownAnswer } from '../js/lesson-run.js';
-import { checkNumeric, checkText, formatValue } from '../js/answer.js';
+import { checkNumeric, checkComplex, checkText, formatValue } from '../js/answer.js';
+import { Complex } from '../js/complex.js';
 import { makeRng } from '../js/random.js';
 import { simKind, simState, simControls, controlGrid, startCtrl, layoutProblems } from '../js/sim-state.js';
 import { validateScene } from '../js/scene.js';
@@ -125,9 +126,14 @@ function checkStep(step, vals) {
   }
   if (step.type === 'numeric') {
     const e = resolve(step.answer, vals);
-    assert.ok(Number.isFinite(e) && e !== 0, 'answer must be a finite non-zero number');
     // the answer the player shows after a miss is accepted when typed back, at the step's own tolerance
-    assert.equal(checkNumeric(shownAnswer(e, step), e, { ...step.tol, unit: step.unit ?? '' }).status, 'correct', `shown answer ${shownAnswer(e, step)} for ${e}`);
+    if (e instanceof Complex) {
+      assert.ok(Number.isFinite(e.abs()) && e.abs() > 0, 'a complex answer must be finite and non-zero');
+      assert.equal(checkComplex(shownAnswer(e, step), e, step.tol).status, 'correct', `shown answer ${shownAnswer(e, step)}`);
+    } else {
+      assert.ok(Number.isFinite(e) && e !== 0, 'answer must be a finite non-zero number');
+      assert.equal(checkNumeric(shownAnswer(e, step), e, { ...step.tol, unit: step.unit ?? '' }).status, 'correct', `shown answer ${shownAnswer(e, step)} for ${e}`);
+    }
     assert.ok(resolve(step.solution, vals).length >= 1);
     assert.ok(resolve(step.hint, vals).length > 0);
   }
@@ -295,7 +301,8 @@ test('findLesson and findUnit stay inside one subject', () => {
   assert.equal(findLesson('ca-u3-l3').next.id, 'ca-u4-l1');
   assert.equal(findLesson('ca-u4-l3').next.id, 'ca-u5-l1');
   assert.equal(findLesson('ca-u5-l3').next.id, 'ca-u6-l1');
-  assert.equal(findLesson('ca-u6-l3').next, null); // the last playable lesson
+  assert.equal(findLesson('ca-u6-l3').next.id, 'ca-u7-l1');
+  assert.equal(findLesson('ca-u7-l3').next, null); // the last playable lesson
   assert.equal(findLesson('u1-l1'), null); // old ids are upgraded by the router, not here
   assert.equal(findLesson('nope'), null);
   for (const s of subjects) for (const u of s.units) for (const l of u.lessons) {
