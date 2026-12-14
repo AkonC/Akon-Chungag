@@ -194,11 +194,12 @@ try {
   // stage 16 adds a fourth to the circuit subjects, stage 17 to the digital and programming ones,
   // stage 18 to robotics, RF, AI and PCB, stage 19 to the maths and physics subjects: now all 18;
   // stage 20 adds a fifth to circuit analysis, electronics, analog and power, stage 21 to
-  // architecture, embedded, Python and C++, stage 22 to robotics, RF, AI, PCB and physics)
+  // architecture, embedded, Python and C++, stage 22 to robotics, RF, AI, PCB and physics, stage 23
+  // to Calculus II and III)
   const TWO_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const THREE_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
   const FOUR_UNITS = new Set(['ca', 'el', 'semi', 'analog', 'power', 'logic', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc1', 'calc2', 'calc3', 'phys']);
-  const FIVE_UNITS = new Set(['ca', 'el', 'analog', 'power', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'phys']);
+  const FIVE_UNITS = new Set(['ca', 'el', 'analog', 'power', 'arch', 'emb', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb', 'calc2', 'calc3', 'phys']);
   const total = (id) => (FIVE_UNITS.has(id) ? 15 : FOUR_UNITS.has(id) ? 12 : THREE_UNITS.has(id) ? 9 : TWO_UNITS.has(id) ? 6 : 3);
   assert.equal(await caTile.locator('.tile-count').innerText(), `0/${total('ca')}`);
   for (const id of ['calc1', 'calc2', 'calc3', 'phys', 'logic', 'arch', 'el', 'emb', 'semi', 'analog', 'power', 'py', 'cpp', 'robo', 'rf', 'ai', 'pcb']) {
@@ -733,6 +734,22 @@ try {
       throw e;
     }
   }
+  // 3i18. The Calculus II and III fifth units play to the end (stage 23): cos at x = 3 to degree 10;
+  // the geometric series at x = −1.2; the sin bound at x = 1.5, degree 7; the swirl arc of radius 2
+  // (a quarter turn); the loop round wire B alone (centre 1); the plate tilted 60°. (Each target was
+  // checked against its goal.)
+  const stage23Units = {
+    'calc2-u5-l1': [10], 'calc2-u5-l2': [-1.2], 'calc2-u5-l3': [{ i: 1, v: 1.5 }, { i: 0, v: 7 }],
+    'calc3-u5-l1': [2], 'calc3-u5-l2': [1], 'calc3-u5-l3': [60],
+  };
+  for (const [id, sliderTargets] of Object.entries(stage23Units)) {
+    try {
+      assert.equal(await playLesson(page, id, { sliderTargets, shots: `${id}-375` }), 'end', `${id} plays to the end`);
+    } catch (e) {
+      e.message = `${id}: ${e.message}`;
+      throw e;
+    }
+  }
   for (const id of FIVE_UNITS) {
     await page.goto(`${BASE}#subject-${id}`);
     await page.locator('.unit-card').first().waitFor();
@@ -1086,6 +1103,13 @@ try {
 
   // stage 22: the search grid, the link-budget staircase and the two waves adding fit at 320 px
   for (const [id, name] of [['robo-u5-l1', 'bfs-grid'], ['rf-u5-l2', 'link-staircase'], ['phys-u5-l2', 'superposition']]) {
+    assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
+    assert.ok(await fits(), `${name} sim fits at 320px`);
+    await shot(narrow, `${name}-320`);
+  }
+
+  // stage 23: the Taylor polynomials of cos and the loop round two wires fit at 320 px
+  for (const [id, name] of [['calc2-u5-l1', 'taylor-cos'], ['calc3-u5-l2', 'ampere-loop']]) {
     assert.equal(await playLesson(narrow, id, { until: (p) => p.locator('.step input[type=range]').count() }), 'until');
     assert.ok(await fits(), `${name} sim fits at 320px`);
     await shot(narrow, `${name}-320`);

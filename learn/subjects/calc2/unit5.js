@@ -254,9 +254,9 @@ const errorSim = {
   ],
 };
 
-const BOUNDS = [[0.3, 3], [1.2, 4], [0.8, 5], [1.5, 6]].map(([x, n]) => ({ x, n }));
+const BOUNDS = [[0.3, 3], [1.2, 4], [0.8, 5], [1.6, 6]].map(([x, n]) => ({ x, n }));
 const ANGLE_TOL = [[0.001, '0.001'], [0.0001, '0.0001'], [0.0005, '0.0005'], [0.002, '0.002']].map(([tol, txt]) => ({ tol, txt }));
-const BOUND_TASKS = [1, 1.5, 2.5, 3].map((X) => ({ X }));
+const BOUND_TASKS = [1, 1.75, 2.5, 3].map((X) => ({ X }));
 
 const errorLesson = {
   id: 'calc2-u5-l3',
@@ -272,9 +272,9 @@ const errorLesson = {
     },
     {
       type: 'sim',
-      text: `Blue is Tₙ for sin x, centred at 0. The readouts give the true error at x and the bound that guarantees it. At <b>x = 2</b>, find the <b>least degree</b> whose bound is under <b>0.001</b>.`,
+      text: `Blue is Tₙ for sin x, centred at 0. The readouts give the true error at x and the bound that guarantees it. At <b>x = 1.5</b>, find the <b>least degree</b> whose bound is under <b>0.001</b>.`,
       sim: errorSim,
-      goal: { check: (s, c) => near(c.x, 2) && c.n === boundLeast(2), done: `At n = 8 the bound is 2⁹/9! = ${num(lagrange(8, 2))}; at n = 9 it is 2¹⁰/10! = ${num(lagrange(9, 2))}. The true error of T₉ is only ${num(Math.abs(Math.sin(2) - sinT(9, 2)))}: a bound is a guarantee, never smaller than the real error and often much bigger.` },
+      goal: { check: (s, c) => near(c.x, 1.5) && c.n === boundLeast(1.5), done: `At n = 6 the bound is 1.5⁷/7! = ${num(lagrange(6, 1.5))}; at n = 7 it is 1.5⁸/8! = ${num(lagrange(7, 1.5))}. The true error of T₇ is only ${num(Math.abs(Math.sin(1.5) - sinT(7, 1.5)))}: a bound is a guarantee, never smaller than the real error and often much bigger.` },
     },
     {
       type: 'numeric',
@@ -308,7 +308,7 @@ const errorLesson = {
       ],
       answer: 0,
       hint: 'The bound is an inequality.',
-      why: 'The bound says |f(x) − Tₙ(x)| ≤ 0.004. It uses the largest the next derivative could be, so the true error is often well below it, as at x = 2 in the sim.',
+      why: 'The bound says |f(x) − Tₙ(x)| ≤ 0.004. It uses the largest the next derivative could be, so the true error is often well below it, as at x = 1.5 in the sim.',
     },
     {
       type: 'sim-task',

@@ -494,8 +494,8 @@ manufacturing).
 | AI & ML | Clustering | ECE 4527 | distance and nearest centre, k-means steps, choosing k |
 | PCB Design | Manufacturing files | ECE 3614 | Gerber layers, drill files, assembly files (BOM and placement) |
 | Physics | Waves | PHYS 1062, ECE 3712 | a travelling wave, superposition and standing waves, electromagnetic waves |
-| Calculus II | Taylor series | MATH 1042 | planned in the last stage |
-| Calculus III | Line & surface integrals | ECE 3712 | planned in the last stage |
+| Calculus II | Taylor series | MATH 1042 | Taylor polynomials (cos x, matching derivatives), the Taylor series and where it converges (the geometric series, substitution), how accurate Tₙ is (the Lagrange Error Bound, small angles) |
+| Calculus III | Line & surface integrals | ECE 3712 | line integrals along a path (the swirl field on arcs), circulation and Ampère's law (a loop round two wires), flux and Gauss's law (a tilted plate, closed surfaces) |
 
 - **Build order:** 20 circuits (CA, EL, Analog, Power); 21 digital and code (Arch,
   Embedded, Python, C++); 22 advanced and physics (Robotics, RF, AI, PCB, Physics);
