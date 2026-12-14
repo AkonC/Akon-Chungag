@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { solve, solveDC } from '../js/solver.js';
+import { solve, solveDC, solveAC, solveCircuit } from '../js/solver.js';
 import { Complex } from '../js/complex.js';
 
 const close = (a, b) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b));
@@ -294,4 +294,46 @@ test('a capacitor or inductor needs a value above 0', () => {
   for (const type of ['C', 'L']) {
     assert.throws(() => solveDC({ elements: [V('V1', 'a', 'gnd', 5), R('R1', 'a', 'b', 100), { id: 'X1', type, n1: 'b', n2: 'gnd', value: 0 }] }), /must be > 0/);
   }
+});
+
+// ---- Stage 25: the AC steady state ----
+const at = (z, mag, deg) => near(z.abs(), mag) && Math.abs(z.argDeg() - deg) < 0.01;
+
+test('AC series R–L: the current lags, and 8 V and 6 V make 10 V as phasors', () => {
+  const s = solveAC({ omega: 1000, elements: [
+    V('V1', 'a', 'gnd', 10), R('R1', 'a', 'b', 400), { id: 'L1', type: 'L', n1: 'b', n2: 'gnd', value: 0.3 }] });
+  assert.equal(s.omega, 1000);
+  assert.ok(at(s.i.R1, 0.02, -36.8699), `i = ${s.i.R1.abs()}∠${s.i.R1.argDeg()}`);
+  assert.ok(at(s.vd.L1, 6, 53.1301));
+  assert.ok(near(s.vd.R1.abs(), 8));
+  assert.ok(at(s.i.L1, 0.02, -36.8699));
+});
+
+test('AC capacitor: jωC in parallel with a resistor at a node', () => {
+  const s = solveAC({ omega: 1000, elements: [
+    V('V1', 'a', 'gnd', 12), R('R1', 'a', 'n', 1000), R('R2', 'n', 'gnd', 1000),
+    { id: 'C1', type: 'C', n1: 'n', n2: 'gnd', value: 1.5e-6 }] });
+  assert.ok(at(s.v.n, 4.8, -36.8699), `v = ${s.v.n.abs()}∠${s.v.n.argDeg()}`);
+  assert.ok(at(s.i.C1, 4.8 * 1.5e-3, 53.1301));
+});
+
+test('an AC source takes a phase in degrees', () => {
+  const s = solveAC({ omega: 500, elements: [{ id: 'V1', type: 'V', n1: 'a', n2: 'gnd', value: 5, phase: 90 }, R('R1', 'a', 'gnd', 100)] });
+  assert.ok(at(s.i.R1, 0.05, 90));
+});
+
+test('AC needs ω > 0 and only linear parts', () => {
+  const loop = [V('V1', 'a', 'gnd', 5), R('R1', 'a', 'gnd', 100)];
+  for (const omega of [0, -5, NaN]) assert.throws(() => solveAC({ omega, elements: loop }), /omega/);
+  assert.throws(() => solveAC({ omega: 100, elements: [V('V1', 'a', 'gnd', 5), R('R1', 'a', 'b', 100),
+    { id: 'D1', type: 'D', n1: 'b', n2: 'gnd', vf: 0.7 }] }), /D1: no AC model/);
+});
+
+test('solveCircuit picks AC when the circuit names omega, DC otherwise', () => {
+  const parts = [V('V1', 'a', 'gnd', 9), R('R1', 'a', 'b', 1000), { id: 'C1', type: 'C', n1: 'b', n2: 'gnd', value: 1e-6 }];
+  const dc = solveCircuit({ elements: parts });
+  assert.equal(dc.i.C1, 0);
+  const ac = solveCircuit({ omega: 1000, elements: parts });
+  assert.ok(ac.i.C1 instanceof Complex);
+  assert.ok(at(ac.i.C1, 9 / Math.hypot(1000, 1000), 45));
 });

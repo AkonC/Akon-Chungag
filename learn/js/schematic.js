@@ -1,13 +1,15 @@
 // Draws a circuit as SVG and animates current as moving dots.
 import { formatSI } from './answer.js';
+import { Complex } from './complex.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const MAX_SPEED = 160; // viewBox units per second
 const DOT_GAP = 20;
+const SWING_HZ = 0.5; // AC dots swing back and forth this slowly, whatever the circuit's frequency
 const SYMBOL = 40; // length of the symbol in the middle of a part
 
 // Every part symbol the schematic can draw; layoutProblems reports any other name.
-export const SYMBOLS = new Set(['resistor', 'battery', 'isource', 'bulb', 'switch', 'led', 'diode', 'zener', 'opamp', 'npn', 'nmos', 'capacitor', 'inductor']);
+export const SYMBOLS = new Set(['resistor', 'battery', 'acsource', 'isource', 'bulb', 'switch', 'led', 'diode', 'zener', 'opamp', 'npn', 'nmos', 'capacitor', 'inductor']);
 
 export function polylineLength(pts) {
   let len = 0;
@@ -35,6 +37,14 @@ export function dotSpeed(amps, scale) {
   return a < 1e-9 ? 0 : Math.min(MAX_SPEED, a * scale);
 }
 
+// How far an AC current's dots sit from rest at time t (s): a slowed copy of the current, at its
+// own phase, whose fastest moment matches the speed a DC current of that size would give.
+export function swingOffset(current, scale, t) {
+  const w = 2 * Math.PI * SWING_HZ;
+  const amp = dotSpeed(current.abs(), scale) / w;
+  return amp === 0 ? 0 : amp * Math.sin(w * t + (current.argDeg() * Math.PI) / 180);
+}
+
 function el(tag, attrs = {}, parent) {
   const node = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
@@ -57,6 +67,10 @@ function drawSymbol(g, draw, len) {
     const mid = len / 2; // two equal plates, 10 apart
     lead(0, mid - 5); lead(mid + 5, len);
     for (const x of [mid - 5, mid + 5]) el('line', { x1: x, y1: -14, x2: x, y2: 14, ...wire }, g);
+  } else if (draw === 'acsource') {
+    const mid = len / 2; // a circle; its sine is drawn upright by the caller
+    lead(0, mid - 16); lead(mid + 16, len);
+    el('circle', { cx: mid, cy: 0, r: 16, ...wire }, g);
   } else if (draw === 'inductor') {
     lead(0, s0); lead(s1, len); // four humps of the coil, each a half circle
     el('path', { d: `M${s0},0 ${'a5,5 0 0 1 10,0 '.repeat(4)}`, ...wire }, g);
@@ -220,6 +234,10 @@ export function createSchematic(container, layout, { dotScale = 8000, maxBulbW =
       const fill = `url(#${gradFor(p.glow ?? (led ? '#f87171' : '#fde047'))})`;
       glows[p.el] = { led, node: el('circle', { cx: mx, cy: my, r: led ? 28 : 36, fill, opacity: 0, class: 'glow' }, glowLayer) };
     }
+    if (p.draw === 'acsource') {
+      // one cycle of a sine inside the circle, upright whichever way the part runs
+      el('path', { d: `M${mx - 10},${my} q5,-12 10,0 t10,0`, stroke: 'var(--wire, #94a3b8)', 'stroke-width': 2, fill: 'none' }, partLayer);
+    }
     if (p.draw === 'battery') {
       // '+' beside the long plate, on the side away from the label
       const side = -(p.label === false ? 1 : p.label ?? 1);
@@ -288,6 +306,12 @@ export function createSchematic(container, layout, { dotScale = 8000, maxBulbW =
     const dt = last === null ? 0 : Math.min(0.05, (t - last) / 1000);
     last = t;
     for (const piece of pieces) {
+      if (piece.ac) {
+        const d = swingOffset(piece.ac, dotScale, t / 1000);
+        piece.phase = ((d % piece.gap) + piece.gap) % piece.gap;
+        place(piece);
+        continue;
+      }
       if (!piece.velocity) continue;
       piece.phase = (((piece.phase + piece.velocity * dt) % piece.gap) + piece.gap) % piece.gap;
       place(piece);
@@ -306,13 +330,19 @@ export function createSchematic(container, layout, { dotScale = 8000, maxBulbW =
         if (levers[e.id]) levers[e.id].node.setAttribute('transform', e.closed ? '' : `rotate(-28 ${levers[e.id].pivot} 0)`);
       }
       for (const piece of pieces) {
+        piece.ac = null;
         if (!solution) { piece.velocity = 0; continue; }
+        if (solution.omega) { // AC: the dots swing with the sum of the piece's phasor currents
+          piece.velocity = 0;
+          piece.ac = piece.flow.reduce((sum, f) => sum.add(Complex.from(solution.i[f.el] ?? 0).mul(f.sign)), new Complex(0, 0));
+          continue;
+        }
         const amps = piece.flow.reduce((sum, f) => sum + f.sign * (solution.i[f.el] ?? 0), 0);
         piece.velocity = Math.sign(amps) * dotSpeed(amps, dotScale);
       }
       for (const [id, glow] of Object.entries(glows)) {
         // a bulb glows with its power; an LED with its current
-        const level = !solution ? 0 : glow.led ? (solution.i[id] ?? 0) / ledFull : (solution.p[id] ?? 0) / maxBulbW;
+        const level = !solution || solution.omega ? 0 : glow.led ? (solution.i[id] ?? 0) / ledFull : (solution.p[id] ?? 0) / maxBulbW;
         glow.node.setAttribute('opacity', Math.min(1, Math.max(0, level)).toFixed(3));
       }
     },

@@ -4,7 +4,7 @@ import { resolve } from './lesson-run.js';
 import { createSchematic } from './schematic.js';
 import { createScene } from './scene.js';
 import { createLogic, truthTable, truthTableHTML, tableRow } from './logic.js';
-import { solveDC } from './solver.js';
+import { solveCircuit } from './solver.js';
 import { simKind, simState, simControls, startCtrl } from './sim-state.js';
 import { formatValue, isSIUnit } from './answer.js';
 import { h, labelNodes, spokenLabel } from './dom.js';
@@ -87,7 +87,7 @@ function mountSim(parent, sim, vals, onChange = () => {}) {
     let state = null;
     if (kind === 'circuit') {
       let circuit = null;
-      try { circuit = sim.build(now, vals); state = solveDC(circuit); } catch { state = null; }
+      try { circuit = sim.build(now, vals); state = solveCircuit(circuit); } catch { state = null; }
       if (circuit) view.update(circuit, state);
     } else if (kind === 'logic') {
       // a latch or flip-flop remembers: it settles from the state before this tap

@@ -1,18 +1,18 @@
 // What a sim computes from its controls, without any drawing. Shared by the player and
 // the content tests so both judge goals on exactly the same state.
-import { solveDC } from './solver.js';
+import { solveCircuit } from './solver.js';
 import { evaluate, logicControls } from './logic.js';
 import { resolve } from './lesson-run.js';
 import { SYMBOLS } from './schematic.js';
 
 export const simKind = (sim) => sim.kind ?? 'circuit';
 
-// Circuit: the solver's solution. Logic: every signal's 0/1 value (a sequential circuit
+// Circuit: the solver's solution (AC phasors when the circuit names omega). Logic: every signal's 0/1 value (a sequential circuit
 // settles from prev, the state before this change). Scene: whatever the lesson's compute()
 // returns ({} if none).
 export function simState(sim, ctrl, vals, prev = null) {
   const kind = simKind(sim);
-  if (kind === 'circuit') return solveDC(sim.build(ctrl, vals));
+  if (kind === 'circuit') return solveCircuit(sim.build(ctrl, vals));
   if (kind === 'logic') return evaluate(resolve(sim.circuit, vals), ctrl, prev);
   return sim.compute ? sim.compute(ctrl, vals) : {};
 }

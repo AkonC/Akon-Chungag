@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { polylineLength, pointAt, dotSpeed, opampPins, npnPins, nmosPins, SYMBOLS } from '../js/schematic.js';
+import { polylineLength, pointAt, dotSpeed, swingOffset, opampPins, npnPins, nmosPins, SYMBOLS } from '../js/schematic.js';
+import { Complex } from '../js/complex.js';
 import { seriesLoop, ledLoop } from '../js/layouts.js';
 import { layoutProblems } from '../js/sim-state.js';
 
@@ -145,4 +146,24 @@ test('the schematic draws capacitors and inductors', () => {
   assert.deepEqual(layoutProblems(sim, {}), []);
   const coil = { ...sim, layout: seriesLoop({ load: 'C1', loadDraw: 'inductor' }) };
   assert.deepEqual(layoutProblems(coil, {}), []);
+});
+
+test('AC dots swing: still with no current, at the current phase, with the DC peak speed', () => {
+  assert.equal(swingOffset(new Complex(0, 0), 8000, 1), 0);
+  const amp = 16 / Math.PI; // dotSpeed(2 mA) = 16 px/s, over 2π·0.5 Hz
+  assert.ok(Math.abs(swingOffset(Complex.fromPolar(0.002, 90), 8000, 0) - amp) < 1e-9);
+  assert.ok(Math.abs(swingOffset(Complex.fromPolar(0.002, 0), 8000, 0)) < 1e-9);
+  assert.ok(Math.abs(swingOffset(Complex.fromPolar(0.002, 0), 8000, 0.5) - amp) < 1e-9); // a quarter cycle on
+});
+
+test('the schematic draws an AC source', () => {
+  assert.ok(SYMBOLS.has('acsource'));
+  const sim = {
+    layout: { ...seriesLoop({ load: 'R1' }), parts: seriesLoop({ load: 'R1' }).parts.map((p) => (p.el === 'V1' ? { ...p, draw: 'acsource' } : p)) },
+    controls: [{ id: 'V', label: 'V', min: 1, max: 2, step: 1, value: 1, unit: 'V' }],
+    build: (c) => ({ omega: 1000, elements: [
+      { id: 'V1', type: 'V', n1: 'a', n2: 'gnd', value: c.V },
+      { id: 'R1', type: 'R', n1: 'a', n2: 'gnd', value: 100 }] }),
+  };
+  assert.deepEqual(layoutProblems(sim, {}), []);
 });

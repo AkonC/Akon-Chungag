@@ -1,5 +1,6 @@
-// Modified nodal analysis (MNA). Arithmetic is complex throughout so that AC
-// elements (capacitors, inductors as impedances) can be added later.
+// Modified nodal analysis (MNA). Arithmetic is complex throughout, so the same solve runs a
+// DC circuit and the sinusoidal steady state of an AC one (solveAC: every source a phasor,
+// capacitors and inductors as impedances).
 //
 // Circuit: { elements: [...] }, each element one of
 //   { id, type: 'R', n1, n2, value }          resistor (ohms, > 0)
@@ -12,6 +13,8 @@
 //     (comparator: true for one with no feedback: it never runs linear, only sits on a rail)
 //   { id, type: 'C', n1, n2, value }          capacitor (farads, > 0): at DC an open circuit
 //   { id, type: 'L', n1, n2, value }          inductor (henries, > 0): at DC a short (a 0 V branch)
+//   In an AC circuit ({ omega, elements }, ω in rad/s) a V or I source also takes phase (degrees,
+//   default 0) and its value is the phasor's size; C is the admittance jωC and L is 1/(jωL).
 //   { id, type: 'Q', c, b, e, beta, vbe = 0.7, vsat = 0.2 }  npn BJT, large-signal model:
 //                                             cutoff (nothing flows), active (B–E drops vbe and
 //                                             I_C = beta·I_B), saturation (B–E drops vbe, C–E vsat)
@@ -62,10 +65,10 @@ const nodesOf = (el) => (el.type === 'OA' ? [el.plus, el.minus, el.out] : el.typ
 
 // Pairs of nodes an element ties together. `all` = as wired (switches closed, diodes on);
 // otherwise as the present mode has them. An op amp ties its output to ground.
-function links(el, mode, all) {
+function links(el, mode, all, omega) {
   if (el.type === 'R' || el.type === 'V' || el.type === 'L') return [[el.n1, el.n2]];
   // a capacitor carries nothing at DC, but a node behind it is still wired, so it gets tied
-  if (el.type === 'C') return all ? [[el.n1, el.n2]] : [];
+  if (el.type === 'C') return all || omega ? [[el.n1, el.n2]] : [];
   if (el.type === 'S' || el.type === 'D') return all || mode[el.id] === 'closed' || mode[el.id] === 'on' ? [[el.n1, el.n2]] : [];
   if (el.type === 'OA') return [[el.out, 'gnd']];
   if (el.type === 'Q') {
@@ -75,7 +78,7 @@ function links(el, mode, all) {
   return [];
 }
 
-function groundSet(elements, mode, all) {
+function groundSet(elements, mode, all, omega) {
   const parent = new Map();
   const find = (n) => {
     const k = isGround(n) ? 'gnd' : n;
@@ -85,15 +88,15 @@ function groundSet(elements, mode, all) {
     parent.set(k, r);
     return r;
   };
-  for (const el of elements) for (const [a, c] of links(el, mode, all)) parent.set(find(a), find(c));
+  for (const el of elements) for (const [a, c] of links(el, mode, all, omega)) parent.set(find(a), find(c));
   return { find, root: find('gnd') };
 }
 
 // Nodes cut off only by an open switch, a blocking diode or a capacitor: one node of each cut-off piece
 // gets tied to ground. Nothing else connects that piece, so the tie carries no current; it
 // just gives the piece a voltage. A node not wired to ground at all is left alone (and fails).
-function islandTies(elements, mode) {
-  const wired = groundSet(elements, mode, true), now = groundSet(elements, mode, false);
+function islandTies(elements, mode, omega = 0) {
+  const wired = groundSet(elements, mode, true, omega), now = groundSet(elements, mode, false, omega);
   const ties = [], seen = new Set();
   for (const el of elements) {
     for (const n of nodesOf(el)) {
@@ -105,10 +108,11 @@ function islandTies(elements, mode) {
   return ties;
 }
 
-function linearSolve(elements, mode, ties) {
+// omega = 0 is DC; above 0 it is the AC steady state at that angular frequency.
+function linearSolve(elements, mode, ties, omega = 0) {
   const nodeIndex = new Map();
   for (const el of elements) for (const n of nodesOf(el)) if (!isGround(n) && !nodeIndex.has(n)) nodeIndex.set(n, nodeIndex.size);
-  const isBranch = (el) => el.type === 'V' || el.type === 'OA' || el.type === 'L'
+  const isBranch = (el) => el.type === 'V' || el.type === 'OA' || (el.type === 'L' && !omega)
     || (el.type === 'S' && mode[el.id] === 'closed') || (el.type === 'D' && mode[el.id] === 'on');
   // A BJT that conducts has a B–E branch ('<id>.b', carrying I_B); in saturation also a C–E
   // branch ('<id>', carrying I_C).
@@ -126,6 +130,10 @@ function linearSolve(elements, mode, ties) {
   const addA = (r, c, val) => { if (r >= 0 && c >= 0) A[r][c] = A[r][c].add(Complex.from(val)); };
   const addB = (r, val) => { if (r >= 0) b[r] = b[r].add(Complex.from(val)); };
 
+  // a source's value: a number at DC, a phasor in AC
+  const phasor = (el) => (omega ? Complex.fromPolar(el.value, el.phase ?? 0) : el.value);
+  // the admittance of a capacitor or inductor in AC
+  const admit = (el) => (el.type === 'C' ? new Complex(0, omega * el.value) : new Complex(0, -1 / (omega * el.value)));
   const vsource = (k, p, n, value) => { // branch k: v(p) − v(n) = value, its current leaving p into n
     addA(p, k, 1); addA(n, k, -1); addA(k, p, 1); addA(k, n, -1);
     b[k] = Complex.from(value);
@@ -145,7 +153,11 @@ function linearSolve(elements, mode, ties) {
       const G = new Complex(1 / el.value, 0);
       addA(a, a, G); addA(c, c, G); addA(a, c, G.neg()); addA(c, a, G.neg());
     } else if (el.type === 'I') {
-      addB(a, -el.value); addB(c, el.value);
+      const j = Complex.from(phasor(el));
+      addB(a, j.neg()); addB(c, j);
+    } else if (omega && (el.type === 'C' || el.type === 'L')) {
+      const Y = admit(el);
+      addA(a, a, Y); addA(c, c, Y); addA(a, c, Y.neg()); addA(c, a, Y.neg());
     } else if (el.type === 'OA') {
       const k = branch.get(el.id), o = idx(el.out);
       addA(o, k, 1); // the branch current leaves node out into the output pin
@@ -154,7 +166,7 @@ function linearSolve(elements, mode, ties) {
     } else if (branch.has(el.id)) {
       const k = branch.get(el.id);
       addA(a, k, 1); addA(c, k, -1); addA(k, a, 1); addA(k, c, -1);
-      b[k] = Complex.from(el.type === 'V' ? el.value : el.type === 'D' ? el.vf : 0);
+      b[k] = Complex.from(el.type === 'V' ? phasor(el) : el.type === 'D' ? el.vf : 0);
     }
   }
   for (const n of ties) addA(idx(n), idx(n), ONE);
@@ -176,7 +188,8 @@ function linearSolve(elements, mode, ties) {
     }
     vd[el.id] = el.type === 'OA' ? v[el.out] : v[el.n1].sub(v[el.n2]);
     if (el.type === 'R') i[el.id] = vd[el.id].div(el.value);
-    else if (el.type === 'I') i[el.id] = Complex.from(el.value);
+    else if (el.type === 'I') i[el.id] = Complex.from(phasor(el));
+    else if (omega && (el.type === 'C' || el.type === 'L')) i[el.id] = vd[el.id].mul(admit(el));
     else i[el.id] = branch.has(el.id) ? x[branch.get(el.id)] : ZERO;
   }
   return { v, i, vd };
@@ -259,4 +272,25 @@ export function solveDC(circuit) {
   }
   const p = Object.fromEntries(Object.keys(i).map((k) => [k, vd[k] * i[k]]));
   return { v, i, vd, p, mode: s.mode };
+}
+
+const AC_TYPES = new Set(['R', 'V', 'I', 'S', 'C', 'L']);
+
+// The sinusoidal steady state of { omega, elements }: every v, i and vd a Complex phasor, on the
+// scale the sources use (peak or rms). Only linear parts: switches, R, C, L and sources.
+export function solveAC(circuit) {
+  const { omega, elements } = circuit;
+  if (!(Number.isFinite(omega) && omega > 0)) throw new Error(`AC needs omega > 0 rad/s (got ${omega})`);
+  const mode = {};
+  for (const el of elements) {
+    if (!AC_TYPES.has(el.type)) throw new Error(`${el.id}: no AC model for type ${el.type}`);
+    if ((el.type === 'R' || el.type === 'C' || el.type === 'L') && !(el.value > 0)) throw new Error(`${el.id} must be > 0`);
+    if (el.type === 'S') mode[el.id] = el.closed ? 'closed' : 'open';
+  }
+  return { omega, ...linearSolve(elements, mode, islandTies(elements, mode, omega), omega) };
+}
+
+// A circuit that names omega is solved in AC; any other at DC.
+export function solveCircuit(circuit) {
+  return circuit.omega !== undefined ? solveAC(circuit) : solveDC(circuit);
 }
