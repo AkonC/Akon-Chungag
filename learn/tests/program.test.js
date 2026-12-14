@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { traceSim, validateProgram } from '../js/program.js';
+import { traceSim, validateProgram, scopeParts } from '../js/program.js';
 import { simKind, simState, simControls, startCtrl, controlGrid } from '../js/sim-state.js';
 
 const src = 'x = 1\ny = x + 1\nprint(y)';
@@ -52,4 +52,10 @@ test('traceSim keeps its data files on the sim, so the trace check runs the prog
   const files = { 'v.txt': '1\n2\n' };
   assert.deepEqual(traceSim({ lang: 'python', src, frames, files }).files, files);
   assert.equal('files' in traceSim({ lang: 'python', src, frames }), false);
+});
+
+test('scopeParts splits a variable name after each ::, where a narrow table may wrap it', () => {
+  assert.deepEqual(scopeParts('this (in Battery::charge)'), ['this (in Battery::', 'charge)']);
+  assert.deepEqual(scopeParts('x (in a::b::c)'), ['x (in a::', 'b::', 'c)']);
+  assert.deepEqual(scopeParts('volts'), ['volts']);
 });
