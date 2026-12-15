@@ -1,0 +1,5 @@
+# Keep only the widget's source; the checker writes the rest.
+*
+!.gitignore
+!widget.js
+!widget.json

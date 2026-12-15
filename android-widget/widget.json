@@ -1,0 +1,17 @@
+{"harness": "2.0", "platform": "android", 
+  "name": "Circuit Path practice",
+  "prompt": "Make this to a widget: an Android widget of Circuit Path, my EE study app",
+  "look": {
+    "level": 2,
+    "style": "Answer tiles",
+    "move": "tiles",
+    "idea": "One EE practice question, three answers to tap",
+    "hero": "The question, 15 to 20 SemiBold",
+    "archetype": "tiles",
+    "palette": "pink: a soft pink ground, deeper pink answer tiles, plum for the right answer",
+    "type": "default, the question SemiBold"
+  },
+  "hosts": [],
+  "connector": null,
+  "updates": [{ "kind": "clock", "origin": "inferred", "every": 1440 }]
+}
